@@ -13,30 +13,37 @@ Este diretório reúne tudo o que é preciso para construir, em **outro projeto*
 | 5     | [`agents-ai-components-architecture.md`](./agents-ai-components-architecture.md) | A tela: componentes, abas e como cada um conversa com as rotas                                 |
 | -     | [`scripts/`](./scripts/)                                                         | Conferência do conjunto contra o código e apoio à reprodução às cegas (abaixo)                 |
 
-**Antes de copiar código para produção**, leia o apêndice F da referência: o código literal do Anexo B inclui os defeitos conhecidos do original, e a tabela F.1 diz em que ordem corrigi-los.
+**Antes de copiar código para produção**, leia o apêndice F da referência: o código literal do Anexo B inclui os defeitos conhecidos do original, a tabela F.1 diz em que ordem corrigi-los e a seção F.2 descreve a correção recomendada de cada um, com o teste que a prova e o que muda para o usuário final.
 
 ## Situação
 
 - Código verificado no commit `2043a73`; texto revisado em 2026-11-30, com `src/`, `supabase/` e `scripts/` inalterados desde esse commit (o único ajuste posterior foi um comentário da migração 030, copiado igual no Anexo A).
+- **O código de origem não foi corrigido.** O apêndice F foi revisto em 2026-11-30 para trazer, para cada defeito priorizado, a melhor correção conhecida, reconferida contra o código e, nos itens de sentinela e de links, testada por execução. Cada correção é uma proposta para o projeto que porta, não uma mudança no original.
 - Os anexos são cópias literais conferidas por script; o banco de produção nunca foi consultado.
 - A prova por reconstrução às cegas cobre 15 subseções do guia (registro no apêndice E da referência).
 
 ## Conferir o conjunto contra o código
 
-Os scripts usam só Node (18 ou mais), sem dependências, e devem ser rodados a partir da raiz do repositório de origem, porque comparam o texto com `src/`, `supabase/` e `scripts/`:
+Os scripts usam só Node (18 ou mais), sem dependências, e acham a raiz pela própria localização (três níveis acima da pasta do conjunto), então funcionam a partir de qualquer diretório.
+
+- Os três `verificar-*` só fazem sentido **dentro do repositório de origem**, porque comparam o texto com `src/`, `supabase/` e `scripts/` dele. Num projeto que copiou esta pasta, eles passam a comparar com o código desse projeto e vão acusar diferenças, inclusive os links para `../../context/` e `../../spec-089-...` do arquivo da tela, que apontam para documentos do original que não vão junto.
+- Os dois `testar-*` funcionam **em qualquer lugar**: terminam com código 0 quando a correção recomendada vale, e conferem que as expressões deles são as mesmas escritas na referência. A parte que mostra o comportamento atual do código de origem só aparece dentro do repositório e é informativa. `testar-guarda-links.mjs` executa o TypeScript do original apagando os tipos: sem opção no Node 22.18 ou mais e no 23.6 ou mais; nas versões 22.6 a 22.17 e 23.0 a 23.5, com `--experimental-strip-types`.
 
 ```bash
 node docs/references/agentes-ia/scripts/verificar-tudo.mjs
+node docs/references/agentes-ia/scripts/testar-sentinela.mjs
+node docs/references/agentes-ia/scripts/testar-guarda-links.mjs
 ```
 
-| Script                   | O que confere                                                                                             |
-| ------------------------ | --------------------------------------------------------------------------------------------------------- |
-| `verificar-anexos.mjs`   | Cada bloco dos anexos A e B é idêntico ao arquivo de origem (fim de linha normalizado)                    |
-| `verificar-links.mjs`    | Âncoras internas, links entre os documentos e para fora da pasta, referências "guia, seção N" e "seção N" |
-| `verificar-citacoes.mjs` | Cada citação `arquivo:linha` aponta para um arquivo existente e a faixa cabe nele                         |
-| `verificar-tudo.mjs`     | Os três acima, em sequência; sai com código 1 se algum falhar                                             |
-| `testar-sentinela.mjs`   | Reproduz o item 3 do apêndice F (sentinela de handoff) e testa a correção proposta em F.1                 |
-| `extrair-secao.mjs`      | Extrai subseções do guia para um arquivo, que é o único texto entregue ao agente na reprodução às cegas   |
+| Script                    | O que confere                                                                                                                                                                                                     |
+| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `verificar-anexos.mjs`    | Cada bloco dos anexos A e B é idêntico ao arquivo de origem (fim de linha normalizado)                                                                                                                            |
+| `verificar-links.mjs`     | Âncoras internas, links entre os documentos e para fora da pasta, referências "guia, seção N" e "seção N"                                                                                                         |
+| `verificar-citacoes.mjs`  | Cada citação `arquivo:linha` aponta para um arquivo existente e a faixa cabe nele                                                                                                                                 |
+| `verificar-tudo.mjs`      | Os três acima, em sequência; sai com código 1 se algum falhar                                                                                                                                                     |
+| `testar-sentinela.mjs`    | Reproduz o item 3 do apêndice F (sentinela de handoff) e testa a correção recomendada em F.2.1: nunca devolve o sentinela, é idempotente, não deixa tag de embrulho e devolve texto legítimo idêntico             |
+| `testar-guarda-links.mjs` | Importa o módulo real da guarda de links (`src/lib/ai/output-guard.ts`) e reproduz a tabela de formatos do item 1; testa a correção recomendada em F.2.2 contra a tabela e contra 28 frases comuns de atendimento |
+| `extrair-secao.mjs`       | Extrai subseções do guia para um arquivo, que é o único texto entregue ao agente na reprodução às cegas                                                                                                           |
 
 **Quando rodar:** sempre que mudar código em `src/lib/ai/`, `src/app/api/ai/`, `src/components/agents/` ou uma migração de IA. Um bloco que deixa de ser idêntico, ou uma citação que sai da faixa, é o sinal de que o texto precisa ser revisto.
 

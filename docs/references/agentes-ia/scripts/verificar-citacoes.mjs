@@ -47,7 +47,7 @@ function conferir(doc, ln, arquivo, a, b) {
     existsSync(join(RAIZ, 'src/lib/ai', arquivo))
   )
     caminho = `src/lib/ai/${arquivo}`;
-  if (!arquivo.includes('/')) {
+  if (!arquivo.includes('/') && !existsSync(join(RAIZ, arquivo))) {
     const candidatos = todos.filter((p) => p.endsWith(`/${arquivo}`));
     const daIa = candidatos.filter((p) => p.startsWith('src/lib/ai/'));
     const preferido =
@@ -76,23 +76,37 @@ function conferir(doc, ln, arquivo, a, b) {
   }
 }
 
+// Uma citação com arquivo (`x.ts:10-20`, `Dockerfile:48`, caminho com
+// `[id]`) ou só a continuação (`:20`), que vale para o último arquivo citado
+// antes dela na mesma linha.
 const CITACAO =
-  /`((?:[\w.-]+\/)*[\w.-]+\.(?:ts|tsx|sql|mjs|js)):(\d+)(?:-(\d+))?`((?:,\s*`:\d+(?:-\d+)?`)*)/g;
+  /`((?:[\w.[\]-]+\/)*(?:[\w.[\]-]+\.(?:ts|tsx|sql|mjs|js)|Dockerfile))?:(\d+)(?:-(\d+))?`/g;
 
+let continuacoesSoltas = 0;
 for (const doc of DOCUMENTOS) {
   semBlocos(lerLf(documento(doc))).forEach((linha, i) => {
+    let ultimo = null;
     for (const m of linha.matchAll(CITACAO)) {
-      conferir(doc, i + 1, m[1], +m[2], +(m[3] ?? m[2]));
-      for (const k of (m[4] || '').matchAll(/`:(\d+)(?:-(\d+))?`/g))
-        conferir(doc, i + 1, m[1], +k[1], +(k[2] ?? k[1]));
+      if (m[1]) ultimo = m[1];
+      if (!ultimo) {
+        continuacoesSoltas++;
+        continue;
+      }
+      conferir(doc, i + 1, ultimo, +m[2], +(m[3] ?? m[2]));
     }
-    for (const m of linha.matchAll(/Anexo A, (\d{3}): (\d+)(?:-(\d+))?/g))
+    for (const m of linha.matchAll(/Anexo A, (\d{3}): (\d+)(?:-(\d+))?/g)) {
       if (MIGRACOES[m[1]])
         conferir(doc, i + 1, MIGRACOES[m[1]], +m[2], +(m[3] ?? m[2]));
+      else {
+        citacoes++;
+        problemas++;
+        console.log(`MIGRAÇÃO INEXISTENTE ${doc}:${i + 1} Anexo A, ${m[1]}`);
+      }
+    }
   });
 }
 
 console.log(
-  `citações conferidas: ${citacoes}; fora da faixa ou sem arquivo: ${problemas}; nome curto ambíguo: ${ambiguas}`
+  `citações conferidas: ${citacoes}; fora da faixa ou sem arquivo: ${problemas}; nome curto ambíguo ou inexistente: ${ambiguas}; continuações sem arquivo na linha (não conferidas): ${continuacoesSoltas}`
 );
-process.exitCode = problemas ? 1 : 0;
+process.exitCode = problemas || ambiguas ? 1 : 0;

@@ -8,10 +8,16 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { RAIZ, documento, lerLf } from './comum.mjs';
 
-const ANEXOS = ['agentes-ia-anexo-a-sql.md', 'agentes-ia-anexo-b-codigo.md'];
+// Quantos blocos cada anexo tem de ter. Se um anexo ganhar ou perder um
+// arquivo, atualize aqui junto: sem a contagem, um título fora do formato
+// "### ID `caminho`" faria o bloco sumir da conferência sem erro.
+const ANEXOS = {
+  'agentes-ia-anexo-a-sql.md': 16,
+  'agentes-ia-anexo-b-codigo.md': 41,
+};
 
 let falhas = 0;
-for (const anexo of ANEXOS) {
+for (const [anexo, esperados] of Object.entries(ANEXOS)) {
   const linhas = lerLf(documento(anexo)).split('\n');
   let iguais = 0;
   let diferentes = 0;
@@ -53,8 +59,14 @@ for (const anexo of ANEXOS) {
     i = fim;
   }
   console.log(
-    `${anexo}: ${iguais} blocos idênticos, ${diferentes} com problema`
+    `${anexo}: ${iguais} blocos idênticos, ${diferentes} com problema (esperados ${esperados})`
   );
   falhas += diferentes;
+  if (iguais + diferentes !== esperados) {
+    falhas++;
+    console.log(
+      `CONTAGEM ${anexo}: achados ${iguais + diferentes} blocos, esperados ${esperados}`
+    );
+  }
 }
 process.exitCode = falhas ? 1 : 0;

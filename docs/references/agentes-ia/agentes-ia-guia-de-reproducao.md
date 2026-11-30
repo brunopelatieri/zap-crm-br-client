@@ -6,7 +6,7 @@
 >
 > **Este guia é o segundo de cinco arquivos.** Comece por [`agentes-ia-referencia.md`](./agentes-ia-referencia.md), que dá a arquitetura sem o CRM, os contratos que o seu projeto implementa, o modelo de ameaça, os caminhos de adaptação e de extensão e o roteiro com critérios de aceite. Este guia descreve **como cada peça funciona no original**. O SQL literal das migrações está em [`agentes-ia-anexo-a-sql.md`](./agentes-ia-anexo-a-sql.md) ("Anexo A") e o código literal de 41 arquivos centrais em [`agentes-ia-anexo-b-codigo.md`](./agentes-ia-anexo-b-codigo.md) ("Anexo B"). A tela está em [`agents-ai-components-architecture.md`](./agents-ai-components-architecture.md). No texto, "referência, seção N" aponta para o primeiro arquivo.
 >
-> **Quanto confiar.** O que está neste guia descreve código que existe. O grau de conferência varia por seção: as seis subseções citadas acima e o que tem cópia no Anexo B foram conferidos linha a linha; rotas, tela, extratores, ferramenta HTTP e ajuste do agente foram conferidos por auditores auxiliares e reconferidos por amostra. A ficha de cada módulo na seção 9 da referência diz a situação de cada um. Trechos de código marcados como "resumo" não são literais: o literal está no Anexo B.
+> **Quanto confiar.** O que está neste guia descreve código que existe. O grau de conferência varia por seção: as 15 subseções provadas por reconstrução às cegas (referência, apêndice E.2 e E.2b) e o que tem cópia no Anexo B foram conferidos linha a linha; rotas, tela, extratores, ferramenta HTTP e ajuste do agente foram conferidos por auditores auxiliares e reconferidos por amostra. A ficha de cada módulo na seção 9 da referência diz a situação de cada um. Trechos de código marcados como "resumo" não são literais: o literal está no Anexo B.
 >
 > **Fora deste conjunto.** As regras vigentes do domínio no projeto original ficam em `docs/context/ia-agentes.md`, e as decisões com seus motivos na SPEC 089 do mesmo repositório. Quem não tem o repositório encontra a síntese das decisões no apêndice C da referência.
 
@@ -2844,7 +2844,7 @@ Exemplo: `wrapToolResult('get_contact_profile', { name: 'Ana' })` devolve `<tool
 - se o texto, codificado em UTF-8, tem até `maxBytes` bytes, devolve `{ text, truncated: false }` sem mexer;
 - senão, o orçamento é `max(0, maxBytes − bytes da marca)`, em que a marca é `…[truncated]` (reticências U+2026 seguidas de `[truncated]`, **14 bytes** em UTF-8). Percorre o texto **por ponto de código** (não por unidade UTF-16, para não partir um par substituto), acumulando caracteres enquanto a soma dos bytes não passa do orçamento, parando no primeiro caractere que não cabe, e devolve `{ text: acumulado + marca, truncated: true }`. O resultado, **marca incluída, nunca passa de `maxBytes`** (desde que `maxBytes` seja de ao menos 14; abaixo disso sai só a marca).
 
-**Limitação conhecida** (conferida executando o módulo original; o código não foi alterado): a troca do sentinela é feita numa passada só, então `[[[HANDOFF]]]` (três colchetes) vira `[[HANDOFF]]`, que é o sentinela exato. Um dado com esse texto chega ao modelo com o sentinela reconstruído. A função `neutralizeUntrusted` tem a mesma forma de troca e, por aceitar também `hand-off` com espaços e hífen, transforma `[[[ hand-off ]]]` exatamente em `[[HANDOFF]]` (reproduzido em 2026-11-30 executando as duas expressões; em `wrap.ts` essa variante fica intocada). Ao portar, repita a substituição até o texto parar de mudar, ou use uma expressão que consuma qualquer número de colchetes, como `/\[+\s*hand\s*-?\s*off\s*\]+/gi` com substituto `'[HANDOFF]'` `[PROPOSTA, não aplicada ao original]`, testada isoladamente na referência, apêndice F.1.
+**Limitação conhecida** (conferida executando o módulo original; o código não foi alterado): a troca do sentinela é feita numa passada só, então `[[[HANDOFF]]]` (três colchetes) vira `[[HANDOFF]]`, que é o sentinela exato. Um dado com esse texto chega ao modelo com o sentinela reconstruído. A função `neutralizeUntrusted` tem a mesma forma de troca e, por aceitar também `hand-off` com espaços e hífen, transforma `[[[ hand-off ]]]` exatamente em `[[HANDOFF]]` (reproduzido em 2026-11-30 executando as duas expressões; em `wrap.ts` essa variante fica intocada). Ao portar, use a correção recomendada na referência, apêndice F.2.1 `[PROPOSTA, não aplicada ao original]`: um único neutralizador para todo texto não confiável, com uma expressão que consome qualquer número de colchetes e que devolve o texto original quando não há o que neutralizar.
 
 O sentinela está escrito por extenso na expressão regular, não importado, porque `defaults.ts` importa `wrap.ts` (evita ciclo de importação).
 
@@ -3322,10 +3322,10 @@ Com a lista de textos confiáveis vazia, todo link é retido.
 
 **Limitações conhecidas** (conferidas executando o módulo original; o código **não** foi alterado):
 
-- só `http` e `https` contam como esquema, e um domínio precedido de `/`, `-` ou `.` não é extraído. Por isso `ftp://evil.com/x`, `//evil.com/x` e `-evil.com/?e=a` **passam sem ser vistos**;
-- TLD seguido de hífen (`evil.com-x`) e TLD em punycode (`evil.xn--p1ai/x`) também não são extraídos.
+- só `http` e `https` contam como esquema, e um domínio precedido de `/`, `-` ou `.` não é extraído. Por isso `ftp://evil.com/x`, `smb://evil.com/x`, `https:/evil.com/x` (uma barra), `//evil.com/x`, `-evil.com/?e=a` e `Veja...evil.com/x` **passam sem ser vistos**;
+- TLD seguido de hífen (`evil.com-x`), TLD em punycode (`evil.xn--p1ai/x`) e ponto de largura total ou ideográfico (`evil．example/x`, `evil。example/x`) também não são extraídos.
 
-Se o seu canal transforma algum desses formatos em link tocável, endureça a extração e acrescente o caso aos testes.
+Ao portar, aplique a correção recomendada na referência, apêndice F.2.2 `[PROPOSTA, não aplicada ao original]`: ela acha o domínio nesses contextos sem depender de saber quais formatos o canal torna clicáveis, e traz a tabela de formatos, os falsos positivos novos e os resíduos.
 
 **Resíduo aceito.** Um documento envenenado da base pode citar um host próprio, que passa a ser "confiável" para links sem dados (o mesmo link, ou o site sem caminho).
 

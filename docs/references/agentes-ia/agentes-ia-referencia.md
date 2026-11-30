@@ -2,7 +2,7 @@
 
 > **O que é este documento.** O ponto de entrada de um conjunto de cinco arquivos que, juntos, permitem construir em **outro projeto** (outro domínio, outra stack parcial, outras regras) um sistema de gerenciamento de Agentes de IA, a partir do que foi feito no ZAP CRM BR. Este arquivo dá a camada **neutra**: a arquitetura sem o CRM, os contratos que o seu projeto precisa implementar, o modelo de ameaça, os caminhos de adaptação e de extensão e o roteiro. Os outros quatro dão o detalhe.
 >
-> **Contra o que foi verificado.** Código e migrações do repositório verificados no commit `2043a73`, lidos em **2026-11-30**. Texto revisado em 2026-11-30 sobre o commit `93b047d`, com `src/`, `supabase/` e `scripts/` inalterados desde `2043a73` (apêndice E.2b), salvo um comentário da migração 030 que passou a citar o ZAP CRM BR (refletido no Anexo A). Para reconferir o conjunto contra o código atual: [`README.md`](./README.md). O banco de produção do projeto original **não foi consultado**: tudo o que se diz sobre banco vem do texto das migrações. Nenhum segredo, chave ou valor de ambiente aparece em nenhum dos cinco arquivos.
+> **Contra o que foi verificado.** Código e migrações do repositório verificados no commit `2043a73`, lidos em **2026-11-30**. Texto revisado em 2026-11-30 sobre o commit `93b047d`, com `src/`, `supabase/` e `scripts/` inalterados desde `2043a73` (apêndice E.2b), salvo um comentário da migração 030 que passou a citar o ZAP CRM BR (refletido no Anexo A). O apêndice F foi revisto em 2026-11-30 com as correções recomendadas para cada defeito (apêndice E.5); o código de origem não foi corrigido. Para reconferir o conjunto contra o código atual: [`README.md`](./README.md). O banco de produção do projeto original **não foi consultado**: tudo o que se diz sobre banco vem do texto das migrações. Nenhum segredo, chave ou valor de ambiente aparece em nenhum dos cinco arquivos.
 >
 > **O que envelhece.** Identificadores de modelo, preços, versões de pacote, números de migração e limiares calibrados estão datados e marcados com "confirmar antes de usar". Não os trate como constantes.
 
@@ -494,7 +494,7 @@ O **catálogo de ferramentas** não é uma porta: é conteúdo do seu domínio, 
 
 `[implementado e verificado]` quanto à existência dos arquivos (Anexo B) e dos imports citados; a classificação é julgamento deste documento.
 
-**"Copiar" quer dizer copiar com os defeitos.** O Anexo B é cópia literal, e o código literal **inclui** os defeitos do apêndice F. Antes de copiar, aplique as correções na ordem de prioridade do apêndice F (itens 3, 9, 7, 4, 8, 5 e 1): elas tocam a neutralização do sentinela (`tools/wrap.ts`, `defaults.ts`), a resposta automática (`auto-reply.ts`), a leitura do histórico (`context.ts`), a guarda de links (`output-guard.ts`) e a lista de nomes reservados do banco.
+**"Copiar" quer dizer copiar com os defeitos.** O Anexo B é cópia literal, e o código literal **inclui** os defeitos do apêndice F. Antes de copiar, aplique as correções na ordem da tabela F.1 (itens 3, 1, 9, 7, 4, 8, 2, 12 e 5), descritas em F.2: elas tocam a neutralização do texto não confiável (`tools/wrap.ts`, `defaults.ts`), a guarda de links (`output-guard.ts`), a resposta automática (`auto-reply.ts`, `handoff.ts`), a leitura do histórico (`context.ts`), a edição de documento e o indexador (`ingest/indexer.ts`), a chamada da IA na ingestão e a validação dos nomes de ferramenta HTTP.
 
 <!-- prettier-ignore -->
 | Grupo | Classificação | Observação |
@@ -709,7 +709,7 @@ Convenções: "Guia N" é a seção N do guia; "B.x.y" é um bloco do Anexo B. A
 | **Código** | B.3.1, B.3.2, B.3.3. Guia 14 |
 | **Erros** | Seção 10, grupo "laço" |
 | **Testes de aceite** | Limite de passos; prazo com relógio injetado; modelo sem ferramentas refaz; id repetido é renomeado; chamadas paralelas; teto por passo **e** por turno; handoff encerra e as chamadas seguintes recebem `turn_ended`; escrita repetida não roda duas vezes; uso parcial no erro |
-| **Atenção** | O prazo do turno (60 s) é igual ao tempo máximo da rota do gatilho no original, sem folga para o envio (apêndice F, item 10). O contador de chamadas por turno inclui as recusadas depois de chegarem à execução |
+| **Atenção** | O prazo do turno (60 s) é igual ao tempo máximo da rota do gatilho no original, sem folga para o envio (apêndice F, item 10: vale onde a plataforma de hospedagem aplica o tempo máximo da rota; no deploy standalone do original, não). O contador de chamadas por turno inclui as recusadas depois de chegarem à execução |
 
 ### 9.5 Catálogo, escrita e auditoria
 
@@ -737,7 +737,7 @@ Convenções: "Guia N" é a seção N do guia; "B.x.y" é um bloco do Anexo B. A
 | --- | --- |
 | **Para que serve** | Deixar o administrador ligar o agente a um endpoint dele (estoque, pedido, agenda) sem código novo. É a superfície de maior risco: pule até precisar |
 | **Transporte** | `safeRequest(input, deps?): Promise<SafeResponse>`; `input = { url, method: 'GET' \| 'POST', headers, body?, timeoutMs, maxBytes?, allowHttp?, acceptContentTypes?, redirect?: 'error' \| 'return' }` (`src/lib/http/safe-request.ts:61-93`, `:206`) |
-| **Garantias do transporte** | Só `https` (ou `http` com `allowHttp`, usado pela importação de página); sem usuário e senha na URL; portas 80, 443, 8080, 8443; IP literal conferido na análise da URL; **nome conferido na resolução usada pela conexão** (`createGuardedLookup`, `:125`), o que fecha o _DNS rebinding_; um prazo único que cobre também a checagem anterior; sem reuso de conexão; redirecionamento **nunca seguido** (erro, ou devolvido ao chamador); teto de corpo declarado e real; só tipos de conteúdo aceitos |
+| **Garantias do transporte** | Só `https` (ou `http` com `allowHttp`, usado pela importação de página); sem usuário e senha na URL; portas 80, 443, 8080, 8443; IP literal conferido na análise da URL; **nome conferido na resolução usada pela conexão** (`createGuardedLookup`, `src/lib/http/safe-request.ts:125`), o que fecha o _DNS rebinding_; um prazo único que cobre também a checagem anterior; sem reuso de conexão; redirecionamento **nunca seguido** (erro, ou devolvido ao chamador); teto de corpo declarado e real; só tipos de conteúdo aceitos |
 | **Regras da ferramenta** | URL fixa do administrador; o modelo só preenche campos do esquema, e chaves extras são descartadas. Cabeçalhos cifrados, só de escrita, lidos na hora da chamada. **Mudar a URL (origem, caminho ou query) ou o método exige redigitar todos os valores dos cabeçalhos**, porque o caminho pode identificar outro dono no mesmo host. Modelo e playground veem **só a origem** da URL. Resposta: o segredo e suas variantes são apagados antes de voltar ao modelo |
 | **Por modo** | Resposta automática chama de verdade, auditada antes. Rascunho só chama as de leitura, também auditadas. Playground e avaliação nunca chamam: descrevem a chamada |
 | **Código** | B.4.1, B.4.2. Guia 16 |
@@ -1048,8 +1048,8 @@ Uma revisão adversarial depois da implementação achou falhas que viraram trê
 O que o original **não** resolve. Ver também os apêndices D e F.
 
 - Um documento envenenado pode citar um host próprio, que passa a valer como "do negócio" para links sem caminho.
-- A guarda de links não enxerga alguns formatos (`ftp://`, `//host`, domínio precedido de hífen, TLD em punycode).
-- A troca do sentinela é de passada única: `[[[HANDOFF]]]` sai como o sentinela exato (e, na neutralização do prompt, também `[[[ hand-off ]]]`). Correção sugerida no apêndice F.1.
+- A guarda de links não enxerga alguns formatos (`ftp://`, `smb://`, `https:/` com uma barra, `//host`, domínio precedido de hífen, barra ou ponto, TLD seguido de hífen, TLD em punycode, ponto de largura total ou ideográfico). Correção recomendada no apêndice F.2.2.
+- A troca do sentinela é de passada única: `[[[HANDOFF]]]` sai como o sentinela exato (e, na neutralização do prompt, também `[[[ hand-off ]]]`). Correção recomendada no apêndice F.2.1.
 - O resultado de ferramenta passa por uma neutralização mais estreita que a do prompt.
 - Texto oculto por classe CSS, por tamanho de fonte zero ou em elemento recolhido passa na importação de página.
 - Nome de terceiro digitado pelo usuário pode passar pelo mascaramento; por isso a revisão humana antes de aprovar um exemplo.
@@ -1941,7 +1941,7 @@ Uma lição dessas medições vale por si: **o catálogo dizer que um modelo ace
 **O que este conjunto não verificou**
 
 - O banco de produção do original. Nada sobre o que está aplicado.
-- O comportamento em execução de quase tudo: a verificação foi por leitura, exceto os quatro módulos reconstruídos às cegas e os casos executados para escrever o guia, seções 15.8 e 17.6 (apêndice E).
+- O comportamento em execução de quase tudo: a verificação foi por leitura, exceto os módulos reconstruídos às cegas (apêndice E.2 e E.2b), os testes executados para o apêndice F e os casos executados para escrever o guia, seções 15.8 e 17.6 (apêndice E).
 - As rotas HTTP, a tela, os extratores, a ferramenta HTTP e a maior parte do ajuste do agente: descritos a partir de relatórios de auditores auxiliares, com reconferência por amostra.
 - Os scripts de conferência do banco: descritos, não lidos por inteiro nesta revisão, não incluídos.
 - A fidelidade das capturas de provedor: são tomadas pelo que os arquivos declaram.
@@ -1982,7 +1982,7 @@ Uma lição dessas medições vale por si: **o catálogo dizer que um modelo ace
 5. **Amostra de afirmações** (E.3).
 6. **Âncoras e referências cruzadas** dos cinco arquivos conferidas por script.
 
-Os scripts de conferência estão versionados junto com o conjunto, em [`scripts/`](./scripts/), e o [`README.md`](./README.md) diz como rodá-los: `verificar-anexos.mjs` (blocos dos anexos contra a origem), `verificar-links.mjs` (âncoras, links e "guia, seção N"), `verificar-citacoes.mjs` (cada `arquivo:linha` existe e cabe no arquivo), `verificar-tudo.mjs` (os três), `extrair-secao.mjs` (o texto entregue ao agente na reprodução às cegas) e `testar-sentinela.mjs` (o item 3 do apêndice F e a correção proposta em F.1).
+Os scripts de conferência estão versionados junto com o conjunto, em [`scripts/`](./scripts/), e o [`README.md`](./README.md) diz como rodá-los: `verificar-anexos.mjs` (blocos dos anexos contra a origem), `verificar-links.mjs` (âncoras, links e "guia, seção N"), `verificar-citacoes.mjs` (cada `arquivo:linha` existe e cabe no arquivo), `verificar-tudo.mjs` (os três), `extrair-secao.mjs` (o texto entregue ao agente na reprodução às cegas), `testar-sentinela.mjs` (o item 3 do apêndice F e a correção de F.2.1) e `testar-guarda-links.mjs` (o item 1, com o módulo real da guarda, e a correção de F.2.2).
 
 ### E.2 Reprodução às cegas
 
@@ -2039,11 +2039,11 @@ Lacunas achadas e o que mudou no guia:
 
 Nenhuma falha foi classificada como escorregão do modelo. **Incidente:** um dos agentes, por um `cd` que falhou, criou e apagou um arquivo temporário na raiz do repositório; `git status` conferido em seguida: nada ficou fora de `docs/references/`.
 
-**O que esta rodada não prova.** Somando E.2 e esta rodada, a prova às cegas cobre as subseções 8.2, 8.5, 8.7, 8.8, 11.3, 12.5, 12.6, 13.1, 13.2, 13.6, 15.2, 15.8, 17.6, 19.3 e 20.1 do guia; as demais continuam sem ela. Os módulos com banco, rede ou provedor (laço, resposta automática, rotas, recuperação) não têm esse tipo de prova.
+**O que esta rodada não prova.** Somando E.2 e esta rodada, a prova às cegas cobre 15 subseções do guia, seções 8.2, 8.5, 8.7, 8.8, 11.3, 12.5, 12.6, 13.1, 13.2, 13.6, 15.2, 15.8, 17.6, 19.3 e 20.1; as demais continuam sem ela. Os módulos com banco, rede ou provedor (laço, resposta automática, rotas, recuperação) não têm esse tipo de prova.
 
 ### E.3 Amostra de afirmações
 
-Sorteio por script, com semente fixa, entre as 170 citações `arquivo:linha` deste arquivo; para cada uma, o trecho citado foi impresso e comparado com a afirmação. Trinta afirmações distintas:
+Sorteio por script, com semente fixa, entre as 170 citações `arquivo:linha` que este arquivo tinha no momento do sorteio (primeira revisão de 2026-11-30; revisões seguintes acrescentaram outras, todas conferidas por `scripts/verificar-citacoes.mjs`); para cada uma, o trecho citado foi impresso e comparado com a afirmação. Trinta afirmações distintas:
 
 <!-- prettier-ignore -->
 | # | Afirmação | Citação | Veredito |
@@ -2090,51 +2090,282 @@ Nenhuma afirmação falsa na amostra; uma citação de linha imprecisa, corrigid
 - Tudo o que depende de execução contra um provedor ou contra um banco.
 - As seções 14 a 18: são proposta, e nenhuma foi executada.
 
+### E.5 Revisão do apêndice F (2026-11-30)
+
+O apêndice F foi reescrito para trazer, em cada defeito priorizado, a melhor correção conhecida, e não mais uma sugestão de uma linha. O código de origem **não** mudou; o commit verificado continua `2043a73`. O que foi feito:
+
+- **Fatos reconferidos** contra o código, com `arquivo:linha` relido: itens 1, 2, 3, 4, 5, 7, 8, 9, 10, 12 e 13 (os itens 6, 11 e 14 a 20 ficaram como a auditoria anterior os registrou, com citações completadas nos itens 14, 17 e 18). Por execução, com os módulos originais num diretório de rascunho (Vitest do projeto, só leitura de `src/`): os 13 formatos de link que passam pela guarda e o resíduo `ana.silva`; `neutralizeUntrusted` não idempotente, `[[[ hand-off ]]]` virando o sentinela só no caminho do prompt, e o NFKC alterando texto legítimo; `buildExamplesBlock` e `parseGeneration` com `[[[HANDOFF]]]`. Por leitura: os demais itens reconferidos. Uma segunda leitura independente, só de leitura, conferiu cerca de 78 citações e as variáveis, colunas e funções usadas nas propostas de F.2, sem erro factual, e apontou imprecisões que foram corrigidas. Uma terceira leitura independente revisou os scripts como código e a coerência entre os arquivos: achou verificações que davam verde sem conferir tudo (citação de arquivo inexistente com nome curto, continuações `:N` sem vírgula, listas de seções, contagem de blocos dos anexos), corrigidas nos scripts; os falsos positivos novos e o resíduo do e-mail com caminho de F.2.2, agora na tabela; e o `code: ''` do cliente do PostgREST em falha de rede, que levou os logs de F.2.4 e F.2.6 a usar `||`. O item 10 passou a **parcial** e o 13 a **refutado como defeito**; o item 4 ganhou o log com o telefone do contato.
+- **Correções em F.1 e F.2** para os itens 3, 1, 9, 7, 4, 8, 2, 12 e 5, cada uma rotulada `[PROPOSTA, não aplicada ao original]`, com o porquê, as alternativas descartadas, o teste que a prova e o que muda para o usuário final.
+- **Executado no rascunho:** o neutralizador de F.2.1 (casos fixos, 200 mil textos aleatórios e 100 mil legítimos, zero falhas) e a expressão de F.2.2 (tabela de formatos e 28 frases comuns, nenhuma extração mudou nas frases). Os dois testes viraram `scripts/testar-sentinela.mjs` e `scripts/testar-guarda-links.mjs`.
+- **Não executado:** as correções dos itens 2, 4, 5, 7, 8, 9 e 12 (descritas a partir da leitura do código, com os testes que as provariam) e a reprodução da corrida do item 2.
+
 ---
 
 ## Apêndice F: Defeitos observados no código de origem
 
-**Nada aqui foi corrigido.** Este conjunto não altera código. Cada item diz como foi observado. Ao portar, decida caso a caso.
+**Nada aqui foi corrigido no código de origem.** Este conjunto não altera código: o Anexo B copia os arquivos **com** estes defeitos. Cada item diz como foi observado e qual é a situação: **confirmado**, **parcial** (vale só em parte das instalações) ou **refutado** (não é defeito). A tabela F.1 diz em que ordem corrigir e a seção F.2 descreve a correção recomendada de cada um, com o teste que a prova. Revisão de 2026-11-30: itens 1, 2, 3, 4, 5, 7, 8, 9, 10, 12 e 13 reconferidos contra o código, com execução onde a coluna diz "executado"; os itens 6, 11 e 14 a 20 ficaram como a auditoria anterior os registrou.
 
 <!-- prettier-ignore -->
-| # | Observação | Onde | Como foi observado |
+| # | Observação | Onde | Situação e como foi observado |
 | --- | --- | --- | --- |
-| 1 | A guarda de links não extrai `ftp://host/…`, `//host/…`, domínio precedido de `-`, `/` ou `.`, TLD seguido de hífen nem TLD em punycode. Uma resposta com esses formatos passa | `src/lib/ai/output-guard.ts:38-44` | **executado** (módulo original, só leitura) |
-| 2 | Corrida entre editar um documento e uma indexação em curso: a edição zera o contador de tentativas, a nova reivindicação volta a 1, e o fechamento da execução antiga volta a casar; a troca de fatias não tem guarda. Pode gravar fatias do texto antigo num documento marcado como pronto | `src/lib/ai/ingest/indexer.ts:112-117`; `src/lib/ai/knowledge.ts:60-115`; rota de edição do documento | leitura do auditor, **não executado** |
-| 3 | A troca do sentinela é de passada única e não consome colchetes extras. Nas duas funções, `[[[HANDOFF]]]` vira `[[HANDOFF]]`, o sentinela exato, que o detector procura por `includes` (`generate.ts:134`). Em `neutralizeUntrusted`, que aceita também `hand-off` com espaços e hífen, `[[[ hand-off ]]]` vira exatamente `[[HANDOFF]]`; em `wrap.ts`, que só aceita `HANDOFF` (com espaços opcionais), essa variante fica como está, `[[[ hand-off ]]]`. Com quatro colchetes de cada lado, as duas devolvem `[[[HANDOFF]]]`, que ainda contém o sentinela | `src/lib/ai/tools/wrap.ts:52`; `src/lib/ai/defaults.ts:225` | **executado** (achado pelo teste de reprodução às cegas); **reproduzido em 2026-11-30** executando as duas expressões, extraídas por script das linhas citadas |
-| 4 | Se o envio falha depois de a vaga ser concedida, o erro só vai ao log: vaga gasta, usuário sem resposta, interação não entregue a um humano | `src/lib/ai/auto-reply.ts:339-352` | leitura; **confirmado por leitura em 2026-11-30** |
-| 5 | A lista de nomes reservados no banco (11 nomes, um deles de ferramenta que não existe) não bate com o catálogo do código (10). Cadastrar uma ferramenta HTTP com o nome extra passa na validação e falha no banco com erro genérico | `src/lib/ai/tools/types.ts:172-183`; Anexo A, 110: 415-422 | leitura (as duas listas); o erro resultante é do auditor; **listas confirmadas por leitura em 2026-11-30** (`send_form_link` é o 11º nome) |
+| 1 | A guarda de links não extrai o domínio em vários formatos, e uma resposta com eles passa: `ftp://evil.example/x?e=1`, `smb://evil.com/x`, `https:/evil.com/x` (uma barra só), `//evil.example/x`, domínio logo depois de `-`, `/` ou `.` (`-evil.example/x`, `/evil.example/x`, `.evil.example/x`, `Veja...evil.com/x?e=1`), TLD seguido de hífen (`evil.com-/x?e=1`), TLD em punycode (`evil.xn--p1ai/x`, `xn--e1afmkfd.xn--p1ai/x`) e ponto de largura total ou ideográfico (`evil．example/x`, `evil。example/x`). A causa é o lookbehind da terceira alternativa, que barra `.`, `-` e `/`, o TLD só de letras, o lookahead que barra `-` e o separador, que só aceita o `.` ASCII. Resíduo conhecido: e-mail com ponto antes do `@` (`ana.silva@loja.com.br`) extrai `ana.silva` e é falso positivo | `src/lib/ai/output-guard.ts:38-44` (lookbehind em `:41`) | **Confirmado, executado** em 2026-11-30 com o módulo original: `extractLinks` devolve `[]` para os 13 formatos e `["ana.silva"]` para o e-mail (`scripts/testar-guarda-links.mjs`) |
+| 2 | Corrida entre editar um documento e uma indexação em curso. A edição (`PATCH`) devolve o documento a `pending` com tentativas 0 mesmo quando ele está em `indexing`; uma segunda execução o reivindica (tentativas 0 para 1) enquanto a primeira continua. A troca de fatias (apagar e inserir) não tem guarda, então a execução que trocar por último deixa as suas fatias. O fechamento só confere estado e número de tentativas: se a execução antiga fecha antes da nova e era a primeira tentativa (as duas reivindicações gravaram tentativas 1), ele casa; se fecha depois, não casa, mas as fatias já foram trocadas, e `runClaimed` conta `ready` mesmo sem linha alterada. Resultado possível: documento `ready` com o texto novo e as fatias do texto antigo. A rota de reindexar já evita isso (não devolve a `pending` documento em `indexing` recente); a de edição não | `src/app/api/ai/knowledge/[id]/route.ts:167-180`; `src/lib/ai/ingest/indexer.ts:73-99` (reivindicação), `:112-117` (fechamento), `:175-184`; `src/lib/ai/knowledge.ts:60-68`, `:98-115`; rota de reindexar `src/app/api/ai/knowledge/reindex/route.ts:82-88` | **Confirmado** por leitura em 2026-11-30. Uma reprodução com o indexador real contra banco em memória foi relatada na revisão de 2026-11-30 e não foi refeita aqui |
+| 3 | A troca do sentinela é de passada única e não consome colchetes extras. Em `neutralizeUntrusted` (trechos da base e exemplos no prompt), `[[[HANDOFF]]]`, `[[[ hand-off ]]]` e `[[` + espaço invisível + `[HANDOFF]]]` viram `[[HANDOFF]]`, o sentinela exato; `[[[[HANDOFF]]]]` vira `[[[HANDOFF]]]`, que o contém. Por isso a função **não é idempotente**, apesar do comentário (`[[[HANDOFF]]]` dá `[[HANDOFF]]` e, de novo, `[HANDOFF]`). Ela também aplica NFKC a todo texto, limpo ou não: `100m²` sai `100m2`, `½` sai `1⁄2`, `™` sai `TM`. Em `wrapToolResult` (resultado de ferramenta) a troca é mais estreita, sem NFKC e sem `hand-off`: `[[[HANDOFF]]]` também vira o sentinela, mas `[[[ hand-off ]]]` fica como está. O detector procura o sentinela exato com `includes`: `parseGeneration('[[[HANDOFF]]]')` devolve handoff com o texto `[]` | `src/lib/ai/defaults.ts:216-237` (troca em `:225`, comentário em `:209`); `src/lib/ai/tools/wrap.ts:49-53`; `src/lib/ai/generate.ts:130-137` | **Confirmado, executado** em 2026-11-30 com os módulos originais (`neutralizeUntrusted`, `wrapToolResult`, `buildExamplesBlock`, `parseGeneration`); `scripts/testar-sentinela.mjs` reproduz as duas trocas |
+| 4 | Se o envio falha depois de a vaga ser concedida, o erro só vai ao log: vaga gasta, cliente sem resposta, ninguém avisado. O envio pode lançar **depois** de o provedor aceitar a mensagem ("sent to Meta but DB insert failed"), então simplesmente tentar de novo pode duplicar a resposta. E o `catch` loga o erro inteiro: um erro do caminho de envio leva o telefone do contato na mensagem (`contact phone invalid: <telefone>`) | `src/lib/ai/auto-reply.ts:339-352` (log em `:351`); `src/lib/channels/send.ts:806`; `src/lib/channels/send.ts:442`, alcançado por `resolveOutboundContact` em `:725` | **Confirmado** por leitura em 2026-11-30 |
+| 5 | A lista de nomes reservados no banco (11 nomes, um deles de ferramenta que ainda não existe) não bate com a validação do código (10). Cadastrar uma ferramenta HTTP chamada `send_form_link` passa na validação e bate no `CHECK`; o erro cai no ramo genérico e sai `500 database_error` | `src/lib/ai/tools/types.ts:172-183`; `src/lib/ai/tools/custom-tools.ts:164` (validação), `:108-138` (mapeamento de erro); Anexo A, 110: 415-422 | **Confirmado** por leitura em 2026-11-30 |
 | 6 | Chave de embeddings ilegível é tratada de dois jeitos: o carregador do chat cai na chave do chat (no OpenRouter) e loga que a busca semântica está desligada; o carregador do indexador devolve "sem alvo" | `src/lib/ai/config.ts:93-122`, `:166-174` | leitura do auditor |
-| 7 | O portão de respondedores concorrentes ignora o erro da consulta: se ela falha, a IA responde | `auto-reply.ts:79-86` | leitura; **confirmado por leitura em 2026-11-30** (só `data` é lido) |
-| 8 | O handoff não confere o resultado dos seus dois `UPDATE` | `auto-reply.ts:191-200` | leitura; **confirmado por leitura em 2026-11-30** |
-| 9 | Consultas com o cliente de serviço sem filtro de inquilino: a leitura inicial da interação, os dois `UPDATE` do handoff e a leitura do histórico filtram só pelo identificador | `auto-reply.ts:88-92` (filtro em `:91`), `:191`, `:195-199`; `src/lib/ai/context.ts:24-30` (filtro em `:27`) | leitura; **confirmado por leitura em 2026-11-30** |
-| 10 | O prazo do laço (60 s) é igual ao tempo máximo declarado pela rota do gatilho principal (60 s), sem folga para ingestão, composição e envio | `src/lib/ai/agent-loop.ts:63`; rota do webhook principal | leitura |
+| 7 | O portão de respondedores concorrentes ignora o erro da consulta: se ela falha, a IA responde | `auto-reply.ts:79-86` | **Confirmado** por leitura em 2026-11-30 (só `data` é lido) |
+| 8 | O handoff não confere o resultado dos seus dois `UPDATE` | `auto-reply.ts:191-200` | **Confirmado** por leitura em 2026-11-30 |
+| 9 | Consultas com o cliente de serviço sem filtro de conta: a leitura inicial da conversa e os dois `UPDATE` do handoff filtram só pelo identificador, e a leitura do histórico só pela conversa (a tabela de mensagens não tem coluna de conta). A releitura antes do envio já filtra pela conta. O identificador vem do próprio servidor, então é defesa em profundidade, não vazamento explorável hoje. A vaga atômica não confere conta, mas só o papel de serviço a executa; a reivindicação da auditoria já confere | `auto-reply.ts:88-92` (filtro em `:91`), `:191`, `:195-199`; releitura em `:207-216` (conta em `:212`); `src/lib/ai/context.ts:24-30` (filtro em `:27`); `messages` em `supabase/migrations/001_initial_schema.sql:163-175`; identificador de `src/lib/channels/ingest.ts:616-621`; Anexo A, 110: 42-67 e 116-121 | **Confirmado** por leitura em 2026-11-30 |
+| 10 | O prazo do laço (60 s) é igual ao tempo máximo declarado pela rota de webhook da Meta (60 s), sem folga para ingestão, composição e envio; a rota de webhook da Evolution não declara `maxDuration`. Mas o original roda em Next standalone (`node server.js`), e `maxDuration` só vale onde a plataforma de hospedagem o aplica | `src/lib/ai/agent-loop.ts:63`; `src/app/api/whatsapp/webhook/route.ts:53`; `src/app/api/channels/evolution/webhook/[secret]/route.ts` (sem a declaração); `Dockerfile:48`, `:114`; documentação do Next, `maxDuration` | **Parcial** (leitura em 2026-11-30): o risco é real em plataforma que corta a rota pelo tempo; no deploy standalone do original, não |
 | 11 | O corte de 200 chamadas por linha de uso só existe no caminho feliz. No registro de uso parcial o número vai cru; acima de 200, um `CHECK` recusa a linha inteira | `src/lib/ai/sources.ts:42`; `auto-reply.ts:254` | leitura |
-| 12 | O portão de respondedores concorrentes é por inquilino, não por canal: uma automação restrita a um número silencia a IA nos outros | `auto-reply.ts:79-85` | leitura (o escopo por canal das automações é do auditor) |
-| 13 | A busca de exemplos usa sempre o cliente de serviço, então a guarda de administrador da função SQL nunca é exercida pelo aplicativo | `src/lib/ai/tuning/examples.ts` (relatado: 551-557) | leitura do auditor |
-| 14 | A tela de avaliação consulta a rodada a cada 3 segundos e passa do limite de taxa do próprio balde; com a recusa, a aba mostra falha de carga | componente de avaliação (relatado) | leitura do auditor |
+| 12 | O portão de respondedores concorrentes é por conta, não por canal: uma automação de mensagem restrita a um número silencia a IA nos outros números da conta. O motor de automações olha só as automações sem canal e as do canal da mensagem, e a ingestão já tem o canal, mas não o repassa à IA | `auto-reply.ts:79-85`; `src/lib/automations/engine.ts:142-165`; `src/lib/channels/ingest.ts:588` (canal para as automações) e `:616-621` (chamada da IA, sem canal) | **Confirmado** por leitura em 2026-11-30 |
+| 13 | A busca de exemplos usa o cliente de serviço sempre que ele está configurado (e o de quem chama, só se ele não estiver), então a guarda de administrador da função SQL nunca é exercida pelo aplicativo | `src/lib/ai/tuning/examples.ts:604-611` (chamada em `:609`); `existenceDb` em `:551-557` | **Refutado como defeito** (leitura em 2026-11-30): é desenho deliberado, explicado no próprio código. O rascunho de um atendente precisa dos exemplos, e a tabela e a função só respondem a administrador; a guarda da função protege a chamada direta pelo PostgREST com o JWT de um usuário. Sobra um comentário defasado em `examples.ts:585-586` ("checks membership") |
+| 14 | A tela de avaliação consulta a rodada a cada 3 segundos e passa do limite de taxa do próprio balde; com a recusa, a aba mostra falha de carga | `src/components/agents/ai-tuning-eval.tsx:78`, `:198-201` | leitura do auditor (intervalo conferido em 2026-11-30) |
 | 15 | Erro na contagem inicial da busca devolve vazio sem marcar falha; a tela de teste mostra "nada casou" | `src/lib/ai/knowledge.ts` (relatado: 222-226) | leitura do auditor |
 | 16 | Os três adaptadores engolem a falha de leitura do corpo: um prazo estourado depois dos cabeçalhos vira `empty_response` em vez de `timeout` | `src/lib/ai/providers/openai.ts:65-72` e equivalentes | leitura do auditor |
-| 17 | As rotas rotulam **qualquer** falha ao carregar a configuração como "chave não decifra", inclusive erro de banco | rotas de rascunho, playground, avaliação e teste de ferramentas (relatado) | leitura do auditor |
-| 18 | `engineSendText` recebe o identificador de usuário e não o usa: o parâmetro `configOwnerUserId` do orquestrador não tem efeito | `auto-reply.ts:25`, `:344`; módulo de envio (relatado) | leitura do auditor |
-| 19 | Comentários que contradizem o código: o topo de `plan-gate.ts` diz que o módulo não está ligado; o de `encryption.ts` fala em "três dois-pontos"; o de `usage.ts` em "uma linha por chamada"; o de `compose.ts` em "nenhuma consulta sem ferramenta" | os arquivos citados (Anexo B) | leitura |
+| 17 | As rotas rotulam **qualquer** falha ao carregar a configuração como "chave não decifra", inclusive erro de banco | `src/app/api/ai/draft/route.ts:79-87`; o mesmo padrão em `src/app/api/ai/playground/route.ts:82`, `src/app/api/ai/eval/runs/route.ts:74` e `src/app/api/ai/tools/test/route.ts:44` | leitura do auditor (conferido em 2026-11-30) |
+| 18 | `engineSendText` recebe o identificador de usuário e não o usa: o parâmetro `configOwnerUserId` do orquestrador não tem efeito | `auto-reply.ts:25`, `:344`; `src/lib/flows/meta-send.ts:60-84` (não repassa o usuário ao envio) | leitura do auditor (conferido em 2026-11-30) |
+| 19 | Comentários que contradizem o código: o topo de `plan-gate.ts` diz que o módulo não está ligado; o de `encryption.ts` fala em "três dois-pontos"; o de `usage.ts` em "uma linha por chamada"; o de `compose.ts` em "nenhuma consulta sem ferramenta"; o de `neutralizeUntrusted` diz "idempotente" (item 3) | os arquivos citados (Anexo B); `defaults.ts:209` | leitura |
 | 20 | O script de conferência da migração de auditoria ficou defasado pela 110: acusa falha falsa se a interação escolhida estiver pausada ou atribuída | `scripts/verify-106-ai-tool-calls.sql` (relatado: 51-57) | leitura do auditor |
+
+Outros achados menores dos auditores (códigos de erro pouco precisos no cadastro de ferramenta HTTP, texto vazio em campo opcional com tamanho mínimo, paginação da auditoria sem desempate, botões sem tratamento de falha de rede na tela de avaliação) não são detalhados neste conjunto: são de baixo risco e específicos da tela e das rotas do original.
 
 ### F.1 Prioridade para quem porta: corrigir antes de copiar
 
-O Anexo B copia o código **com** estes defeitos. Ordem recomendada para corrigir, antes de pôr o código copiado em produção. Cada correção é uma sugestão `[PROPOSTA, não aplicada ao original]`: o código de origem não foi alterado.
+O código literal do Anexo B traz estes defeitos. Corrija nesta ordem antes de pôr o código copiado em produção. Cada correção é `[PROPOSTA, não aplicada ao original]`: é a melhor correção conhecida em 2026-11-30, reconferida contra o código, mas o código de origem não mudou. O detalhe de cada uma, com o porquê, o teste e o que muda para o usuário final, está em F.2.
 
 <!-- prettier-ignore -->
-| Ordem | Item | Por que vem nesta posição | Correção sugerida `[PROPOSTA, não aplicada ao original]` |
+| Ordem | Item | Por que vem nesta posição | Correção `[PROPOSTA, não aplicada ao original]` |
 | --- | --- | --- | --- |
-| 1 | 3 | Texto de terceiro (contato, base, resultado de ferramenta) pode desligar o robô numa conversa; a troca é de uma linha | Nas duas funções, troque a expressão por `/\[+\s*hand\s*-?\s*off\s*\]+/gi` com substituto `'[HANDOFF]'`: consome qualquer número de colchetes (teste abaixo) |
-| 2 | 9 | Defesa em profundidade entre inquilinos: com o cliente de serviço, só o filtro protege | Acrescente `.eq('account_id', accountId)` à leitura da interação e aos dois `UPDATE` do handoff; em `context.ts`, receba o `accountId` e confira que a interação é da conta antes de ler as mensagens (na migração 001, `messages` não tem coluna de conta) |
-| 3 | 7 | Falha aberta: erro de banco faz a IA responder por cima de uma automação | Leia também `error` da consulta de automações e saia sem responder quando houver erro |
-| 4 | 4 | Cliente sem resposta e sem humano, em silêncio | No `catch` do envio, depois de a vaga concedida, faça o handoff (resumo determinístico) em vez de só registrar o erro |
-| 5 | 8 | Handoff pode "acontecer" só no log | Confira `error` dos dois `UPDATE`; no primeiro, peça `.select('id')` e trate zero linhas como falha; no segundo, zero linhas é esperado (um humano assumiu antes) |
-| 6 | 5 | Erro genérico 500 para um nome que a validação aceitou | Alinhe as duas listas (tire `send_form_link` do `CHECK` ou acrescente-o à validação do código) e cubra com um teste que compare as duas |
-| 7 | 1 | Link não reconhecido passa pela guarda | Acrescente uma regra de reserva que retém (e entrega a um humano) toda resposta com `://`, com `//` seguido de letra ou dígito, ou com um rótulo `xn--`, em vez de depender de o extrator reconhecer cada formato |
+| 1 | 3 | Texto de terceiro (documento, exemplo, resultado de ferramenta) consegue desligar o robô numa conversa; correção pequena, só código | Um único neutralizador para todo texto não confiável, com `/(?:\[\s*)+hand\s*-?\s*off(?:\s*\])+/gi` → `[HANDOFF]`, que devolve o texto original quando não há o que neutralizar (F.2.1) |
+| 2 | 1 | Mesma porta de entrada (injeção indireta), com dano maior: dado do cliente sai num link | Achar o domínio em qualquer contexto: lookbehind só contra letra, dígito, `@` e "letra, dígito ou `@` seguido de ponto"; TLD também em punycode; pontos alternativos convertidos em `.` (F.2.2) |
+| 3 | 9 | Defesa em profundidade entre contas: com o cliente de serviço, só o filtro protege | `account_id` na leitura da conversa e nos dois `UPDATE` do handoff; `context.ts` documenta a pré-condição; nenhuma função SQL muda (F.2.3) |
+| 4 | 7 | Falha aberta: erro de banco faz a IA responder por cima de uma automação | Consulta de automações com erro fecha: a IA não responde aquela mensagem, o log leva só o código (F.2.4) |
+| 5 | 4 | Cliente sem resposta e ninguém avisado; o log ainda carrega telefone | Envio que lança depois da vaga vira handoff com nota; a vaga não volta e não há nova tentativa; logs só com código (F.2.5) |
+| 6 | 8 | O handoff pode existir só no log | Conferir o `error` dos dois `UPDATE`; a pausa tenta de novo uma vez; a atribuição roda mesmo se a pausa falhar (F.2.6) |
+| 7 | 2 | Documento pronto com fatias do texto antigo: a IA responde com conteúdo que o administrador já trocou | Uma execução por documento, e o fechamento confere o texto; sem migração (F.2.7) |
+| 8 | 12 | A IA fica calada em números sem automação; a correção muda o que a conta vê | O portão olha o mesmo escopo do motor de automações: sem canal e do canal da mensagem (F.2.8) |
+| 9 | 5 | Erro 500 genérico para um nome que a validação aceitou | O código adota a lista do banco (11 nomes) e o erro do `CHECK` vira `400 name_reserved` (F.2.9) |
 
-**O teste da correção do item 3** (rascunho, 2026-11-30). Executada a expressão proposta isoladamente: `[[HANDOFF]]`, `[[[HANDOFF]]]`, `[[[[HANDOFF]]]]`, `[[[handoff]]]`, `[[ hand-off ]]` e `[[[ hand-off ]]]` saem todos `[HANDOFF]`. Em 200 mil textos aleatórios montados com `[`, `]`, `[[`, `]]`, `HANDOFF`, `handoff`, `hand-off`, `Hand Off`, espaço, letra, `[HANDOFF]` e o próprio sentinela, **nenhuma saída contém `[[HANDOFF]]`** e aplicar a troca duas vezes dá o mesmo que uma (**idempotente**). Não foi testado: a função inteira (`neutralizeUntrusted` com a normalização NFKC e as outras trocas, `wrapToolResult`) com a expressão nova, nem a suíte de testes do original com a troca aplicada. As demais correções não foram testadas.
+Os demais itens (6, 10, 11, 14 a 20) são de menor risco, e o 13 não é defeito. O mesmo cuidado de log de F.2.5 vale para qualquer erro novo: só código, contagem, duração ou identificador técnico, nunca texto de mensagem, telefone, e-mail ou link.
 
-Outros achados menores dos auditores (códigos de erro pouco precisos no cadastro de ferramenta HTTP, texto vazio em campo opcional com tamanho mínimo, paginação da auditoria sem desempate, botões sem tratamento de falha de rede na tela de avaliação) estão no relatório que acompanha esta entrega.
+### F.2 Correções recomendadas, em detalhe
+
+#### F.2.1 Sentinela de handoff (item 3)
+
+**Correção.** Um único neutralizador para todo texto não confiável (trecho da base, exemplo aprovado e resultado de ferramenta), num módulo sem dependências dentro da pasta da IA, para `defaults.ts` e `tools/wrap.ts` poderem usá-lo sem ciclo (hoje `defaults.ts:4` importa `wrap.ts`). A normalização serve só para **detectar**; o texto só é devolvido normalizado quando havia algo a neutralizar.
+
+```ts
+const SENTINEL_RE = /(?:\[\s*)+hand\s*-?\s*off(?:\s*\])+/gi;
+// TAG_RE e HEADER_RE: as duas expressões de hoje (defaults.ts:229 e :233).
+export function neutralizeUntrusted(text: string): string {
+  const n = text.normalize('NFKC').replace(/\p{Cf}/gu, '');
+  const out = n
+    .replace(SENTINEL_RE, '[HANDOFF]')
+    .replace(TAG_RE, (_m, slash: string, tag: string) => `‹${slash}${tag}`)
+    .replace(HEADER_RE, '(quoted) business context:');
+  return out === n ? text : out;
+}
+```
+
+`wrapToolResult` passa a usar `neutralizeUntrusted(safeStringify(value))` no lugar da troca própria (`wrap.ts:49-53`), antes do corte por bytes. Efeito a conhecer: o resultado de ferramenta passa a receber também as regras de tag e de cabeçalho do prompt, que hoje ele não tem (`wrap.ts:51` só trata `tool_result`). Um dado com `<example`, `<examples` ou `<knowledge_excerpt` (a expressão de tag não exige fim de palavra) sai com `‹` no lugar do `<`, e uma cópia do cabeçalho das instruções sai trocada; o resto do dado volta idêntico. `parseGeneration` não muda: continua procurando o sentinela exato na saída do modelo.
+
+**Por que assim.** A expressão consome todos os `[` (com espaço entre eles) antes da palavra e todos os `]` depois, então a saída nunca contém `[[HANDOFF]]`. Devolver o original quando nada foi neutralizado preserva o dado legítimo: aplicar NFKC sempre, como faz o código de hoje, troca `m²` por `m2`, `½` por `1⁄2` e `™` por `TM` (executado). Descartado: repetir a troca até estabilizar (corrige, mas mantém duas implementações divergentes, e a de `wrap.ts` já é mais estreita); importar `defaults.ts` em `wrap.ts` (ciclo); aplicar NFKC sempre ao resultado de ferramenta (altera dado do cliente e do negócio que o modelo deve ler como está).
+
+**Teste que a prova** (executado no rascunho em 2026-11-30, função acima isolada): `[[[HANDOFF]]]`, `[[[[HANDOFF]]]]`, `[[[ hand-off ]]]`, `[ [HANDOFF] ]`, `[[ [HANDOFF]]]`, `［［HANDOFF］］` (largura total), `[[HAND` + espaço invisível + `OFF]]`, `[[` + espaço invisível + `[HANDOFF]]]` e `[[[HANDOFF]] ]]` saem todos `[HANDOFF]`; `100m² [[[ hand-off ]]]` sai `100m2 [HANDOFF]` (texto suspeito sai neutralizado e normalizado). Em 200 mil textos aleatórios (semente fixa) com colchetes, espaço, `HANDOFF`, `hand-off`, espaço invisível, colchetes de largura total, `<`, `/`, `tool_result`, `example`, `&lt;`, o cabeçalho das instruções, `m²`, `½`, `™` e emoji composto: nenhuma saída com `[[HANDOFF]]`, nenhuma quebra de idempotência, nenhuma tag de embrulho sobrevivente. Em 100 mil textos só legítimos (`m²`, `½`, `™`, emoji composto, `ﬁ`, preço): todos voltaram idênticos. No projeto novo, os mesmos casos viram testes unitários do neutralizador, de `wrapToolResult` (dado legítimo volta idêntico; `&lt;/tool_result>` sai com `‹`) e do bloco de exemplos. `scripts/testar-sentinela.mjs` refaz o teste.
+
+**O que muda para o usuário final.** Nada visível. Um documento, exemplo ou resultado de ferramenta com o sentinela em qualquer número de colchetes deixa de induzir o modelo a ecoá-lo e pausar o robô; o texto limpo da base deixa de ser normalizado.
+
+#### F.2.2 Guarda de links (item 1)
+
+**Correção.** Ampliar a extração do domínio solto, e não manter uma lista de esquemas (sempre incompleta). Só `LINK_RE` e `extractLinks` mudam:
+
+```ts
+const TLD = String.raw`(?:xn--[a-z0-9]{1,59}|\p{L}{2,24})`; // punycode primeiro
+const LINK_RE = new RegExp(
+  String.raw`https?:\/\/[^\s<>"'\x60]+` +
+    String.raw`|(?<![\p{L}\p{N}])www\.[^\s<>"'\x60]+` +
+    // Domínio solto: não começa colado a letra, dígito ou `@`, nem logo depois
+    // de "letra, dígito ou @ seguido de ponto" (meio de domínio ou de e-mail).
+    String.raw`|(?<![@\p{L}\p{N}])(?<![@\p{L}\p{N}]\.)(?:${LABEL}\.)+${TLD}(?![\p{L}\p{N}])${REST}` +
+    String.raw`|(?<![\p{N}.])(?:${OCTET}\.){3}${OCTET}(?![\p{N}])${REST}`,
+  'giu'
+);
+const ALT_DOTS = /[。．｡]/g; // extractLinks busca em text.replace(ALT_DOTS, '.')
+```
+
+`LABEL`, `OCTET`, `REST`, `normalize` e `findDisallowedLinks` ficam como estão (`output-guard.ts:30-32`, `:66-118`). Como o texto confiável passa pela mesma `extractLinks`, um `ftp://loja.com.br/arquivo` nas instruções do administrador torna `loja.com.br/arquivo` confiável, como já vale para `https://`.
+
+**Por que assim.** Exigir esquema perderia `evil.com/x`, que o WhatsApp torna clicável segundo o próprio comentário do original (`src/lib/ai/output-guard.ts:24-27`); uma lista de esquemas nunca acaba (`ftp`, `smb`...). O segundo lookbehind existe por causa do e-mail: sem ele, `ana.silva@loja.com.br` extrai também `com.br`, e `ana@loja.com.br` passa a extrair `com.br` (executado).
+
+**Formatos, hoje e depois** (executado em 2026-11-30 com o módulo original e com a expressão acima; "retido" = o host não está no texto confiável, a resposta não sai e a conversa vai a um humano):
+
+<!-- prettier-ignore -->
+| Formato na resposta | Hoje | Depois |
+| --- | --- | --- |
+| `https://loja.com.br/catalogo?e=1`, `evil.example/x`, `www.evil.example/x`, `10.0.0.1/x`, `evil.example:8080/x`, `wa.me/55...` | retido | retido |
+| `ftp://evil.example/x?e=1`, `smb://evil.com/x`, `https:/evil.com/x`, `//evil.example/x` | **passa** | retido |
+| `-evil.example/x`, `/evil.example/x`, `.evil.example/x`, `Veja...evil.com/x?e=1` | **passa** | retido |
+| `evil.com-/x?e=1` (TLD seguido de hífen) | **passa** | retido (extrai `evil.com`) |
+| `evil.xn--p1ai/x`, `xn--e1afmkfd.xn--p1ai/x` | **passa** | retido |
+| `evil．example/x`, `evil。example/x` | **passa** | retido |
+| `ana@loja.com.br`, `ana@x.evil.com` | não é link | não é link |
+| `Sr.Silva`, `Fim.Próximo`, `arquivo-final.pdf`, `2.dias`, `ana.silva@loja.com.br` (extrai `ana.silva`) | falso positivo | falso positivo, igual |
+| "palavra.Palavra" sem espaço depois de `/` ou seguida de `-`: `Tudo certo.Bem-vindo!` (extrai `certo.Bem`), `ida/volta.Obrigado` (extrai `volta.Obrigado`) | não é link | **falso positivo novo**, da mesma classe de `Sr.Silva` |
+| `escreva a@evil.example/?e=123` (cara de e-mail, com caminho e query) | **passa** | **passa** (resíduo, ver abaixo) |
+| `hxxps://evil[.]example`, `mailto:`, `tel:` | não é link | não é link (resíduo: não são clicáveis assim) |
+| Texto em chinês ou japonês com `。` entre palavras | não é link | falso positivo novo, raro num atendimento em português |
+
+Em 28 frases comuns de atendimento (preço, prazo, CEP, telefone, CPF, cupom, horário, endereço, protocolo, "dia 10//12", "Ok...tudo certo", e-mail), nenhuma extração mudou entre hoje e depois: nenhuma extrai link. Fora delas, a correção cria falsos positivos novos quando falta o espaço depois do ponto e a palavra anterior vem depois de `/` ou a seguinte é seguida de `-` (`ida/volta.Obrigado`, `Tudo certo.Bem-vindo!`, `Ok.Tchau-tchau`): é a mesma classe de `Sr.Silva`, que já existe hoje, alargada por perder as barreiras de `/` e de `-` que deixavam passar `/evil.com` e `evil.com-/x`. O custo é um handoff a mais nesses casos.
+
+**Resíduo do e-mail com caminho.** `a@evil.example/?e=123` tem cara de e-mail, mas leva caminho e query; não é extraído hoje nem depois (o domínio logo depois de `@` nunca conta) e a resposta passa (executado). Não se verificou se o WhatsApp torna esse formato clicável. Se o seu canal o tornar, uma extensão possível, **não testada**, é tratar como link o domínio depois de `@` quando ele vem seguido de `/`, `?` ou `#`; o host, desconhecido, seria retido como os demais.
+
+**Resíduo do e-mail com ponto antes do `@`.** `ana.silva@loja.com.br` extrai `ana.silva`, hoje e depois. Se o e-mail não está no texto confiável, a resposta é retida e a conversa vai a um humano; se está nas instruções do administrador, os dois lados extraem o mesmo `ana.silva` e a resposta passa (executado). Exigir que o domínio não seja seguido de `@` (`(?!@)` depois do TLD) eliminaria esse falso positivo, mas foi **descartado**: `evil.com@x.io/p?e=1` hoje extrai `evil.com` e é retido; com a restrição, nada seria extraído e a resposta passaria, e não se verificou se o WhatsApp torna esse formato clicável. O custo do falso positivo é só um handoff.
+
+**Teste que a prova.** Um caso por linha "**passa** → retido" da tabela; `ftp://loja.com.br/x` no texto confiável aceita `loja.com.br/x` na resposta; os dois e-mails sem ponto continuam sem link; `ana.silva@loja.com.br` continua extraindo `ana.silva` e `a@evil.example/?e=123` continua sem link (caracterização dos resíduos: passam antes e depois); os dois falsos positivos novos viram casos esperados. `scripts/testar-guarda-links.mjs` executa o módulo original e a expressão acima sobre a tabela.
+
+**O que muda para o usuário final.** Resposta com um dos formatos novos é retida e a conversa vai a um humano, como já acontece com `https://`. A piora possível é mais handoff por falso positivo, inclusive nos casos novos "palavra.Palavra" sem espaço depois de `/` ou antes de `-`: antes de publicar, conte quantas respostas foram retidas por dia e compare com a semana seguinte. **Não verificado:** quais desses formatos o WhatsApp torna clicáveis; a guarda não depende disso, porque retém todo host desconhecido.
+
+#### F.2.3 Filtro de conta no auto-reply (item 9)
+
+**Correção.** `.eq('account_id', accountId)` na leitura da conversa (`auto-reply.ts:88-92`) e nos dois `UPDATE` do handoff (`:191` e `:195-199`); sem linha, a função sai, como hoje. A releitura antes do envio já filtra (`:212`). `context.ts` mantém a consulta e passa a documentar a pré-condição: quem chama já confirmou que a conversa é da conta (o auto-reply pela leitura filtrada, o rascunho pela RLS da sessão em `src/app/api/ai/draft/route.ts:100`, a captura de correções em `src/lib/ai/tuning/capture.ts:315`, chamada pela rota de envio depois de enviar, `src/app/api/whatsapp/send/route.ts:293`). Nenhuma função SQL muda: a vaga atômica (Anexo A, 110: 42-61) só é executável pelo papel de serviço (110: 64-67) e recebe um identificador já conferido; a reivindicação da auditoria já filtra pela conta (110: 116-121).
+
+**Por que assim.** A tabela de mensagens não tem coluna de conta (`001_initial_schema.sql:163-175`): filtrar `context.ts` exigiria uma junção a mais em todo turno. Acrescentar a conta como parâmetro da vaga atômica exigiria migração e deploy em duas etapas, sem ganho contra uma ameaça que já pressupõe o servidor comprometido (o identificador vem do próprio servidor, `ingest.ts:616-621`).
+
+**Teste que a prova.** O banco falso do teste do auto-reply passa a registrar tabela, coluna e valor de cada `.eq()`; casos "a leitura da conversa filtra por `account_id`" e "os dois `UPDATE` do handoff filtram por `account_id`".
+
+**O que muda para o usuário final.** Nada: o identificador sempre foi da conta.
+
+#### F.2.4 Portão de automações que falha (item 7)
+
+**Correção.** A consulta de automações (`auto-reply.ts:79-86`) passa a ler `error`. Com erro: `console.error('[ai auto-reply] automations gate query failed', { code: error.code || 'unknown' })` e a função sai sem responder.
+
+**Por que assim.** O portão existe para a IA não responder em dobro com uma automação ativa; abrir na falha (hoje) faz exatamente isso quando o banco oscila. Use `||`, e não `??`, no código do log (aqui e em F.2.6): em falha de rede ou prazo estourado, o cliente do PostgREST devolve o erro com `code: ''` (`node_modules/@supabase/postgrest-js/dist/index.cjs:398`, na versão instalada no original), e `??` registraria vazio justamente no caso de banco fora do ar.
+
+**Teste que a prova.** "Não responde quando a consulta de automações falha", com o banco falso devolvendo erro; regressão: "não responde quando há automação de mensagem ativa".
+
+**O que muda para o usuário final.** Numa falha dessa consulta, aquela mensagem fica para um humano no inbox, sem resposta da IA.
+
+#### F.2.5 Envio que falha depois da vaga (item 4)
+
+**Correção.** O envio (`auto-reply.ts:342-349`) vai para um `try` próprio. No `catch`: log só com o código, depois handoff com o resumo determinístico acrescido de uma nota, e `return`. A vaga fica gasta e não há nova tentativa. O `catch` geral (`:350-352`) também passa a logar só o código. Uma releitura (`:207-216`) que falha continua saindo calada: a conversa não está pausada nem atribuída, e a próxima mensagem do cliente tenta de novo.
+
+```ts
+// Só o código do erro, nunca a mensagem (que pode trazer o telefone).
+function safeErrorCode(err: unknown): string {
+  const e = err as { code?: unknown; name?: unknown } | null;
+  if (typeof e?.code === 'string' && /^[A-Za-z0-9_.-]{1,40}$/.test(e.code))
+    return e.code;
+  if (typeof e?.name === 'string' && /^[A-Za-z0-9_.-]{1,40}$/.test(e.name))
+    return e.name;
+  return 'unknown';
+}
+```
+
+No original, os erros do caminho de envio são `Error` simples, sem `code` (`src/lib/channels/send.ts:437`, `:442`, `:806`): com eles, `safeErrorCode` devolve `Error`, o que deixa o log seguro, mas com pouco valor de diagnóstico. No projeto novo, dê ao envio uma classe de erro com código (por exemplo `contact_not_found`, `contact_phone_invalid`, `persist_failed_after_send`), e o log passa a dizer o que falhou sem levar dado do contato.
+
+`buildHandoffSummary` ganha um campo opcional `note?: 'send_failed'`; com ele, depois da frase-base entra ` The automatic reply may not have been delivered.` (o resumo é texto interno, em inglês como o atual).
+
+**Por que assim.** O erro pode chegar depois de o provedor aceitar a mensagem (`src/lib/channels/send.ts:806`): devolver a vaga e tentar de novo, ou tentar de novo um número limitado de vezes, pode duplicar a resposta ao cliente. Só registrar (hoje) deixa o cliente sem resposta e ninguém sabendo. O log só com código porque a mensagem de erro do envio pode trazer o telefone do contato (`src/lib/channels/send.ts:442`).
+
+**Teste que a prova.** Envio que lança depois da vaga: a pausa é gravada, o envio foi chamado uma única vez, nenhuma nova tentativa; com um erro cuja mensagem contém um telefone, o `console.error` espionado não contém o telefone; no teste do resumo, a nota aparece com `note: 'send_failed'` e não aparece sem ela.
+
+**O que muda para o usuário final.** O cliente sem resposta passa a ter um humano avisado: a conversa sai do robô, vai para a fila ou para o atendente de handoff, com a nota de que a resposta pode não ter sido entregue. Se o provedor tinha aceitado a mensagem, o cliente recebeu a resposta e a conversa fica com um humano: aceito. Com o canal fora do ar, cada mensagem que chegar pausa a conversa (o atendente reativa pelo inbox).
+
+#### F.2.6 Resultado dos `UPDATE` do handoff (item 8)
+
+**Correção.**
+
+```ts
+const pause = () =>
+  db
+    .from('conversations')
+    .update(update)
+    .eq('id', conversationId)
+    .eq('account_id', accountId)
+    .select('id');
+let { data: paused, error: pauseErr } = await pause();
+if (pauseErr) ({ data: paused, error: pauseErr } = await pause()); // uma nova tentativa
+if (pauseErr)
+  console.error('[ai auto-reply] handoff pause not recorded', {
+    conversationId,
+    code: pauseErr.code || 'unknown',
+  });
+else if (!paused?.length)
+  console.error('[ai auto-reply] handoff pause matched no conversation', {
+    conversationId,
+  });
+if (assignTo) {
+  const { error: assignErr } = await db
+    .from('conversations')
+    .update({ assigned_agent_id: assignTo })
+    .eq('id', conversationId)
+    .eq('account_id', accountId)
+    .is('assigned_agent_id', null);
+  if (assignErr)
+    console.error('[ai auto-reply] handoff assignment not recorded', {
+      conversationId,
+      code: assignErr.code || 'unknown',
+    });
+}
+```
+
+**Por que assim.** A atribuição roda mesmo com a pausa falhando, porque conversa atribuída também tira a IA (`auto-reply.ts:94`; Anexo A, 110: 57). Na atribuição, zero linhas é esperado (um humano assumiu antes). Uma transação numa função SQL foi descartada: exigiria migração para um caso de banco fora do ar, em que nada mais funcionaria.
+
+**Teste que a prova.** Com o banco falso devolvendo erro: "tenta a pausa de novo uma vez e loga o código"; "atribui mesmo com a pausa falhando"; "loga quando a atribuição falha".
+
+**O que muda para o usuário final.** Nada no caso normal; numa falha de banco, o problema passa a aparecer no log em vez de sumir.
+
+#### F.2.7 Corrida da indexação (item 2)
+
+**Correção, sem migração.** Na rota de edição (`PATCH`, só quando o texto muda e é preciso reindexar):
+
+1. `UPDATE` com os campos novos e `status = 'pending'`, tentativas 0, sem erro e sem início, filtrado por conta, id e "não está em `indexing`, ou está parado há mais de 10 minutos" (o mesmo filtro da rota de reindexar, `src/app/api/ai/knowledge/reindex/route.ts:82-88`), com `.select('id')`. Linha devolvida: agenda a indexação.
+2. Sem linha: `UPDATE` de todos os campos que a edição trouxe (título, texto, hash, tamanho e, se vieram, etiquetas e ligado/desligado), sem os campos de estado da indexação, filtrado por conta, id, `status = 'indexing'` e início dentro dos últimos 10 minutos, com `.select('id')`. Linha devolvida: responde sucesso sem agendar (a execução em curso verá a troca).
+3. Sem linha de novo (a execução terminou entre 1 e 2): repete o passo 1 uma vez. Ainda sem linha: relê o documento; não existe, `404`; existe, `409 index_busy` ("o documento está sendo indexado; salve de novo em alguns segundos").
+
+No indexador: a linha reivindicada passa a trazer `content_hash` (coluna da migração 103, Anexo A); o fechamento (`indexer.ts:112-117`) filtra também pelo mesmo `title` e `content_hash` da reivindicação, com `.select('id')`, e diz se casou. Quando não casa, a própria execução devolve o documento a `pending` (filtrado por id, `status = 'indexing'` e o número de tentativas da reivindicação) e ele é indexado de novo, uma vez, na mesma chamada; se outra execução já é dona, não faz nada.
+
+**Por que fecha.** Com o passo 2, a edição nunca cria uma segunda execução sobre um documento em `indexing` recente, então só uma execução troca as fatias; a busca só lê documento `ready`; e um fechamento como `ready` exige o mesmo texto e título da reivindicação. **Resíduo aceito:** a varredura retoma `indexing` parado há mais de 10 minutos (`indexer.ts:274-280`); se a execução antiga ainda estiver viva, as duas podem intercalar fatias. Descartado: coluna de geração e escrita das fatias por função SQL com guarda (fecha também esse resíduo, mas exige migração, mudança na busca ou nas inserções e código compatível com o banco antigo, para um caso raro).
+
+**Teste que a prova.** No indexador: documento cujo hash muda durante a indexação não fica `ready`, volta a `pending` e a segunda passagem o deixa `ready`; troca de título idem; o fechamento informa quando não casa. Na rota: edição de documento indexando agora grava o texto sem reagendar; documento parado é reagendado; `409 index_busy` depois das novas tentativas.
+
+**O que muda para o usuário final.** Salvar duas vezes seguidas deixa o documento em "indexando" um pouco mais e termina com o texto da última gravação. Raramente, um aviso pede para salvar de novo em alguns segundos.
+
+#### F.2.8 Portão de automações por canal (item 12)
+
+**Correção.** A chamada da IA na ingestão (`ingest.ts:616-621`) passa a receber o canal da mensagem, o mesmo que já vai para as automações (`ingest.ts:588`). O portão (`auto-reply.ts:79-86`) aplica o mesmo escopo do motor de automações: `.or('channel_id.is.null,channel_id.eq.<id>')`, só quando o id casa `^[A-Za-z0-9_-]+$` (a regra de `src/lib/automations/engine.ts:52`, porque `.or()` monta o filtro por texto). Sem canal válido, o portão continua olhando a conta inteira, que é o mais conservador.
+
+**Por que assim.** O motor de automações só dispara as automações sem canal e as do canal da mensagem (`src/lib/automations/engine.ts:159-165`); o portão da IA precisa olhar o mesmo conjunto, senão a IA se cala num número onde nenhuma automação vai responder. Usar o canal da mensagem, e não o da conversa, evita divergir do motor.
+
+**Teste que a prova.** "Responde quando a única automação de mensagem é de outro canal"; "não responde com automação deste canal"; "não responde com automação sem canal"; e, para o filtro, id válido, id com vírgula ou parêntese, e ausente.
+
+**O que muda para o usuário final.** A IA passa a responder em números onde antes ficava calada por causa de uma automação de outro número. Antes de publicar, conte no máximo quantas contas podem mudar (só leitura; a consulta pega as contas com automação de mensagem presa a um canal e nenhuma sem canal, e conta também as que têm automação própria em todos os números, que na prática não mudam):
+
+```sql
+SELECT count(DISTINCT a.account_id)
+  FROM automations a
+  JOIN ai_configs c ON c.account_id = a.account_id
+ WHERE a.is_active
+   AND a.trigger_type IN ('new_message_received', 'keyword_match')
+   AND a.channel_id IS NOT NULL
+   AND c.is_active AND c.auto_reply_enabled
+   AND NOT EXISTS (
+     SELECT 1 FROM automations b
+      WHERE b.account_id = a.account_id AND b.is_active
+        AND b.trigger_type IN ('new_message_received', 'keyword_match')
+        AND b.channel_id IS NULL);
+```
+
+Zero = nenhuma conta muda de comportamento; um número maior é o teto, não a contagem exata.
+
+#### F.2.9 Nomes reservados de ferramenta HTTP (item 5)
+
+**Correção.** O código adota a lista do banco: `RESERVED_TOOL_NAMES = [...TOOL_KEYS, 'send_form_link']`, usada pela validação do nome (`custom-tools.ts:164`). O mapeamento de erro do banco (`custom-tools.ts:108-138`) passa a tratar o código `23514` cuja mensagem cita `ai_custom_tools_name_not_native` como `400 name_reserved` ("That name belongs to a built-in tool.").
+
+**Por que assim.** Tirar `send_form_link` do `CHECK` exigiria migração, e o nome ficaria livre antes de existir a ferramenta nativa planejada com ele (pelo nome, o envio de um link de formulário). No projeto novo, reserve no banco e no código os nomes das ferramentas nativas que você pretende ter, com a mesma lista nos dois lugares.
+
+**Teste que a prova.** A validação recusa `send_form_link` com `name_reserved`; a criação com o banco falso devolvendo `23514` sai `400 name_reserved`; um teste compara a lista do código com os 11 nomes do `CHECK` da migração.
+
+**O que muda para o usuário final.** O administrador vê "nome reservado" em vez de um erro genérico de banco.

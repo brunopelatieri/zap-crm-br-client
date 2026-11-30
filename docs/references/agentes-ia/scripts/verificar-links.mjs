@@ -79,26 +79,41 @@ for (const nome of ARQUIVOS) {
 // Referências em texto na referência principal.
 const ref = info['agentes-ia-referencia.md'];
 const guia = info['agentes-ia-guia-de-reproducao.md'];
+// Uma lista de números de seção: "7", "8.1, 8.2 e 8.5 a 8.8", "12.4.3".
+// Cada número é conferido inteiro (sem truncar "12.4.99" em "12.4"); numa
+// faixa "8.5 a 8.8", as duas pontas.
+const NUM = String.raw`\d+(?:\.\d+)*`;
+const LISTA = String.raw`${NUM}(?:(?:,\s*|\s+e\s+|\s+a\s+|\s+ou\s+)${NUM})*`;
+const numerosDe = (lista) => lista.match(new RegExp(NUM, 'g')) ?? [];
+const REF_GUIA = new RegExp(
+  String.raw`[Gg]uia,? (?:seç(?:ão|ões) )?(${LISTA})`,
+  'g'
+);
+const REF_SECAO = new RegExp(String.raw`seç(?:ão|ões) (${LISTA})`, 'g');
+
 ref.linhas.forEach((linha, i) => {
-  for (const m of linha.matchAll(
-    /[Gg]uia,? (?:seç(?:ão|ões) )?(\d+(?:\.\d+)?)/g
-  ))
-    if (!guia.numeros.has(m[1]))
-      erro(`referência:${i + 1} guia ${m[1]} não existe`);
-  const semGuia = linha.replace(/[Gg]uia,? (?:seç(?:ão|ões) )?[\d., e]+/g, '');
-  for (const m of semGuia.matchAll(/seç(?:ão|ões) (\d+(?:\.\d+)?)/g))
-    if (!ref.numeros.has(m[1]))
-      erro(`referência:${i + 1} seção ${m[1]} não existe`);
+  for (const m of linha.matchAll(REF_GUIA))
+    for (const n of numerosDe(m[1]))
+      if (!guia.numeros.has(n))
+        erro(`referência:${i + 1} guia ${n} não existe`);
+  const semGuia = linha.replace(REF_GUIA, '');
+  for (const m of semGuia.matchAll(REF_SECAO))
+    for (const n of numerosDe(m[1]))
+      if (!ref.numeros.has(n))
+        erro(`referência:${i + 1} seção ${n} não existe`);
 });
 // Nos outros documentos: "referência, seção N".
+const REF_REFERENCIA = new RegExp(
+  String.raw`referência, seç(?:ão|ões) (${LISTA})`,
+  'g'
+);
 for (const nome of DOCUMENTOS) {
   if (nome === 'agentes-ia-referencia.md') continue;
   info[nome].linhas.forEach((linha, i) => {
-    for (const m of linha.matchAll(/referência, seção ([\d.]+)/g)) {
-      const n = m[1].replace(/\.$/, '');
-      if (!ref.numeros.has(n))
-        erro(`${nome}:${i + 1} referência, seção ${n} não existe`);
-    }
+    for (const m of linha.matchAll(REF_REFERENCIA))
+      for (const n of numerosDe(m[1]))
+        if (!ref.numeros.has(n))
+          erro(`${nome}:${i + 1} referência, seção ${n} não existe`);
   });
 }
 
