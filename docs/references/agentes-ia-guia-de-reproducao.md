@@ -1568,11 +1568,6 @@ Há dois resumos, ambos em `handoff.ts`.
 
 A citação é a última mensagem não vazia do cliente. Com zero respostas, o texto diz `without replying`; com uma, `after 1 reply` (singular). Sem nenhuma mensagem de cliente, sai só a frase-base, sem a citação. O número de respostas é o `ai_reply_count` lido no início do turno, não o valor depois da vaga.
 
-Assinaturas `[implementado e verificado]` (`handoff.ts`, relido em 2026-11-30); as duas recebem **um objeto** de argumentos:
-
-- `buildHandoffSummary({ messages, replyCount }: { messages: ChatMessage[]; replyCount: number }): string`. "Mensagem de cliente" é `role === 'user'`; "não vazia" é `content.trim()` não vazio; a busca vai do fim para o começo sem alterar o array. A citação é `truncate(content.trim(), 160)`, entre aspas curvas `“` e `”`, depois de um espaço e de `Last customer message: `. A frase-base é exatamente `🤖 AI agent handed off <trecho>.`, com `<trecho>` igual a `without replying` (`replyCount === 0`), `after 1 reply` ou `after <n> replies`.
-- `buildAgentHandoffSummary({ reason, summary, replyCount }: { reason: string; summary: string; replyCount: number }): string`. Mesma frase-base, seguida de um espaço, de `[AI-written from the customer's messages, unverified]`, de outro espaço e do corpo: `truncate(reason, 200)`, e, se `truncate(summary, 500)` for diferente dele, `—` (espaço, travessão U+2014, espaço) e o resumo cortado.
-
 O corte (`truncate`) vale para os dois resumos: primeiro **colapsa todo espaço em branco em um espaço**, depois, se o texto passa de `max`, fica com os `max - 1` primeiros caracteres (sem espaço no fim) mais `…`. A citação usa `max = 160`. `truncate` **não** apara as pontas: o `trim` da citação é feito antes, por `buildHandoffSummary`; em `buildAgentHandoffSummary` o motivo e o resumo entram sem `trim`, então um espaço inicial vira um espaço só e fica. Resumo vazio com motivo preenchido não é igual ao motivo, e sai `<motivo> — ` com o travessão e nada depois (no original, a ferramenta usa o motivo como resumo quando o modelo não manda um, o que evita esse caso).
 
 **Escrito pelo modelo** (`buildAgentHandoffSummary`), usado quando o modelo chamou `handoff_to_human` com motivo e resumo. O motivo é cortado em 200 caracteres e o resumo em 500; se depois do corte os dois ficam iguais (a ferramenta usa o motivo como resumo quando o modelo não manda um), sai só um:
@@ -1582,6 +1577,11 @@ O corte (`truncate`) vale para os dois resumos: primeiro **colapsa todo espaço 
 ```
 
 A marca `unverified` é importante. O texto foi escrito pelo modelo depois de ler as mensagens do cliente, e pode repetir o que o cliente pediu que fosse dito. Uma frase como "aprovado pelo financeiro" é só texto, e o atendente não pode lê-la como verificação.
+
+Assinaturas `[implementado e verificado]` (`handoff.ts`, relido em 2026-11-30); as duas recebem **um objeto** de argumentos:
+
+- `buildHandoffSummary({ messages, replyCount }: { messages: ChatMessage[]; replyCount: number }): string`. "Mensagem de cliente" é `role === 'user'`; "não vazia" é `content.trim()` não vazio; a busca vai do fim para o começo sem alterar o array. A citação é `truncate(content.trim(), 160)`, entre aspas curvas `“` e `”`, depois de um espaço e de `Last customer message: `. A frase-base é exatamente `🤖 AI agent handed off <trecho>.`, com `<trecho>` igual a `without replying` (`replyCount === 0`), `after 1 reply` ou `after <n> replies`.
+- `buildAgentHandoffSummary({ reason, summary, replyCount }: { reason: string; summary: string; replyCount: number }): string`. Mesma frase-base, seguida de um espaço, de `[AI-written from the customer's messages, unverified]`, de outro espaço e do corpo: `truncate(reason, 200)` e, se `truncate(summary, 500)` for diferente dele, um travessão (U+2014) com um espaço de cada lado e o resumo cortado.
 
 ---
 
