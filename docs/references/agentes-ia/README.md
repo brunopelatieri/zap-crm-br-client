@@ -13,6 +13,8 @@ Este diretório reúne tudo o que é preciso para construir, em **outro projeto*
 | 5     | [`agents-ai-components-architecture.md`](./agents-ai-components-architecture.md) | A tela: componentes, abas e como cada um conversa com as rotas                                 |
 | -     | [`scripts/`](./scripts/)                                                         | Conferência do conjunto contra o código e apoio à reprodução às cegas (abaixo)                 |
 
+**Para entregar o trabalho a um agente de código**, use o prompt pronto da seção 3 da referência ("Como usar este conjunto com um agente de código"): ele assume esta pasta em `docs/references/agentes-ia/` e já traz a ordem de leitura, o plano exigido antes do código e as regras sobre o apêndice F e os scripts.
+
 **Antes de copiar código para produção**, leia o apêndice F da referência: o código literal do Anexo B inclui os defeitos conhecidos do original, a tabela F.1 diz em que ordem corrigi-los e a seção F.2 descreve a correção recomendada de cada um, com o teste que a prova e o que muda para o usuário final.
 
 ## Situação
