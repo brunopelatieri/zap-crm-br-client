@@ -2,7 +2,7 @@
 
 > **O que é este documento.** Um roteiro para reconstruir, em outro projeto, a feature de Agentes de IA do ZAP CRM BR: chat com OpenRouter, Anthropic e OpenAI usando a chave do próprio cliente, base de conhecimento com recuperação híbrida (RAG), execução de ferramentas, resposta automática, rascunho para o atendente, playground, controle de custo e ajuste do agente.
 >
-> **Fonte.** Escrito a partir do código em `src/lib/ai/`, `src/app/api/ai/`, `src/components/agents/` e das migrações `029` a `033`, `102` a `108`, `104b` e `110` a `112`. Lido em 2026-11-27 e **auditado seção por seção em 2026-11-30 contra o commit `2043a73`**: oito auditores compararam o texto com o código e as migrações, as divergências foram corrigidas no lugar, e seis subseções (12.5, 12.6, 13.1, 13.2, 15.8 e 17.6) foram reescritas como especificação e validadas por reconstrução às cegas (o registro está no apêndice E da referência). A `109` não existe como arquivo neste conjunto. Onde o texto diz "medido", o fato saiu de chamada real registrada em `docs/spec-089-f0-medicoes.md`. **O banco de produção não foi consultado**: tudo o que se diz sobre banco vem do texto das migrações.
+> **Fonte.** Escrito a partir do código em `src/lib/ai/`, `src/app/api/ai/`, `src/components/agents/` e das migrações `029` a `033`, `102` a `108`, `104b` e `110` a `112`. Lido em 2026-11-27 e **auditado seção por seção em 2026-11-30 contra o commit `2043a73`**: oito auditores compararam o texto com o código e as migrações, as divergências foram corrigidas no lugar, e seis subseções (12.5, 12.6, 13.1, 13.2, 15.8 e 17.6) foram reescritas como especificação e validadas por reconstrução às cegas (o registro está no apêndice E da referência). A `109` não existe como arquivo neste conjunto. Onde o texto diz "medido", o fato saiu de chamada real registrada em `docs/spec-089-f0-medicoes.md`. **O banco de produção não foi consultado**: tudo o que se diz sobre banco vem do texto das migrações. **Revisão de 2026-11-30 sobre o commit `93b047d`** (código inalterado desde `2043a73`): 8.5, 8.7, 8.8, 11.3, 13.6, 15.2, 19.3 e 20.1 ganharam contratos exatos (assinaturas, formas de retorno, casos de borda), relidos no código e validados por nova reconstrução às cegas com o texto corrigido (apêndice E.2b da referência).
 >
 > **Este guia é o segundo de cinco arquivos.** Comece por [`agentes-ia-referencia.md`](./agentes-ia-referencia.md), que dá a arquitetura sem o CRM, os contratos que o seu projeto implementa, o modelo de ameaça, os caminhos de adaptação e de extensão e o roteiro com critérios de aceite. Este guia descreve **como cada peça funciona no original**. O SQL literal das migrações está em [`agentes-ia-anexo-a-sql.md`](./agentes-ia-anexo-a-sql.md) ("Anexo A") e o código literal de 41 arquivos centrais em [`agentes-ia-anexo-b-codigo.md`](./agentes-ia-anexo-b-codigo.md) ("Anexo B"). A tela está em [`agents-ai-components-architecture.md`](./agents-ai-components-architecture.md). No texto, "referência, seção N" aponta para o primeiro arquivo.
 >
@@ -1062,7 +1062,10 @@ O OpenRouter fala o formato da OpenAI, mas tem adaptador próprio para o adaptad
 `provider` só vai quando a conta ligou o filtro de privacidade. Aqui o campo de limite é `max_tokens`.
 
 - **Raciocínio fica no padrão do modelo.** Forçar `reasoning.enabled = false` é recusado por modelos que exigem raciocínio. A consequência é que um modelo de raciocínio pode gastar todo o limite de saída pensando e não escrever nada: nesse caso `finish_reason` vem `length` e o adaptador lança `output_truncated` com uma mensagem que sugere trocar de modelo.
-- **`reasoning_details` é devolvido na chamada seguinte.** Quando a resposta traz `message.reasoning_details`, o adaptador guarda em `providerState` e o recoloca no turno de assistente ao continuar depois de ferramentas. A documentação do OpenRouter pede isso; nas medições a continuação funcionou também sem ele.
+- **`reasoning_details` é devolvido na chamada seguinte.** A documentação do OpenRouter pede isso; nas medições a continuação funcionou também sem ele (o eco não foi medido). O caminho tem três elos `[implementado e verificado]` por leitura de `openrouter.ts`, `agent-loop.ts` e `shared.ts`:
+  1. **O adaptador extrai.** Depois de `parseOpenAiChoice`, lê `rawMessage.reasoning_details`; **só quando é um array não vazio** devolve `providerState = { reasoning_details: <o mesmo array> }` no `ProviderResult`. Em qualquer outro caso a chave `providerState` fica ausente. O objeto tem exatamente essa forma, com uma única chave.
+  2. **O laço guarda.** Ao empilhar o turno de assistente com as chamadas, o motor copia `res.providerState` para o campo `providerState` desse turno, quando não é `undefined` (14.3).
+  3. **O formato compartilhado devolve.** Na chamada seguinte, `toOpenAiMessages(..., { echoReasoning: true })` recoloca o array no campo `reasoning_details` da mensagem de assistente (regra exata em 8.7). Só o adaptador do OpenRouter passa `echoReasoning: true`; o da OpenAI não passa a opção.
 - **Custo:** `usage.cost`, em dólares, vem em toda resposta 200 sem precisar pedir. Vai para `AiUsage.costUsd`.
 - **Validação da chave sem gastar crédito:** `GET https://openrouter.ai/api/v1/key` responde 200 para chave válida e 401 para inválida. Não confere o modelo: identificador errado só aparece no primeiro uso, como 400.
 
@@ -1108,15 +1111,40 @@ Outros detalhes de `providerHttpError`: o campo `error` do corpo pode ser um obj
 
 ### 8.7 Formato OpenAI compartilhado
 
-OpenAI e OpenRouter usam as mesmas três funções de `shared.ts`:
+OpenAI e OpenRouter usam as mesmas três funções de `shared.ts`, apoiadas em `splitToolTail` e `mergeConsecutive`/`normalizeTurnOrder` (8.2). Contratos completos `[implementado e verificado]`, relidos em `shared.ts` e `openrouter.ts` em 2026-11-30:
 
-- `toOpenAiMessages(systemPrompt, messages, normalizeBase, { echoReasoning })` monta o array `messages`: o prompt de sistema, a transcrição normalizada pela função que o adaptador passar, e os turnos de ferramenta traduzidos literalmente. Um turno de assistente com chamadas vira `{ role: 'assistant', content: <texto ou null>, tool_calls: [...] }`; cada resultado vira `{ role: 'tool', tool_call_id, content }` (o `name` e o `isError` do turno interno não vão ao provedor neste formato).
-- `toOpenAiTools(tools)` embrulha cada `ToolSpec` em `{ type: 'function', function: { name, description, parameters } }`.
-- `parseOpenAiChoice(data)` lê `choices[0]` e devolve `{ text, toolCalls, finishReason, rawMessage }`. `text` é o `content` quando é texto, senão `''`. `arguments` permanece texto (objeto é serializado, ausente ou nulo vira `'{}'`). Chamada sem `function.name` é descartada. Chamada sem `id` recebe um sintético `call_<índice>`, em que o índice é o campo `index` da chamada quando é numérico, senão a posição na lista. `finish_reason` fora de `stop`, `tool_calls` e `length` vira `other`. `rawMessage` é a mensagem crua, que o adaptador do OpenRouter usa para ler `reasoning_details`.
+**`splitToolTail(messages: AgentMessage[]): { base: ChatMessage[]; tail: AgentMessage[] }`.** Acha o índice do **primeiro** turno de assistente com `toolCalls` não vazio. `base` são os turnos antes dele, **só** os de papel `user` ou `assistant`, cada um **recriado** como `{ role, content }` (um `toolCalls: []` ou um `providerState` de um assistente da base some; um turno `tool` da base é descartado). `tail` é `messages.slice(índice)`: os mesmos objetos, na mesma ordem, inclusive turnos `user` e `assistant` sem chamadas que venham depois. Sem turno com chamadas, `tail` é `[]` e todo o histórico (menos os `tool`) vai para `base`.
+
+**`mergeConsecutive(messages: ChatMessage[]): ChatMessage[]`** devolve um array **novo** com objetos **novos**; a entrada não é alterada (a junção escreve só nas cópias). `normalizeTurnOrder` trabalha sobre essa cópia e também não altera a entrada.
+
+**`toOpenAiMessages(systemPrompt, messages, normalizeBase, opts = {})`**, com `opts: { echoReasoning?: boolean }`, devolve o array `messages` nesta ordem:
+
+1. `{ role: 'system', content: systemPrompt }`;
+2. `normalizeBase(base)`, espalhado (OpenAI passa `mergeConsecutive`; OpenRouter passa `normalizeTurnOrder`, que devolve o turno `NO_CUSTOMER_YET` quando `base` fica vazia);
+3. cada turno de `tail`, **traduzido um a um, sem juntar, reordenar nem acrescentar turno**:
+   - `tool` vira `{ role: 'tool', tool_call_id: <toolCallId>, content }`; `name` e `isError` não vão ao provedor neste formato;
+   - `assistant` com `toolCalls` não vazio vira `{ role: 'assistant', content: <content, ou null se for ''>, tool_calls: [{ id, type: 'function', function: { name, arguments } }, ...] }`, com `arguments` como texto, copiado sem interpretar;
+   - `assistant` sem chamadas vira `{ role: 'assistant', content }` (o texto como está, mesmo `''`; `providerState` é ignorado);
+   - `user` vira `{ role: 'user', content }`.
+
+**O que `echoReasoning: true` faz, exatamente.** Só no turno de assistente **com chamadas** da `tail`: se `providerState` desse turno é um objeto cujo campo `reasoning_details` é um **array não vazio**, o mesmo array é copiado para o campo `reasoning_details` da mensagem. Em todos os outros casos **nada é emitido**, nem a chave com `undefined`: `echoReasoning` ausente ou falso; `providerState` ausente, nulo ou sem esse campo; `reasoning_details` vazio ou que não é array; assistente sem chamadas; assistente da `base`. O formato de `providerState` que esta regra lê é o que o adaptador do OpenRouter grava (8.5): `{ reasoning_details: [...] }`.
+
+**`toOpenAiTools(tools: ToolSpec[]): OpenAiToolDef[]`** embrulha cada `ToolSpec` em `{ type: 'function', function: { name, description, parameters } }`, na mesma ordem; `parameters` é o mesmo objeto, sem cópia nem validação.
+
+**`parseOpenAiChoice(data: unknown): { text, toolCalls, finishReason, rawMessage }`** lê `data.choices[0]` e **não lança** com nenhuma entrada vinda de `JSON.parse` (nulo, texto, objeto sem `choices`, itens fora do formato). A única via de exceção é `JSON.stringify` de `arguments` com ciclo ou `BigInt`, que um corpo JSON não produz:
+
+- `rawMessage` é `choices[0].message` quando ele existe e é objeto; **senão é `null`, nunca `undefined`**. Isso inclui `data` nulo, `{}`, `{ choices: [] }` e uma escolha sem `message`.
+- `text` é `message.content` quando é texto (devolvido como veio, sem `trim`); senão `''` (inclusive `content: null`).
+- `toolCalls` é **sempre um array** (vazio quando não há `message`, quando `tool_calls` falta ou não é array). Para cada item de `message.tool_calls`, na ordem: sem `function.name` em texto não vazio, é descartado; `arguments` é o texto como veio (até `''`), `'{}'` quando ausente ou `null`, e `JSON.stringify` de qualquer outro valor; `id` é o próprio quando é texto não vazio, senão `call_<índice>`, em que o índice é o campo `index` da chamada quando é número, senão a posição do item na lista crua (contando os descartados).
+- `finishReason` é `choices[0].finish_reason` quando é `stop`, `tool_calls` ou `length`; qualquer outra coisa, inclusive ausente, vira `'other'`.
+
+Nenhum adaptador valida os argumentos: quem interpreta o JSON é o motor (14.4). O adaptador do OpenRouter é quem usa `rawMessage`, para ler `reasoning_details` (8.5).
 
 ### 8.8 Normalização do uso
 
-`normalizeUsage({ prompt, completion, total, cost })` aceita campos ausentes ou parciais (valor negativo, não finito ou que não é número conta como zero), arredonda para baixo, e devolve `null` quando os três contadores são zero; nesse caso o `cost` também se perde, mesmo que tenha vindo. Isso permite distinguir "o provedor não informou" de "zero tokens", e `logAiUsage` simplesmente não grava quando recebe `null`. Quando o total não vem (Anthropic), ele é a soma de entrada e saída.
+Assinatura: `normalizeUsage(raw: { prompt?: unknown; completion?: unknown; total?: unknown; cost?: unknown }): AiUsage | null`, com `AiUsage = { promptTokens, completionTokens, totalTokens, costUsd? }`. Cada adaptador passa os nomes do seu provedor nesses quatro campos (OpenAI e OpenRouter: `prompt_tokens`, `completion_tokens`, `total_tokens`, e `cost` só no OpenRouter; Anthropic: `input_tokens` e `output_tokens`, sem total).
+
+`normalizeUsage` aceita campos ausentes ou parciais (valor negativo, não finito ou que não é número conta como zero), arredonda para baixo (`Math.floor`), e devolve `null` quando os três contadores são zero; nesse caso o `cost` também se perde, mesmo que tenha vindo. Isso permite distinguir "o provedor não informou" de "zero tokens", e `logAiUsage` simplesmente não grava quando recebe `null`. `totalTokens` é o `total` recebido quando ele é maior que zero (mesmo que não bata com a soma); senão, a soma de entrada e saída (caso da Anthropic). `costUsd` só aparece quando `cost` é número finito e não negativo (zero conta), copiado sem arredondar; nos outros casos a chave fica ausente.
 
 ### 8.9 Modelos padrão
 
@@ -1540,7 +1568,12 @@ Há dois resumos, ambos em `handoff.ts`.
 
 A citação é a última mensagem não vazia do cliente. Com zero respostas, o texto diz `without replying`; com uma, `after 1 reply` (singular). Sem nenhuma mensagem de cliente, sai só a frase-base, sem a citação. O número de respostas é o `ai_reply_count` lido no início do turno, não o valor depois da vaga.
 
-O corte (`truncate`) vale para os dois resumos: primeiro **colapsa todo espaço em branco em um espaço**, depois, se o texto passa de `max`, fica com os `max - 1` primeiros caracteres (sem espaço no fim) mais `…`. A citação usa `max = 160`.
+Assinaturas `[implementado e verificado]` (`handoff.ts`, relido em 2026-11-30); as duas recebem **um objeto** de argumentos:
+
+- `buildHandoffSummary({ messages, replyCount }: { messages: ChatMessage[]; replyCount: number }): string`. "Mensagem de cliente" é `role === 'user'`; "não vazia" é `content.trim()` não vazio; a busca vai do fim para o começo sem alterar o array. A citação é `truncate(content.trim(), 160)`, entre aspas curvas `“` e `”`, depois de um espaço e de `Last customer message: `. A frase-base é exatamente `🤖 AI agent handed off <trecho>.`, com `<trecho>` igual a `without replying` (`replyCount === 0`), `after 1 reply` ou `after <n> replies`.
+- `buildAgentHandoffSummary({ reason, summary, replyCount }: { reason: string; summary: string; replyCount: number }): string`. Mesma frase-base, seguida de um espaço, de `[AI-written from the customer's messages, unverified]`, de outro espaço e do corpo: `truncate(reason, 200)`, e, se `truncate(summary, 500)` for diferente dele, `—` (espaço, travessão U+2014, espaço) e o resumo cortado.
+
+O corte (`truncate`) vale para os dois resumos: primeiro **colapsa todo espaço em branco em um espaço**, depois, se o texto passa de `max`, fica com os `max - 1` primeiros caracteres (sem espaço no fim) mais `…`. A citação usa `max = 160`. `truncate` **não** apara as pontas: o `trim` da citação é feito antes, por `buildHandoffSummary`; em `buildAgentHandoffSummary` o motivo e o resumo entram sem `trim`, então um espaço inicial vira um espaço só e fica. Resumo vazio com motivo preenchido não é igual ao motivo, e sai `<motivo> — ` com o travessão e nada depois (no original, a ferramenta usa o motivo como resumo quando o modelo não manda um, o que evita esse caso).
 
 **Escrito pelo modelo** (`buildAgentHandoffSummary`), usado quando o modelo chamou `handoff_to_human` com motivo e resumo. O motivo é cortado em 200 caracteres e o resumo em 500; se depois do corte os dois ficam iguais (a ferramenta usa o motivo como resumo quando o modelo não manda um), sai só um:
 
@@ -2274,6 +2307,12 @@ As fontes (`{ chunkId, documentId, title, score }`) saem ao lado do prompt em `C
 
 `turnSources(composed, fromTools)` junta as fontes da recuperação automática com as trazidas por chamadas de `search_knowledge` no laço, sem repetir trecho. `documentIdsOf(sources)` extrai os identificadores de documento únicos.
 
+Contratos `[implementado e verificado]` (`sources.ts`, relido em 2026-11-30):
+
+- `turnSources(composed: KnowledgeSource[], fromTools: KnowledgeSource[] | undefined): KnowledgeSource[]` recebe o **array** de fontes (não o `ComposedTurn`), devolve um array novo com as de `composed` primeiro, na ordem, e depois cada uma de `fromTools` cujo `chunkId` ainda não está no resultado.
+- `documentIdsOf(sources: KnowledgeSource[]): string[]` devolve os `documentId` não vazios, sem repetição, na ordem da primeira aparição.
+- `toolUsageOf(result: { steps?: number; toolCalls?: unknown[] }): { steps?: number; toolCalls?: number }` monta os campos de uso de ferramenta para `logAiUsage`: sem `toolCalls` (turno sem ferramentas), devolve `{}`; senão, `{ steps, toolCalls: Math.min(toolCalls.length, 200) }`, ou seja, a **contagem** de chamadas cortada em 200 (`MAX_LOGGED_TOOL_CALLS`, o `CHECK` da coluna), não a lista (19.1).
+
 ---
 
 ## 14. Motor de ferramentas
@@ -2539,6 +2578,25 @@ Chaves por ferramenta: `enabled`, `visible_fields`, `pipeline_ids`, `stage_ids`,
 
 **`parseToolsConfig` é fail-closed:** objeto inválido vira `{}`; só as chaves de `TOOL_KEYS` são lidas (chave desconhecida é descartada); `enabled` só vale se for literalmente `true`; cada lista é minúscula, sem repetição, filtrada por predicado e cortada em 200 itens; **lista vazia significa "nada permitido"**. Os predicados aceitam UUID, os campos nativos `email, company, phone, tags` (leitura) e `name, email, company` (escrita), e `custom:<uuid>`. `serializeToolsConfig` é o inverso, e `serialize → parse` é identidade (coberto por teste).
 
+**Contratos de `tools/config.ts`** `[implementado e verificado]` (relidos em 2026-11-30). **O banco guarda `snake_case`; a memória usa `camelCase`.** O tipo em memória (`tools/types.ts`) é:
+
+```ts
+type ToolsConfig = Partial<Record<ToolKey, ToolSetting>>;
+interface ToolSetting {
+  enabled: boolean;
+  visibleFields?: string[]; // JSON: visible_fields
+  pipelineIds?: string[]; // JSON: pipeline_ids
+  stageIds?: string[]; // JSON: stage_ids
+  tagIds?: string[]; // JSON: tag_ids
+  writableFields?: string[]; // JSON: writable_fields
+}
+```
+
+- `parseToolsConfig(raw: unknown): ToolsConfig`. `raw` que não é objeto, é nulo ou é array devolve `{}`. Para cada chave de `TOOL_KEYS`: valor que não é objeto (ou é array) faz a ferramenta **sumir** do resultado; objeto vira `{ enabled: raw.enabled === true }` (um `{}` vira `{ enabled: false }`). Cada lista só aparece no resultado **se a chave existe** no JSON (`'visible_fields' in raw`), e então é sempre um array: se o valor não é array, vira `[]`. Item a item, na ordem: descarta o que não é texto; aplica `trim` e minúsculas; descarta vazio, repetido ou reprovado no predicado; para ao chegar a 200. Predicados: `visible_fields` aceita `email`, `company`, `phone`, `tags` ou `custom:<uuid>`; `writable_fields` aceita `name`, `email`, `company` ou `custom:<uuid>`; `pipeline_ids`, `stage_ids` e `tag_ids` aceitam só UUID (`8-4-4-4-12` hexadecimal). Como a minúscula vem antes, `Email` vira `email` e um UUID em maiúsculas é aceito em minúsculas.
+- `isToolEnabled(config: ToolsConfig | undefined, key: ToolKey): boolean` é `config?.[key]?.enabled === true`.
+- `customFieldIds(fields: readonly string[] | undefined): string[]` devolve, na ordem, o UUID (sem o prefixo) de cada item que é `custom:<uuid>` válido; `undefined` dá `[]`. Não remove repetidos.
+- `serializeToolsConfig(config)` faz o caminho inverso para `snake_case`, copiando só `enabled` e as listas presentes. `referencedIds(config)` devolve `{ pipelines, stages, tags, customFields }`, quatro arrays sem repetição com os ids de funis, etapas, etiquetas e campos personalizados (estes tirados de `visibleFields` e `writableFields` por `customFieldIds`), que a rota confere contra a conta.
+
 **A rota de configuração** (`GET/PUT /api/ai/tools`, só admin ou mais, as duas com portão de plano):
 
 - `GET` (sem limite de taxa) devolve `{ catalog: [{ key, risk }], tools_config, configured, migration_pending, write_calls_per_conversation }`. `configured` é falso quando a conta ainda não tem linha em `ai_configs`; `migration_pending` é verdadeiro quando a coluna `tools_config` não existe; `write_calls_per_conversation` é o teto de escritas (10), que a tela mostra no aviso.
@@ -2786,7 +2844,7 @@ Exemplo: `wrapToolResult('get_contact_profile', { name: 'Ana' })` devolve `<tool
 - se o texto, codificado em UTF-8, tem até `maxBytes` bytes, devolve `{ text, truncated: false }` sem mexer;
 - senão, o orçamento é `max(0, maxBytes − bytes da marca)`, em que a marca é `…[truncated]` (reticências U+2026 seguidas de `[truncated]`, **14 bytes** em UTF-8). Percorre o texto **por ponto de código** (não por unidade UTF-16, para não partir um par substituto), acumulando caracteres enquanto a soma dos bytes não passa do orçamento, parando no primeiro caractere que não cabe, e devolve `{ text: acumulado + marca, truncated: true }`. O resultado, **marca incluída, nunca passa de `maxBytes`** (desde que `maxBytes` seja de ao menos 14; abaixo disso sai só a marca).
 
-**Limitação conhecida** (conferida executando o módulo original; o código não foi alterado): a troca do sentinela é feita numa passada só, então `[[[HANDOFF]]]` (três colchetes) vira `[[HANDOFF]]`, que é o sentinela exato. Um dado com esse texto chega ao modelo com o sentinela reconstruído. A função `neutralizeUntrusted` tem a mesma forma de troca. Ao portar, repita a substituição até o texto parar de mudar, ou troque por algo que não contenha colchetes.
+**Limitação conhecida** (conferida executando o módulo original; o código não foi alterado): a troca do sentinela é feita numa passada só, então `[[[HANDOFF]]]` (três colchetes) vira `[[HANDOFF]]`, que é o sentinela exato. Um dado com esse texto chega ao modelo com o sentinela reconstruído. A função `neutralizeUntrusted` tem a mesma forma de troca e, por aceitar também `hand-off` com espaços e hífen, transforma `[[[ hand-off ]]]` exatamente em `[[HANDOFF]]` (reproduzido em 2026-11-30 executando as duas expressões; em `wrap.ts` essa variante fica intocada). Ao portar, repita a substituição até o texto parar de mudar, ou use uma expressão que consuma qualquer número de colchetes, como `/\[+\s*hand\s*-?\s*off\s*\]+/gi` com substituto `'[HANDOFF]'` `[PROPOSTA, não aplicada ao original]`, testada isoladamente na referência, apêndice F.1.
 
 O sentinela está escrito por extenso na expressão regular, não importado, porque `defaults.ts` importa `wrap.ts` (evita ciclo de importação).
 
@@ -3411,6 +3469,13 @@ Toda gravação que **muda** o `system_prompt` acrescenta uma linha em `ai_promp
 
 **Comparação** (`diffLines`): diferença por linha com subsequência comum mais longa, O(n·m), com teto de 2.000 linhas por lado para um prompt patológico não estourar a tabela. A ordem segue o texto novo, com as remoções logo antes da linha que as substituiu.
 
+**Contratos de `prompt-versions.ts`** `[implementado e verificado]` (relidos em 2026-11-30):
+
+- `normalizePrompt(p: string | null | undefined): string` devolve `(p ?? '').trim()`: nulo e indefinido viram `''`.
+- `promptChanged(previous, next): boolean` é `normalizePrompt(previous) !== normalizePrompt(next)`.
+- `recordPromptVersion(db, args): Promise<boolean>`, com `args: { accountId: string; systemPrompt: string | null; note?: string | null; source?: 'panel' | 'api'; createdBy: string | null }`. **Não consulta `promptChanged`**: grava sempre que é chamada. Quem decide se há versão nova é o chamador (a rota de configuração só a chama quando `promptChanged(anterior, novo)` é verdadeiro; a de restaurar decide antes, como descrito acima). Faz exatamente uma chamada, `db.from('ai_prompt_versions').insert(linha)`, com a linha `{ account_id: accountId, system_prompt: normalizePrompt(systemPrompt), note, source: source ?? 'panel', created_by: createdBy }`, nessa forma e sem outras colunas. `note` é `note.trim().slice(0, 200)` quando o `trim` não é vazio, senão `null`. Devolve `true` quando o `insert` resolve sem `error`; `false` quando resolve com `error` ou rejeita (nunca lança; o erro só vai ao log).
+- `diffLines(from: string, to: string): DiffLine[]`, com `DiffLine = { type: 'same' | 'added' | 'removed'; text: string }` (os nomes são exatamente esses). Texto vazio vira **zero** linhas; o resto é dividido só por `'\n'` (um `\r` fica no texto da linha) e cada lado é cortado nas primeiras 2.000 linhas, sem aviso. Percorre os dois lados com a tabela de subsequência comum: linha igual sai `same`; quando difere, sai `removed` (linha de `from`) se a subsequência sem ela é pelo menos tão longa quanto sem a linha de `to`, senão `added` (linha de `to`); no fim, sobras de `from` saem `removed` e de `to` saem `added`. Exemplo: de `a\nb\nc` para `a\nB\nc\nd` dá `same a`, `removed b`, `added B`, `same c`, `added d`.
+
 A tela é um diálogo de duas colunas: lista de versões à esquerda e o diff à direita, comparando o prompt atual salvo, a versão anterior ou outra versão, com aviso quando há edição não salva no campo.
 
 ### 19.4 Limites de taxa
@@ -3444,7 +3509,7 @@ Todo texto que as tabelas de ajuste guardam é mascarado **antes** de gravar. Pr
 
 - O substituto é uma palavra entre colchetes, nunca um valor parcial como `***41`: um valor parcial ainda é dado, e o modelo aprenderia a escrever asteriscos.
 - **Conservador:** 8 ou mais dígitos seguidos são mascarados, mesmo que custe um número de pedido.
-- **Idempotente:** os substitutos não têm dígitos nem `@`, então mascarar duas vezes dá o mesmo texto.
+- **Idempotente:** os substitutos não têm dígitos nem `@`, então mascarar duas vezes dá o mesmo texto. Exceção: com `knownNames`, os substitutos **não** ficam protegidos (regra 11); um nome conhecido que coincida com a palavra de um substituto o altera.
 - **Puro e sem lançar.**
 - **Nome próprio é o ponto fraco.** Só são mascarados o nome conhecido do contato e as apresentações ("meu nome é..."). Esse resíduo é a razão de **nada entrar no prompt sem aprovação de um administrador**.
 
@@ -3500,21 +3565,37 @@ O endereço é um tipo de logradouro, o nome (palavras, ou "7 de Setembro"), um 
 
 **Ordem em `maskPersonalData(text, { knownNames })`** (texto vazio ou que não é texto devolve `''`):
 
-1. **Links primeiro** (`URL_RE`), cada um neutralizado e guardado atrás de um escudo de caracteres de controle para as passadas seguintes não o tocarem. A neutralização do link (`neutralizeUrl`): se contém `wa.me` ou `whatsapp.com` (teste por _substring_, sem distinguir caixa), vira `[link-whatsapp]`; senão a query e o fragmento são cortados e **substituídos pelo sufixo literal `?…`**, e o que sobra (o caminho e a parte de usuário) **também é mascarado**: e-mail, CNPJ, CPF pontuado e qualquer sequência de 10 ou mais dígitos (CPF válido de 11 dígitos vira `[cpf]`, o resto `[telefone]`). Um UUID no caminho é preservado, e um identificador numérico curto (número de pedido) fica.
+1. **Links primeiro** (`URL_RE`), cada um neutralizado e guardado atrás de um escudo (uma marca interna feita de caracteres de controle) para as passadas seguintes não o tocarem. Como o link fica escondido, **nenhuma regra seguinte o altera, nem a de nomes**: um nome conhecido dentro de um link fica. A neutralização do link (`neutralizeUrl`), nesta ordem:
+   - se contém `wa.me` ou `whatsapp.com` (teste por _substring_, sem distinguir caixa), o link inteiro vira `[link-whatsapp]` e acabou;
+   - senão, se o link tem `?` ou `#`, tudo a partir do **primeiro** desses dois caracteres é cortado e trocado pelo sufixo literal `?…` (um `?` seguido do caractere único de reticências, U+2026). **Link sem `?` nem `#` fica sem sufixo**: `https://site.com/p/123` sai igual;
+   - o que sobra (o caminho e a parte de usuário) **também é mascarado**, nesta ordem: e-mail, CNPJ, CPF pontuado e, por fim, qualquer sequência isolada de 10 ou mais dígitos (`/(?<!\d)\d{10,}(?!\d)/g`), que vira `[cpf]` se tem 11 dígitos e passa em `isValidCpf`, senão `[telefone]`. Um UUID no caminho é preservado (escondido durante essa máscara), e um identificador numérico de até 9 dígitos (número de pedido) fica.
 2. **UUIDs**, guardados atrás do mesmo escudo: os dígitos de um UUID pareceriam telefone.
 3. E-mail.
 4. Endereço.
 5. Placa.
 6. CNPJ, **antes** do CPF.
-7. CPF pontuado.
+7. CPF pontuado (`CPF_PUNCT_RE`): **qualquer** `000.000.000-00` vira `[cpf]`, **sem** conferir os dígitos verificadores. `isValidCpf` não é aplicado aqui; ele só decide entre `[cpf]` e `[telefone]` numa sequência de 11 dígitos (regra 10 e o caminho do link).
 8. RG, que vira `[documento]`.
 9. Cartão: só com 13 a 19 dígitos **e** passando no algoritmo de Luhn; senão o texto fica como está e cai na regra seguinte (13 dígitos também é um +55 11 9...).
-10. Sequências de dígitos: menos de 8 dígitos fica (preço, horário); data fica; 11 dígitos com CPF válido vira `[cpf]`; `\d{5}-\d{3}` vira `[cep]`; o resto vira `[telefone]`.
-11. Nomes conhecidos: palavras de 3 letras ou mais, comparadas sem acento e sem caixa, viram `[nome]`.
-12. Apresentações viram `<apresentação> [nome]`.
-13. Restaura os links e os UUIDs.
+10. Sequências de dígitos (`DIGIT_RUN_RE`, cada trecho casado decidido sozinho, nesta ordem): menos de 8 dígitos no trecho fica (preço, horário); trecho que, sem espaços nas pontas, é uma data (`DATE_RE`) fica; 11 dígitos com `isValidCpf` verdadeiro vira `[cpf]`; trecho que é **inteiro** `\d{5}-\d{3}` (`/^\d{5}-\d{3}$/`) vira `[cep]`; o resto vira `[telefone]`. Como `DIGIT_RUN_RE` atravessa espaços, um CEP seguido de outro número ("01310-100 1234") forma um trecho só e vira `[telefone]`; CEP sem hífen ("01310100") também vira `[telefone]`.
+11. Nomes conhecidos. Cada item de `knownNames` é dividido em **sequências de letras** (`/\p{L}+/gu`): espaço, hífen, apóstrofo, ponto e dígito separam. Ficam as partes com 3 letras ou mais, guardadas sem acento (NFD, marcas removidas) e em minúsculas. Depois **cada sequência de letras do texto** é comparada do mesmo jeito e, se está no conjunto, vira `[nome]`. Exemplo: `knownNames: ["Ana-Lu d'Ávila"]` dá as partes `ana` e `avila` (`Lu` e `d` são curtas), e o texto `Ana-Lu d'Ávila` vira `[nome]-Lu d'[nome]`. **Os substitutos já inseridos não são protegidos**: as letras de `[telefone]`, `[nome]` ou `[endereço]` são sequências comparadas como as outras, de modo que `knownNames: ["Telefone"]` transforma `[telefone]` em `[[nome]]`. Só o que está atrás do escudo (links e UUIDs) escapa.
+12. Apresentações (`INTRO_RE`) viram `<apresentação> [nome]`. Esta regra roda **depois** da 11: em "Meu nome é Maria Souza" com `knownNames: ["Maria"]`, a regra 11 já trocou "Maria" e a 12 não casa mais (o nome precisa começar com maiúscula, e `[` não é letra), então o resultado é `Meu nome é [nome] Souza`.
+13. Restaura os links e os UUIDs, cada marca pelo item guardado.
 
-`maskAndLimit(text, max, opts)` remove caracteres de controle (exceto `\n\r\t`, o que também impede forjar o escudo), mascara, faz `trim` e corta em `max`, de preferência no último espaço que esteja depois da metade. Todo texto que as tabelas guardam passa por ele.
+**`isValidCpf(digits: string): boolean`** (exportada). Recebe **só dígitos**: qualquer coisa que não seja exatamente 11 dígitos (inclusive o CPF com pontos e hífen) devolve `false`; 11 dígitos iguais também. O algoritmo é o dígito verificador padrão do CPF: para o primeiro, soma os 9 primeiros dígitos com pesos 10, 9, ..., 2; para o segundo, os 10 primeiros com pesos 11, 10, ..., 2. Em cada caso, `resto = (soma * 10) % 11`, e resto 10 vale 0. É válido quando os dois restos são iguais ao 10º e ao 11º dígitos. Exemplo: `52998224725` é válido; `12345678901` não.
+
+**O escudo** é um detalhe interno: o que importa é que existe e que **não pode ser forjado por texto que passa por `maskAndLimit`**, porque `maskAndLimit` remove os caracteres de controle antes de mascarar. `maskPersonalData` chamada direto **não** os remove `[implementado e verificado]` por execução em 2026-11-30: uma marca forjada no texto de entrada é trocada pelo link guardado de mesmo índice, ou some quando o índice não existe. No original, `maskPersonalData` direto só é usado para medir tamanho (`examples.ts`), nunca para gravar; todo texto guardado passa por `maskAndLimit`.
+
+**`maskAndLimit(text: string, max: number, opts?: MaskOptions): string`**, nesta ordem:
+
+1. converte a entrada com `String(text ?? '')`: `null` e `undefined` viram `''`, e um número vira o texto dele **e é mascarado** (`12345678` sai `[telefone]`). Já `maskPersonalData` com algo que não é texto devolve `''`;
+2. remove **todo** caractere de controle Unicode (categoria `Cc`, inclusive `\x7f` e `\x80` a `\x9f`), **exceto** `\n`, `\r` e `\t`: `a\x07b\tc` vira `ab\tc`;
+3. aplica `maskPersonalData(texto, opts)`;
+4. faz `trim` (nas duas pontas);
+5. se o resultado tem até `max` caracteres, devolve-o;
+6. senão, toma os `max` primeiros caracteres e procura neles o **último espaço comum** (`' '`; quebra de linha e tabulação não contam). Se a posição desse espaço é **estritamente maior** que `max * 0.5`, corta nele; senão, fica o corte seco em `max`. Por fim, `trimEnd`. **Não acrescenta reticências** nem outro marcador de corte. Exemplos com `max = 10`: `aaaa bbbbbbbbbbbbbbbbb` sai `aaaa bbbbb` (o espaço está na posição 4, que não passa de 5); `aaaaaaa bbbbbbb` sai `aaaaaaa`.
+
+`max` não é validado. Com `max = 0` ou `NaN` o resultado é `''`; com `max` negativo vale a semântica de `slice` com índice negativo e o resultado não tem sentido. Quem porta deve passar sempre um inteiro positivo (no original, todas as chamadas passam constantes positivas). Todo texto que as tabelas guardam passa por `maskAndLimit`.
 
 ### 20.2 Captura de correções (`capture.ts`)
 

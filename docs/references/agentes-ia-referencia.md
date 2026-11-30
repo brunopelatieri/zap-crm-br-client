@@ -2,7 +2,7 @@
 
 > **O que é este documento.** O ponto de entrada de um conjunto de cinco arquivos que, juntos, permitem construir em **outro projeto** (outro domínio, outra stack parcial, outras regras) um sistema de gerenciamento de Agentes de IA, a partir do que foi feito no ZAP CRM BR. Este arquivo dá a camada **neutra**: a arquitetura sem o CRM, os contratos que o seu projeto precisa implementar, o modelo de ameaça, os caminhos de adaptação e de extensão e o roteiro. Os outros quatro dão o detalhe.
 >
-> **Contra o que foi verificado.** Código e migrações do repositório no commit `2043a73`, lidos em **2026-11-30**. O banco de produção do projeto original **não foi consultado**: tudo o que se diz sobre banco vem do texto das migrações. Nenhum segredo, chave ou valor de ambiente aparece em nenhum dos cinco arquivos.
+> **Contra o que foi verificado.** Código e migrações do repositório verificados no commit `2043a73`, lidos em **2026-11-30**. Texto revisado em 2026-11-30 sobre o commit `93b047d`, com `src/`, `supabase/` e `scripts/` inalterados desde `2043a73` (apêndice E.2b). O banco de produção do projeto original **não foi consultado**: tudo o que se diz sobre banco vem do texto das migrações. Nenhum segredo, chave ou valor de ambiente aparece em nenhum dos cinco arquivos.
 >
 > **O que envelhece.** Identificadores de modelo, preços, versões de pacote, números de migração e limiares calibrados estão datados e marcados com "confirmar antes de usar". Não os trate como constantes.
 
@@ -492,6 +492,8 @@ O **catálogo de ferramentas** não é uma porta: é conteúdo do seu domínio, 
 **Para que serve.** Uma lista de corte: o que copiar, o que adaptar, o que deixar para trás. **Quando pular.** Se o seu produto também é um CRM de mensagens.
 
 `[implementado e verificado]` quanto à existência dos arquivos (Anexo B) e dos imports citados; a classificação é julgamento deste documento.
+
+**"Copiar" quer dizer copiar com os defeitos.** O Anexo B é cópia literal, e o código literal **inclui** os defeitos do apêndice F. Antes de copiar, aplique as correções na ordem de prioridade do apêndice F (itens 3, 9, 7, 4, 8, 5 e 1): elas tocam a neutralização do sentinela (`tools/wrap.ts`, `defaults.ts`), a resposta automática (`auto-reply.ts`), a leitura do histórico (`context.ts`), a guarda de links (`output-guard.ts`) e a lista de nomes reservados do banco.
 
 <!-- prettier-ignore -->
 | Grupo | Classificação | Observação |
@@ -1046,7 +1048,7 @@ O que o original **não** resolve. Ver também os apêndices D e F.
 
 - Um documento envenenado pode citar um host próprio, que passa a valer como "do negócio" para links sem caminho.
 - A guarda de links não enxerga alguns formatos (`ftp://`, `//host`, domínio precedido de hífen, TLD em punycode).
-- A troca do sentinela é de passada única: `[[[HANDOFF]]]` sai como o sentinela exato.
+- A troca do sentinela é de passada única: `[[[HANDOFF]]]` sai como o sentinela exato (e, na neutralização do prompt, também `[[[ hand-off ]]]`). Correção sugerida no apêndice F.1.
 - O resultado de ferramenta passa por uma neutralização mais estreita que a do prompt.
 - Texto oculto por classe CSS, por tamanho de fonte zero ou em elemento recolhido passa na importação de página.
 - Nome de terceiro digitado pelo usuário pode passar pelo mascaramento; por isso a revisão humana antes de aprovar um exemplo.
@@ -1998,6 +2000,44 @@ Total: 70 testes originais passando em cinco arquivos.
 
 **O teste também achou um defeito no original.** O agente que reescreveu o embrulho notou, pela especificação, que a troca do sentinela em passada única reconstrói o sentinela a partir de `[[[HANDOFF]]]`. Conferido executando o módulo original: confirma (apêndice F, item 3).
 
+### E.2b Reproduções adicionais, independentes (2026-11-30)
+
+**Primeira rodada: verificação independente, sobre o texto anterior** (relatada; 2026-11-30, commit `93b047d`, com `src/`, `supabase/` e `scripts/` iguais a `2043a73`). Mesma técnica de E.2.
+
+<!-- prettier-ignore -->
+| Módulo | Texto recebido | Teste original | Resultado relatado |
+| --- | --- | --- | --- |
+| Mascaramento (`tuning/mask.ts`) | guia 20.1 | `tuning/mask.test.ts` | 64 de 64 na primeira execução |
+| Formato OpenAI compartilhado (`providers/shared.ts`) | guia 8.5 e 8.7 | `providers/openai-format.test.ts` | 10 de 13 na primeira; 13 de 13 depois de 1 correção |
+
+Duas ressalvas. **O mascaramento passou, mas prova menos do que parece:** o texto de 20.1 já traz as expressões regulares literais, então o teste prova a **ordem** das regras e os **contratos** (`maskAndLimit`, `isValidCpf`, o link), não a capacidade de inventar as expressões; e o agente teve de escolher leituras em pontos que o texto não definia. **As causas das 3 falhas do formato OpenAI não foram detalhadas** pela verificação: relatado, causa não detalhada. Lidos os 13 casos depois da reexecução abaixo, os que dependem de pontos que o texto anterior não trazia são três: `tolerates a null / empty response` (exige `rawMessage` **nulo**, e o texto não distinguia nulo de indefinido), `echoes reasoning_details only when asked` e `ignores an unrelated providerState` (o texto não dizia o que `echoReasoning` faz nem a forma de `providerState`). Um quarto caso, `translates tool turns`, dependia de ler "texto ou null" como "texto vazio vira null". A contagem bate com três desses casos, mas a implementação que falhou não estava disponível: a ligação é provável, **não confirmada**.
+
+**Segunda rodada: esta revisão.** Os pontos acima viraram texto (guia 8.5, 8.7, 8.8 e 20.1), e a mesma técnica foi aplicada a quatro módulos puros que ainda não tinham prova. Protocolo, igual para todos: a(s) subseção(ões) do guia foi extraída por script para um arquivo; um agente **novo** (Sonnet) recebeu só esse arquivo, o diretório onde escrever e os nomes que o teste importa, com proibição de ler o repositório, a documentação, o Anexo B e os testes; **o agente nunca viu o teste**; depois que ele entregou, o teste original (e o auxiliar de capturas, no caso do formato OpenAI) foi copiado sem alteração e executado num diretório de rascunho (Vitest 4.1.9, `node_modules` do projeto por junção). Assim a primeira execução não pode ter sido ajustada depois de ver a falha.
+
+<!-- prettier-ignore -->
+| Módulo | Texto recebido | Teste original | Primeira execução | Final |
+| --- | --- | --- | --- | --- |
+| Formato OpenAI (`providers/shared.ts`) | guia 7, 8.1, 8.2, 8.5 a 8.8, já corrigidos | `providers/openai-format.test.ts` | **13 de 13** | igual |
+| Mascaramento (`tuning/mask.ts`) | guia 20.1, já corrigido | `tuning/mask.test.ts` | **64 de 64** | igual |
+| Versões do prompt (`prompt-versions.ts`) | guia 19.3, texto anterior | `prompt-versions.test.ts` | 5 de 9 | **9 de 9** na primeira execução de outro agente novo, com o texto corrigido |
+| Configuração das ferramentas (`tools/config.ts`) | guia 15.1, 15.2 e 15.4, texto anterior | `tools/config.test.ts` | 3 de 4 | **4 de 4** na primeira execução de outro agente novo, com o texto corrigido |
+| Resumos de handoff (`handoff.ts`) | guia 11.2 e 11.3, texto anterior | `handoff.test.ts` | 8 de 8, com ressalva | **8 de 8** na primeira execução de outro agente novo, só com 11.3 corrigida |
+| Fontes (`sources.ts`) | guia 13.6, texto anterior | `sources.test.ts` | 2 de 2 | **2 de 2** na primeira execução de outro agente novo, com 13.6 corrigida |
+
+Total: 100 testes originais passando em seis arquivos, todos na primeira execução de um agente novo que só leu o texto corrigido (handoff e fontes foram medidos duas vezes, antes e depois da correção, a pedido do mantenedor).
+
+Lacunas achadas e o que mudou no guia:
+
+- **Versões do prompt, 4 falhas.** Duas de `diffLines`: o texto não dava a forma do retorno, e o agente escreveu `add`/`remove` em vez de `added`/`removed` (**ausente**). Duas de `recordPromptVersion`: o texto não dava a assinatura (`systemPrompt`, `createdBy`), as colunas gravadas nem a normalização do prompt antes de gravar (**ausente**), e dava a entender que a própria função consulta `promptChanged`, quando quem decide é o chamador (**ambíguo**). Guia 19.3 ganhou os contratos.
+- **Configuração das ferramentas, 1 falha.** O texto só mostrava o JSON do banco, em `snake_case`; em memória os campos são `camelCase` (`visibleFields`, `pipelineIds`...) (**ausente**). No mesmo caso, uma lista que não é array vira `[]` e não some (**ambíguo**). Guia 15.2 ganhou o tipo em memória e as regras de leitura, item a item.
+- **Resumos de handoff, sem falha, mas por sorte.** O texto não dava as assinaturas; o agente aceitou várias ordens de argumento por detecção de tipo, e por isso passou. Guia 11.3 ganhou as duas assinaturas (objeto de argumentos) e o formato exato.
+- **Fontes, sem falha.** O agente supôs que `turnSources` recebe o `ComposedTurn`, e não o array; o teste não cobre essa função. Guia 13.6 ganhou os contratos.
+- **Reexecução de handoff e fontes com o texto corrigido: 8 de 8 e 2 de 2, sem falha.** Os dois agentes novos apontaram pontos que o teste não cobre e que o texto deixava em aberto: se `truncate` apara as pontas (não apara) e a forma de `toolUsageOf` (devolve a contagem, não a lista). Os dois foram acrescentados a 11.3 e 13.6 **depois** dessa medição, a partir do código; o teste não os exercita.
+
+Nenhuma falha foi classificada como escorregão do modelo. **Incidente:** um dos agentes, por um `cd` que falhou, criou e apagou um arquivo temporário na raiz do repositório; `git status` conferido em seguida: nada ficou fora de `docs/references/`.
+
+**O que esta rodada não prova.** Somando E.2 e esta rodada, a prova às cegas cobre as subseções 8.2, 8.5, 8.7, 8.8, 11.3, 12.5, 12.6, 13.1, 13.2, 13.6, 15.2, 15.8, 17.6, 19.3 e 20.1 do guia; as demais continuam sem ela. Os módulos com banco, rede ou provedor (laço, resposta automática, rotas, recuperação) não têm esse tipo de prova.
+
 ### E.3 Amostra de afirmações
 
 Sorteio por script, com semente fixa, entre as 170 citações `arquivo:linha` deste arquivo; para cada uma, o trecho citado foi impresso e comparado com a afirmação. Trinta afirmações distintas:
@@ -2058,13 +2098,13 @@ Nenhuma afirmação falsa na amostra; uma citação de linha imprecisa, corrigid
 | --- | --- | --- | --- |
 | 1 | A guarda de links não extrai `ftp://host/…`, `//host/…`, domínio precedido de `-`, `/` ou `.`, TLD seguido de hífen nem TLD em punycode. Uma resposta com esses formatos passa | `src/lib/ai/output-guard.ts:38-44` | **executado** (módulo original, só leitura) |
 | 2 | Corrida entre editar um documento e uma indexação em curso: a edição zera o contador de tentativas, a nova reivindicação volta a 1, e o fechamento da execução antiga volta a casar; a troca de fatias não tem guarda. Pode gravar fatias do texto antigo num documento marcado como pronto | `src/lib/ai/ingest/indexer.ts:112-117`; `src/lib/ai/knowledge.ts:60-115`; rota de edição do documento | leitura do auditor, **não executado** |
-| 3 | A troca do sentinela é de passada única: `[[[HANDOFF]]]` vira `[[HANDOFF]]`, o sentinela exato. Vale para o resultado de ferramenta e para a neutralização do prompt | `src/lib/ai/tools/wrap.ts:52`; `src/lib/ai/defaults.ts:225` | **executado** (achado pelo teste de reprodução às cegas) |
-| 4 | Se o envio falha depois de a vaga ser concedida, o erro só vai ao log: vaga gasta, usuário sem resposta, interação não entregue a um humano | `src/lib/ai/auto-reply.ts:339-352` | leitura |
-| 5 | A lista de nomes reservados no banco (11 nomes, um deles de ferramenta que não existe) não bate com o catálogo do código (10). Cadastrar uma ferramenta HTTP com o nome extra passa na validação e falha no banco com erro genérico | `src/lib/ai/tools/types.ts:172-183`; Anexo A, 110: 415-422 | leitura (as duas listas); o erro resultante é do auditor |
+| 3 | A troca do sentinela é de passada única e não consome colchetes extras. Nas duas funções, `[[[HANDOFF]]]` vira `[[HANDOFF]]`, o sentinela exato, que o detector procura por `includes` (`generate.ts:134`). Em `neutralizeUntrusted`, que aceita também `hand-off` com espaços e hífen, `[[[ hand-off ]]]` vira exatamente `[[HANDOFF]]`; em `wrap.ts`, que só aceita `HANDOFF` (com espaços opcionais), essa variante fica como está, `[[[ hand-off ]]]`. Com quatro colchetes de cada lado, as duas devolvem `[[[HANDOFF]]]`, que ainda contém o sentinela | `src/lib/ai/tools/wrap.ts:52`; `src/lib/ai/defaults.ts:225` | **executado** (achado pelo teste de reprodução às cegas); **reproduzido em 2026-11-30** executando as duas expressões, extraídas por script das linhas citadas |
+| 4 | Se o envio falha depois de a vaga ser concedida, o erro só vai ao log: vaga gasta, usuário sem resposta, interação não entregue a um humano | `src/lib/ai/auto-reply.ts:339-352` | leitura; **confirmado por leitura em 2026-11-30** |
+| 5 | A lista de nomes reservados no banco (11 nomes, um deles de ferramenta que não existe) não bate com o catálogo do código (10). Cadastrar uma ferramenta HTTP com o nome extra passa na validação e falha no banco com erro genérico | `src/lib/ai/tools/types.ts:172-183`; Anexo A, 110: 415-422 | leitura (as duas listas); o erro resultante é do auditor; **listas confirmadas por leitura em 2026-11-30** (`send_form_link` é o 11º nome) |
 | 6 | Chave de embeddings ilegível é tratada de dois jeitos: o carregador do chat cai na chave do chat (no OpenRouter) e loga que a busca semântica está desligada; o carregador do indexador devolve "sem alvo" | `src/lib/ai/config.ts:93-122`, `:166-174` | leitura do auditor |
-| 7 | O portão de respondedores concorrentes ignora o erro da consulta: se ela falha, a IA responde | `auto-reply.ts:79-86` | leitura |
-| 8 | O handoff não confere o resultado dos seus dois `UPDATE` | `auto-reply.ts:191-200` | leitura |
-| 9 | Consultas com o cliente de serviço sem filtro de inquilino: a leitura inicial da interação, os dois `UPDATE` do handoff e a leitura do histórico filtram só pelo identificador | `auto-reply.ts:88-92`, `:191`, `:195-199`; `src/lib/ai/context.ts:24-30` | leitura |
+| 7 | O portão de respondedores concorrentes ignora o erro da consulta: se ela falha, a IA responde | `auto-reply.ts:79-86` | leitura; **confirmado por leitura em 2026-11-30** (só `data` é lido) |
+| 8 | O handoff não confere o resultado dos seus dois `UPDATE` | `auto-reply.ts:191-200` | leitura; **confirmado por leitura em 2026-11-30** |
+| 9 | Consultas com o cliente de serviço sem filtro de inquilino: a leitura inicial da interação, os dois `UPDATE` do handoff e a leitura do histórico filtram só pelo identificador | `auto-reply.ts:88-92` (filtro em `:91`), `:191`, `:195-199`; `src/lib/ai/context.ts:24-30` (filtro em `:27`) | leitura; **confirmado por leitura em 2026-11-30** |
 | 10 | O prazo do laço (60 s) é igual ao tempo máximo declarado pela rota do gatilho principal (60 s), sem folga para ingestão, composição e envio | `src/lib/ai/agent-loop.ts:63`; rota do webhook principal | leitura |
 | 11 | O corte de 200 chamadas por linha de uso só existe no caminho feliz. No registro de uso parcial o número vai cru; acima de 200, um `CHECK` recusa a linha inteira | `src/lib/ai/sources.ts:42`; `auto-reply.ts:254` | leitura |
 | 12 | O portão de respondedores concorrentes é por inquilino, não por canal: uma automação restrita a um número silencia a IA nos outros | `auto-reply.ts:79-85` | leitura (o escopo por canal das automações é do auditor) |
@@ -2076,5 +2116,22 @@ Nenhuma afirmação falsa na amostra; uma citação de linha imprecisa, corrigid
 | 18 | `engineSendText` recebe o identificador de usuário e não o usa: o parâmetro `configOwnerUserId` do orquestrador não tem efeito | `auto-reply.ts:25`, `:344`; módulo de envio (relatado) | leitura do auditor |
 | 19 | Comentários que contradizem o código: o topo de `plan-gate.ts` diz que o módulo não está ligado; o de `encryption.ts` fala em "três dois-pontos"; o de `usage.ts` em "uma linha por chamada"; o de `compose.ts` em "nenhuma consulta sem ferramenta" | os arquivos citados (Anexo B) | leitura |
 | 20 | O script de conferência da migração de auditoria ficou defasado pela 110: acusa falha falsa se a interação escolhida estiver pausada ou atribuída | `scripts/verify-106-ai-tool-calls.sql` (relatado: 51-57) | leitura do auditor |
+
+### F.1 Prioridade para quem porta: corrigir antes de copiar
+
+O Anexo B copia o código **com** estes defeitos. Ordem recomendada para corrigir, antes de pôr o código copiado em produção. Cada correção é uma sugestão `[PROPOSTA, não aplicada ao original]`: o código de origem não foi alterado.
+
+<!-- prettier-ignore -->
+| Ordem | Item | Por que vem nesta posição | Correção sugerida `[PROPOSTA, não aplicada ao original]` |
+| --- | --- | --- | --- |
+| 1 | 3 | Texto de terceiro (contato, base, resultado de ferramenta) pode desligar o robô numa conversa; a troca é de uma linha | Nas duas funções, troque a expressão por `/\[+\s*hand\s*-?\s*off\s*\]+/gi` com substituto `'[HANDOFF]'`: consome qualquer número de colchetes (teste abaixo) |
+| 2 | 9 | Defesa em profundidade entre inquilinos: com o cliente de serviço, só o filtro protege | Acrescente `.eq('account_id', accountId)` à leitura da interação e aos dois `UPDATE` do handoff; em `context.ts`, receba o `accountId` e confira que a interação é da conta antes de ler as mensagens (na migração 001, `messages` não tem coluna de conta) |
+| 3 | 7 | Falha aberta: erro de banco faz a IA responder por cima de uma automação | Leia também `error` da consulta de automações e saia sem responder quando houver erro |
+| 4 | 4 | Cliente sem resposta e sem humano, em silêncio | No `catch` do envio, depois de a vaga concedida, faça o handoff (resumo determinístico) em vez de só registrar o erro |
+| 5 | 8 | Handoff pode "acontecer" só no log | Confira `error` dos dois `UPDATE`; no primeiro, peça `.select('id')` e trate zero linhas como falha; no segundo, zero linhas é esperado (um humano assumiu antes) |
+| 6 | 5 | Erro genérico 500 para um nome que a validação aceitou | Alinhe as duas listas (tire `send_form_link` do `CHECK` ou acrescente-o à validação do código) e cubra com um teste que compare as duas |
+| 7 | 1 | Link não reconhecido passa pela guarda | Acrescente uma regra de reserva que retém (e entrega a um humano) toda resposta com `://`, com `//` seguido de letra ou dígito, ou com um rótulo `xn--`, em vez de depender de o extrator reconhecer cada formato |
+
+**O teste da correção do item 3** (rascunho, 2026-11-30). Executada a expressão proposta isoladamente: `[[HANDOFF]]`, `[[[HANDOFF]]]`, `[[[[HANDOFF]]]]`, `[[[handoff]]]`, `[[ hand-off ]]` e `[[[ hand-off ]]]` saem todos `[HANDOFF]`. Em 200 mil textos aleatórios montados com `[`, `]`, `[[`, `]]`, `HANDOFF`, `handoff`, `hand-off`, `Hand Off`, espaço, letra, `[HANDOFF]` e o próprio sentinela, **nenhuma saída contém `[[HANDOFF]]`** e aplicar a troca duas vezes dá o mesmo que uma (**idempotente**). Não foi testado: a função inteira (`neutralizeUntrusted` com a normalização NFKC e as outras trocas, `wrapToolResult`) com a expressão nova, nem a suíte de testes do original com a troca aplicada. As demais correções não foram testadas.
 
 Outros achados menores dos auditores (códigos de erro pouco precisos no cadastro de ferramenta HTTP, texto vazio em campo opcional com tamanho mínimo, paginação da auditoria sem desempate, botões sem tratamento de falha de rede na tela de avaliação) estão no relatório que acompanha esta entrega.
