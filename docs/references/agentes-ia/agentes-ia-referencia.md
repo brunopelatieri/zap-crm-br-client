@@ -2,7 +2,7 @@
 
 > **O que é este documento.** O ponto de entrada de um conjunto de cinco arquivos que, juntos, permitem construir em **outro projeto** (outro domínio, outra stack parcial, outras regras) um sistema de gerenciamento de Agentes de IA, a partir do que foi feito no ZAP CRM BR. Este arquivo dá a camada **neutra**: a arquitetura sem o CRM, os contratos que o seu projeto precisa implementar, o modelo de ameaça, os caminhos de adaptação e de extensão e o roteiro. Os outros quatro dão o detalhe.
 >
-> **Contra o que foi verificado.** Código e migrações do repositório verificados no commit `2043a73`, lidos em **2026-11-30**. Texto revisado em 2026-11-30 sobre o commit `93b047d`, com `src/`, `supabase/` e `scripts/` inalterados desde `2043a73` (apêndice E.2b). O banco de produção do projeto original **não foi consultado**: tudo o que se diz sobre banco vem do texto das migrações. Nenhum segredo, chave ou valor de ambiente aparece em nenhum dos cinco arquivos.
+> **Contra o que foi verificado.** Código e migrações do repositório verificados no commit `2043a73`, lidos em **2026-11-30**. Texto revisado em 2026-11-30 sobre o commit `93b047d`, com `src/`, `supabase/` e `scripts/` inalterados desde `2043a73` (apêndice E.2b), salvo um comentário da migração 030 que passou a citar o ZAP CRM BR (refletido no Anexo A). Para reconferir o conjunto contra o código atual: [`README.md`](./README.md). O banco de produção do projeto original **não foi consultado**: tudo o que se diz sobre banco vem do texto das migrações. Nenhum segredo, chave ou valor de ambiente aparece em nenhum dos cinco arquivos.
 >
 > **O que envelhece.** Identificadores de modelo, preços, versões de pacote, números de migração e limiares calibrados estão datados e marcados com "confirmar antes de usar". Não os trate como constantes.
 
@@ -14,6 +14,7 @@
 | [`agentes-ia-anexo-a-sql.md`](./agentes-ia-anexo-a-sql.md) | SQL literal das 16 migrações, índice de estado final, dependências de fora | Ao escrever as migrações |
 | [`agentes-ia-anexo-b-codigo.md`](./agentes-ia-anexo-b-codigo.md) | Código literal de 41 arquivos TypeScript centrais | Ao escrever o código |
 | [`agents-ai-components-architecture.md`](./agents-ai-components-architecture.md) | A tela: componentes, abas, como cada um conversa com as rotas | Ao construir a interface |
+| [`README.md`](./README.md) e [`scripts/`](./scripts/) | Como conferir o conjunto contra o código e como repetir a reprodução às cegas | Ao atualizar o conjunto |
 
 Neste texto, "guia, seção N" é o segundo arquivo; "Anexo A" e "Anexo B" são o terceiro e o quarto; "seção N", sem mais nada, é deste arquivo.
 
@@ -1980,6 +1981,8 @@ Uma lição dessas medições vale por si: **o catálogo dizer que um modelo ace
 4. **Reprodução às cegas** (E.2).
 5. **Amostra de afirmações** (E.3).
 6. **Âncoras e referências cruzadas** dos cinco arquivos conferidas por script.
+
+Os scripts de conferência estão versionados junto com o conjunto, em [`scripts/`](./scripts/), e o [`README.md`](./README.md) diz como rodá-los: `verificar-anexos.mjs` (blocos dos anexos contra a origem), `verificar-links.mjs` (âncoras, links e "guia, seção N"), `verificar-citacoes.mjs` (cada `arquivo:linha` existe e cabe no arquivo), `verificar-tudo.mjs` (os três), `extrair-secao.mjs` (o texto entregue ao agente na reprodução às cegas) e `testar-sentinela.mjs` (o item 3 do apêndice F e a correção proposta em F.1).
 
 ### E.2 Reprodução às cegas
 

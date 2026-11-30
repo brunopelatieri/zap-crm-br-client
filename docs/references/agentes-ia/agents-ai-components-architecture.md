@@ -3,7 +3,7 @@
 > **Relatório técnico** sobre os componentes de interface da feature de Agentes de IA do ZAP CRM BR (`src/components/agents/`, `src/components/settings/ai-*.tsx` e a faixa da caixa de entrada) e sobre a camada de lógica que eles usam (`src/lib/ai/`), em visão geral.
 > Escrito como referência para portar o padrão a outros projetos (ex.: automação de licitações públicas com agentes de IA).
 >
-> **Relação com os outros documentos.** Este é o quinto arquivo de um conjunto de cinco. **Comece por [`agentes-ia-referencia.md`](./agentes-ia-referencia.md)**: é a referência para construir agentes de IA em outro projeto, com a arquitetura sem o CRM, os contratos a implementar, a segurança, a adaptação, a extensão e o roteiro. O detalhe de cada peça (schema SQL, adaptadores, RAG, ferramentas, SSRF, rotas, testes) está em [`agentes-ia-guia-de-reproducao.md`](./agentes-ia-guia-de-reproducao.md), citado aqui como "guia, seção N"; o SQL literal em [`agentes-ia-anexo-a-sql.md`](./agentes-ia-anexo-a-sql.md) e o código literal em [`agentes-ia-anexo-b-codigo.md`](./agentes-ia-anexo-b-codigo.md). Este documento cobre o que os outros tratam de passagem: **como a tela está montada e como cada componente conversa com as rotas**. As regras vigentes do domínio ficam em [`../context/ia-agentes.md`](../context/ia-agentes.md).
+> **Relação com os outros documentos.** Este é o quinto arquivo de um conjunto de cinco. **Comece por [`agentes-ia-referencia.md`](./agentes-ia-referencia.md)**: é a referência para construir agentes de IA em outro projeto, com a arquitetura sem o CRM, os contratos a implementar, a segurança, a adaptação, a extensão e o roteiro. O detalhe de cada peça (schema SQL, adaptadores, RAG, ferramentas, SSRF, rotas, testes) está em [`agentes-ia-guia-de-reproducao.md`](./agentes-ia-guia-de-reproducao.md), citado aqui como "guia, seção N"; o SQL literal em [`agentes-ia-anexo-a-sql.md`](./agentes-ia-anexo-a-sql.md) e o código literal em [`agentes-ia-anexo-b-codigo.md`](./agentes-ia-anexo-b-codigo.md). Este documento cobre o que os outros tratam de passagem: **como a tela está montada e como cada componente conversa com as rotas**. As regras vigentes do domínio ficam em [`../../context/ia-agentes.md`](../../context/ia-agentes.md).
 >
 > **Situação.** Auditado contra o código em 2026-11-30 (commit `2043a73`) por um auditor auxiliar; as divergências achadas foram corrigidas no lugar. Cabeçalho revisado em 2026-11-30 sobre o commit `93b047d`, com `src/` inalterado desde `2043a73`; o corpo deste arquivo não mudou nessa revisão. A tela segue a biblioteca de componentes do projeto original: ao portar, reescreva-a, e use este documento pelo desenho das abas e dos fluxos, não pelos componentes.
 
@@ -862,8 +862,8 @@ O TypeScript cobre os itens 4, 6 e 7 pelos `Record<AiProvider, ...>` e pelo `swi
 ### No repositório
 
 - Guia de reprodução: [`agentes-ia-guia-de-reproducao.md`](./agentes-ia-guia-de-reproducao.md)
-- Regras do domínio: [`../context/ia-agentes.md`](../context/ia-agentes.md)
-- Decisões: [SPEC 089](../spec-089-agentes-de-ia-openrouter-rag-ferramentas.md)
+- Regras do domínio: [`../../context/ia-agentes.md`](../../context/ia-agentes.md)
+- Decisões: [SPEC 089](../../spec-089-agentes-de-ia-openrouter-rag-ferramentas.md)
 - Código: `src/lib/ai/compose.ts`, `generate.ts`, `auto-reply.ts`, `agent-loop.ts`, `knowledge.ts`, `usage.ts`
 
 ### Externas

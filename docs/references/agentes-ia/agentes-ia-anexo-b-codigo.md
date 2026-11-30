@@ -20,7 +20,6 @@
 4. **Comentários em inglês e em português** convivem no original e foram mantidos. Referências como "SPEC 089", "D-16", "F5" ou "P-6" são marcos internos do projeto original: o que importa de cada decisão está no apêndice C da referência.
 5. **Nenhum segredo** aparece aqui: as chaves vêm de variável de ambiente (`ENCRYPTION_KEY`) ou do banco, cifradas.
 6. **Identificadores de modelo e versões de API** que aparecem no código (`defaults.ts`, `anthropic.ts`) eram válidos em 2026-11-27. **Confirme antes de usar.**
-7. **Licença.** O código vem de um projeto derivado de outro repositório. Antes de copiar para um produto seu, confirme com o mantenedor do projeto original a licença aplicável.
 
 ## Sumário
 

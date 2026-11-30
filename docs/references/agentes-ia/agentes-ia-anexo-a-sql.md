@@ -4,7 +4,7 @@
 >
 > **Para que serve.** Reconstruir o banco em outro projeto sem abrir o repositório de origem. **Quando pular:** se você só quer entender o desenho, leia a seção 8 de [`agentes-ia-referencia.md`](./agentes-ia-referencia.md) e a seção 6 de [`agentes-ia-guia-de-reproducao.md`](./agentes-ia-guia-de-reproducao.md); volte aqui na hora de escrever as suas migrações.
 >
-> **Situação.** `[implementado e verificado]` quanto ao **texto**: cada bloco abaixo é o arquivo de `supabase/migrations/` copiado por script, sem edição, no commit `2043a73` (2026-11-30), e comparado de novo com a origem em 2026-11-30 sobre o commit `93b047d` (`supabase/` inalterado desde `2043a73`: os 16 blocos continuam idênticos); a única normalização foi o fim de linha de dois arquivos (102 e 111 estavam em CRLF e saíram em LF). `[implementado, não verificado nesta revisão]` quanto ao **banco**: o banco de produção do projeto original **não foi consultado**. Este anexo diz o que as migrações mandam fazer, não o que está aplicado em algum banco.
+> **Situação.** `[implementado e verificado]` quanto ao **texto**: cada bloco abaixo é o arquivo de `supabase/migrations/` copiado por script, sem edição, no commit `2043a73` (2026-11-30), e comparado de novo com a origem em 2026-11-30 sobre o commit `93b047d` (`supabase/` inalterado desde `2043a73`: os 16 blocos continuam idênticos). Depois disso, um comentário da migração 030 (linha 99 do arquivo) passou a citar o ZAP CRM BR pelo nome; o bloco foi atualizado junto e segue idêntico à origem (`scripts/verificar-anexos.mjs`). A única normalização foi o fim de linha de dois arquivos (102 e 111 estavam em CRLF e saíram em LF). `[implementado, não verificado nesta revisão]` quanto ao **banco**: o banco de produção do projeto original **não foi consultado**. Este anexo diz o que as migrações mandam fazer, não o que está aplicado em algum banco.
 >
 > **Conjunto.** [`agentes-ia-referencia.md`](./agentes-ia-referencia.md) (por onde começar) · [`agentes-ia-guia-de-reproducao.md`](./agentes-ia-guia-de-reproducao.md) (como cada peça funciona) · Anexo A (este) · [`agentes-ia-anexo-b-codigo.md`](./agentes-ia-anexo-b-codigo.md) (código literal) · [`agents-ai-components-architecture.md`](./agents-ai-components-architecture.md) (interface).
 
@@ -524,7 +524,7 @@ CREATE TABLE IF NOT EXISTS ai_knowledge_chunks (
   account_id   uuid NOT NULL REFERENCES accounts(id) ON DELETE CASCADE,
   chunk_index  integer NOT NULL DEFAULT 0,
   content      text NOT NULL,
-  -- Language-neutral FTS config: wacrm is used in many languages
+  -- Language-neutral FTS config: ZAP CRM BR is used in many languages
   -- (its markets include BR / LATAM / IN), and this lexical path is the
   -- fallback for accounts without an embeddings key. `'simple'` tokenizes
   -- + lowercases without English-only stemming/stopwords, so it degrades
