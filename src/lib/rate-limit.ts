@@ -156,6 +156,16 @@ export const RATE_LIMITS = {
    *  instance deploy needs the Redis swap described at the top of
    *  this file (the per-key call sites don't change). */
   publicApi: { limit: 120, windowMs: 60_000 },
+  /** Configuration writes through the public API (SPEC 090 M-18), per
+   *  API key, ON TOP of `publicApi`: create/edit/delete/activate of
+   *  forms, automations, flows, the AI agent and its knowledge base,
+   *  broadcast drafts, and `POST /agent/test`. Dry runs count too — they
+   *  cost the same validation work. 20/min ≈ one every 3 s: an assistant
+   *  doing one tool call per model turn (several seconds each) stays well
+   *  under it, with room for a dry run + write pair, while a script in a
+   *  loop is cut at 20 resources a minute instead of 120. A brake, not a
+   *  guarantee: in-memory and per process like every bucket here. */
+  publicApiConfig: { limit: 20, windowMs: 60_000 },
   /** AI draft-reply generation, per user. 20/min is generous for an
    *  agent clicking "Draft with AI" while working a thread, and bounds
    *  spend on the account's own LLM key against an accidental

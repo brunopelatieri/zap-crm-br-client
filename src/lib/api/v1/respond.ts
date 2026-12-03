@@ -25,6 +25,12 @@ export type ApiErrorCode =
   | 'not_found'
   | 'quota_exceeded' // SPEC 059 — account plan quota reached (e.g. contacts)
   | 'account_blocked' // SPEC 062 — the key's account was blocked by the operator
+  // SPEC 090 F1 — guards shared by the new /api/v1 routes (plan-feature.ts,
+  // dry-run.ts, idempotency.ts).
+  | 'feature_not_in_plan' // the account's plan does not include the resource
+  | 'validation_failed' // well-formed request, invalid definition (422)
+  | 'idempotency_key_reused' // same Idempotency-Key, different request (422)
+  | 'idempotency_key_in_progress' // same Idempotency-Key still running (409)
   | 'internal';
 
 /**
