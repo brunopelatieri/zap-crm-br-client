@@ -2,8 +2,8 @@
 
 O ZAP CRM BR traz um servidor [Model Context Protocol](https://modelcontextprotocol.io)
 (MCP) para operar o CRM a partir de assistentes de IA (Claude Desktop,
-Claude Code, Cursor, VS Code com Copilot e outros clientes MCP) em
-linguagem natural:
+Claude Code, Cursor, VS Code com Copilot, app desktop do ChatGPT, Codex,
+Grok Build e outros clientes MCP) em linguagem natural:
 
 > "Quantas conversas ainda estão abertas hoje?"
 > "Crie um formulário de captação como rascunho e uma automação inativa que reage a ele."
@@ -76,6 +76,24 @@ Antes da publicação, troque `npx -y zap-crm-br-mcp` por
 `"command": "node"` com o caminho de `mcp-server/dist/index.js` em
 `args` (depois de `npm install && npm run build` em `mcp-server/`). O VS
 Code usa `servers` no lugar de `mcpServers` e pede `"type": "stdio"`.
+
+### Por cliente
+
+O passo a passo de cada um está no
+[tutorial do README do servidor](../mcp-server/README.md#tutorial-detalhado-de-instalação):
+
+- **Claude Code:** `claude mcp add --scope user --env … --transport stdio zap-crm-br -- npx -y zap-crm-br-mcp`
+  (no PowerShell, `'--'` entre aspas). O escopo `user` deixa a chave
+  fora do repositório.
+- **ChatGPT desktop e Codex:** **Settings → MCP servers → STDIO** no
+  app, ou `[mcp_servers.zap-crm-br]` em `~/.codex/config.toml`
+  (compartilhado entre o app, o Codex CLI e a extensão de IDE).
+- **Grok Build** (Agents Window): o mesmo bloco `mcpServers` do
+  Cursor, em `~/.cursor/mcp.json`, segundo a documentação da xAI.
+- **ChatGPT na web e app Grok:** não suportados. Só aceitam servidor
+  remoto por URL pública, e este é só local (stdio); o transporte
+  remoto com OAuth está adiado (SPEC 090, Q-1). Não exponha o servidor
+  por ponte e túnel: quem tivesse a URL usaria a sua chave.
 
 Toda variável `ZAPCRM_*` aceita o nome antigo `WACRM_*` como sinônimo;
 se as duas existirem, vale a `ZAPCRM_*`. `ZAPCRM_TIMEOUT_MS` (opcional,

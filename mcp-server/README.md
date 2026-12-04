@@ -4,7 +4,8 @@ Um servidor [Model Context Protocol](https://modelcontextprotocol.io)
 (MCP) para o **[ZAP CRM BR](../README.md)** — o CRM para WhatsApp
 auto-hospedável e em português do Brasil. Ele permite que assistentes
 de IA compatíveis com MCP (Claude Desktop, Claude Code, Cursor, VS Code
-com GitHub Copilot e outros) operem o seu CRM em linguagem natural:
+com GitHub Copilot, app desktop do ChatGPT, Codex, Grok Build e outros)
+operem o seu CRM em linguagem natural:
 
 > "Quantas conversas ainda estão abertas?"
 > "Encontre o contato do número +55 11 91234-5678 e mostre as últimas mensagens."
@@ -125,8 +126,8 @@ e o tempo limite por chamada aparecem como opções da extensão.
 
 ## Variáveis de ambiente
 
-Para instalação por JSON (Claude Desktop manual, Claude Code, Cursor,
-VS Code). Toda variável `ZAPCRM_*` também aceita o nome antigo
+Para instalação por arquivo ou comando (Claude Desktop manual, Claude
+Code, Cursor, VS Code, ChatGPT desktop, Codex, Grok Build). Toda variável `ZAPCRM_*` também aceita o nome antigo
 `WACRM_*` (do `wacrm-mcp`) como sinônimo, para não quebrar instalação
 existente; se as duas estiverem definidas, vale a `ZAPCRM_*`.
 
@@ -324,12 +325,15 @@ buscar nos catálogos em vez de inventar). Os códigos estão em
 Se você já configura servidores MCP no seu dia a dia, aqui está tudo
 que precisa:
 
-| Cliente               | Arquivo de configuração                                                              | Chave raiz do JSON | Campo extra obrigatório            |
-| --------------------- | ------------------------------------------------------------------------------------ | ------------------ | ---------------------------------- |
-| **Claude Desktop**    | extensão `.mcpb` (recomendado) ou `claude_desktop_config.json`                       | `mcpServers`       | —                                  |
-| **Claude Code**       | `claude mcp add` ou `.mcp.json` do projeto                                           | `mcpServers`       | —                                  |
-| **Cursor**            | `.cursor/mcp.json` (projeto) ou `~/.cursor/mcp.json` (global)                        | `mcpServers`       | —                                  |
-| **VS Code + Copilot** | `.vscode/mcp.json` (workspace) ou config de usuário (`MCP: Open User Configuration`) | `servers`          | `"type": "stdio"` em cada servidor |
+| Cliente                     | Arquivo de configuração                                                                                      | Chave raiz             | Campo extra obrigatório                 |
+| --------------------------- | ------------------------------------------------------------------------------------------------------------ | ---------------------- | --------------------------------------- |
+| **Claude Desktop**          | extensão `.mcpb` (recomendado) ou `claude_desktop_config.json`                                               | `mcpServers`           | —                                       |
+| **Claude Code**             | `claude mcp add --scope user` (recomendado) ou `.mcp.json` do projeto                                        | `mcpServers`           | —                                       |
+| **Cursor**                  | `.cursor/mcp.json` (projeto) ou `~/.cursor/mcp.json` (global)                                                | `mcpServers`           | —                                       |
+| **VS Code + Copilot**       | `.vscode/mcp.json` (workspace) ou config de usuário (`MCP: Open User Configuration`)                         | `servers`              | `"type": "stdio"` em cada servidor      |
+| **ChatGPT desktop / Codex** | **Settings → MCP servers** ou `~/.codex/config.toml` (TOML)                                                  | `[mcp_servers.<nome>]` | variáveis em `[mcp_servers.<nome>.env]` |
+| **Grok Build**              | `~/.cursor/mcp.json` (global) ou `.cursor/mcp.json` (projeto), segundo a doc da xAI                          | `mcpServers`           | `"type": "stdio"`                       |
+| ChatGPT web, app Grok       | **não suportado** hoje: só aceitam servidor remoto (veja [abaixo](#clientes-que-só-aceitam-servidor-remoto)) | —                      | —                                       |
 
 Bloco base (Claude Desktop / Claude Code / Cursor):
 
@@ -442,6 +446,66 @@ Cada seção abaixo assume que você já tem em mãos:
 
 **Não conectou?** Veja [Solução de problemas](#solução-de-problemas).
 
+### Claude Code
+
+O Claude Code (a CLI, as extensões de IDE e a aba **Code** do app
+Claude Desktop) registra servidores MCP com o comando `claude mcp add`.
+Para o CRM, use o escopo **user** (`--scope user`): o servidor fica
+disponível em todos os projetos e a configuração vai para
+`~/.claude.json`, que é só seu e não entra em repositório.
+
+1. Confirme o **Node.js 20+** (`node --version`) e o Claude Code
+   instalado (`claude --version`).
+2. **Adicione o servidor.** No bash/zsh (macOS, Linux, Git Bash):
+
+   ```bash
+   claude mcp add --scope user \
+     --env ZAPCRM_BASE_URL=https://crm.exemplo.com.br \
+     --env ZAPCRM_API_KEY=wacrm_live_xxxxxxxxxxxxxxxxxxxxxxxx \
+     --transport stdio zap-crm-br -- npx -y zap-crm-br-mcp
+   ```
+
+   No **PowerShell** (Windows), escreva o `--` **entre aspas**. Sem
+   elas, quando o `claude` é o atalho `claude.ps1` instalado pelo npm, o
+   PowerShell consome o `--` e o `-y` vira opção do próprio Claude Code:
+
+   ```powershell
+   claude mcp add --scope user --env ZAPCRM_BASE_URL=https://crm.exemplo.com.br --env ZAPCRM_API_KEY=wacrm_live_xxxxxxxxxxxxxxxxxxxxxxxx --transport stdio zap-crm-br '--' npx -y zap-crm-br-mcp
+   ```
+
+   Regras do comando:
+   - Tudo antes do `--` é opção do Claude Code; depois dele vem o
+     comando que sobe o servidor.
+   - Não ponha o nome do servidor (`zap-crm-br`) logo depois de um
+     `--env`: o Claude Code o leria como mais um par `CHAVE=valor`. Por
+     isso o `--transport stdio` fica entre eles.
+   - Conjuntos e travas são mais `--env`, por exemplo
+     `--env ZAPCRM_TOOLSETS=contacts,forms --env ZAPCRM_ENABLE_WRITES=true`.
+   - Antes da publicação no npm, troque `npx -y zap-crm-br-mcp` por
+     `node /caminho/para/mcp-server/dist/index.js` (no Windows, com
+     barras normais: `node E:/caminho/mcp-server/dist/index.js`).
+
+3. **Confira:** `claude mcp list` mostra `zap-crm-br` e se ele
+   conectou; `claude mcp get zap-crm-br` mostra o comando e o escopo.
+   Dentro de uma sessão, o comando `/mcp` lista o estado e as
+   ferramentas.
+4. **Teste** numa sessão:
+
+   > "Quantas conversas estão abertas no CRM?"
+
+   O Claude Code pede permissão antes de usar cada ferramenta.
+
+Para remover: `claude mcp remove zap-crm-br --scope user`. Trocar a
+chave é remover e adicionar de novo.
+
+> ⚠️ **Escopo `project`:** grava `.mcp.json` na raiz do projeto, um
+> arquivo feito para ser commitado. Não ponha a chave em texto puro
+> nele: use a expansão de variável do Claude Code
+> (`"ZAPCRM_API_KEY": "${ZAPCRM_API_KEY}"` no bloco `env`) e defina a
+> variável no seu ambiente. O escopo padrão, `local`, também fica fora
+> do repositório (em `~/.claude.json`), mas só vale para a pasta atual.
+> Detalhes na [documentação de MCP do Claude Code](https://code.claude.com/docs/en/mcp).
+
 ### Cursor
 
 1. Confirme que o **Node.js 20+** está instalado (`node --version`).
@@ -547,6 +611,128 @@ simples quanto nos outros dois clientes.
 > mecanismo de variáveis de entrada (`${input:...}`) do VS Code. Veja
 > a [documentação oficial de MCP no VS Code](https://code.visualstudio.com/docs/copilot/customization/mcp-servers)
 > para esse nível avançado.
+
+### ChatGPT (OpenAI): app desktop e Codex
+
+O **app desktop do ChatGPT** roda servidores MCP locais (stdio). Ele
+compartilha a configuração com o **Codex CLI** e a extensão do Codex
+para IDE: os três leem `~/.codex/config.toml` (no Windows,
+`%USERPROFILE%\.codex\config.toml`), então o que você configura em um
+aparece nos outros. O ChatGPT **na web** é outra história: veja
+[Clientes que só aceitam servidor remoto](#clientes-que-só-aceitam-servidor-remoto).
+
+**Pelo app:**
+
+1. Abra **Settings → MCP servers** e clique em **Add server**.
+2. Escolha **STDIO**, dê o nome `zap-crm-br` e preencha o comando
+   `npx` com os argumentos `-y zap-crm-br-mcp` (antes da publicação no
+   npm: comando `node` e, como argumento, o caminho de
+   `mcp-server/dist/index.js`).
+3. Acrescente as variáveis de ambiente `ZAPCRM_BASE_URL` e
+   `ZAPCRM_API_KEY` (e as travas ou conjuntos de que precisar).
+4. **Salve e reinicie** o app.
+
+Se o menu **MCP servers** não aparecer, atualize o app; a
+disponibilidade pode variar com o plano e a versão. A opção pelo
+arquivo, abaixo, vale do mesmo jeito.
+
+**Pelo arquivo `~/.codex/config.toml`** (crie se não existir):
+
+```toml
+[mcp_servers.zap-crm-br]
+command = "npx"
+args = ["-y", "zap-crm-br-mcp"]
+
+[mcp_servers.zap-crm-br.env]
+ZAPCRM_BASE_URL = "https://crm.exemplo.com.br"
+ZAPCRM_API_KEY = "wacrm_live_xxxxxxxxxxxxxxxxxxxxxxxx"
+```
+
+- Build local no Windows: `command = "node"` e
+  `args = ['E:\caminho\mcp-server\dist\index.js']`. As aspas
+  **simples** do TOML não tratam a barra invertida como escape; com
+  aspas duplas, use barras normais (`"E:/caminho/..."`).
+- Para não gravar a chave no arquivo, troque a linha `ZAPCRM_API_KEY`
+  por `env_vars = ["ZAPCRM_API_KEY"]` na tabela `[mcp_servers.zap-crm-br]`:
+  o Codex repassa a variável que já existir no seu ambiente.
+
+**Pelo Codex CLI** (grava no mesmo arquivo):
+
+```bash
+codex mcp add zap-crm-br \
+  --env ZAPCRM_BASE_URL=https://crm.exemplo.com.br \
+  --env ZAPCRM_API_KEY=wacrm_live_xxxxxxxxxxxxxxxxxxxxxxxx \
+  -- npx -y zap-crm-br-mcp
+```
+
+No PowerShell, uma linha só e o `--` entre aspas (`'--'`), pelo mesmo
+motivo do [Claude Code](#claude-code).
+
+Teste no chat do app ou do Codex: _"Quantas conversas estão abertas
+no CRM?"_. Referência oficial:
+[MCP no ChatGPT desktop e no Codex](https://learn.chatgpt.com/docs/extend/mcp?surface=cli).
+
+### Grok (xAI)
+
+A xAI tem dois produtos com MCP, e só um deles roda o servidor local:
+
+**Grok Build** (o app desktop _Agents Window_ e a interface de
+terminal): aceita servidor MCP local (stdio). No Agents Window, a
+configuração é um `mcp.json` com a chave `mcpServers`, o mesmo formato
+do Cursor. A documentação da xAI (conferida em 2026-12-04) indica
+`~/.cursor/mcp.json` para todos os projetos e `.cursor/mcp.json` para
+um projeto; os dois são mesclados e o do projeto vence.
+
+```jsonc
+{
+  "mcpServers": {
+    "zap-crm-br": {
+      "type": "stdio",
+      "command": "npx",
+      "args": ["-y", "zap-crm-br-mcp"],
+      "env": {
+        "ZAPCRM_BASE_URL": "https://crm.exemplo.com.br",
+        "ZAPCRM_API_KEY": "${env:ZAPCRM_API_KEY}",
+      },
+    },
+  },
+}
+```
+
+- `${env:ZAPCRM_API_KEY}` lê a chave de uma variável do seu ambiente,
+  para ela não ficar no arquivo (principalmente no `.cursor/mcp.json`
+  de projeto, que vai para o repositório). Se preferir, cole a chave
+  direto no global.
+- Reinicie o Grok Build depois de editar. Por padrão ele pede
+  aprovação antes de usar cada ferramenta MCP.
+- Se você usa Cursor e Grok Build na mesma máquina, os dois leem o
+  mesmo `~/.cursor/mcp.json`: o servidor aparece nos dois.
+- A interface de terminal usa `[mcp_servers]` no `config.toml` ou o
+  comando `grok mcp add`; veja a sintaxe em
+  [MCP servers no Grok Build](https://docs.grok.com/build/features/mcp-servers).
+
+Referência oficial: [MCP no Agents Window](https://docs.grok.com/build/agents-window/mcp).
+
+**App Grok** (grok.com e os apps de desktop e celular): os conectores
+de **grok.com/connectors** só aceitam a URL pública de um servidor
+remoto e recusam `localhost` e endereços de rede privada. Não há como
+adicionar o servidor do ZAP CRM BR ali hoje (próxima seção).
+
+### Clientes que só aceitam servidor remoto
+
+O **ChatGPT na web** (**Add custom MCP server** em Plugins/Connectors,
+inclusive nos planos Business e Enterprise) e o **app Grok** só se
+conectam a um servidor MCP **remoto**, por URL HTTPS pública
+(Streamable HTTP ou SSE); o ChatGPT web aceita ainda só OAuth ou nenhuma
+autenticação. O servidor do ZAP CRM BR roda **só localmente (stdio)**,
+então esses clientes não conseguem usá-lo. Um transporte remoto com OAuth está
+adiado (SPEC 090, Q-1).
+
+> ⚠️ **Não contorne com ponte e túnel.** Dá para embrulhar o servidor
+> numa ponte stdio→HTTP e publicá-la com ngrok ou cloudflared, mas a
+> ponte não autentica quem chama: **qualquer pessoa com a URL operaria
+> o seu CRM com a sua chave**, inclusive enviando mensagens se as
+> travas estiverem ligadas. Use um dos clientes locais acima.
 
 ---
 
@@ -766,8 +952,13 @@ assistente (em modo Agent/Tools):
   - **Claude Desktop:** Windows `%APPDATA%\Claude\logs`, macOS
     `~/Library/Logs/Claude` — arquivos `mcp.log` e
     `mcp-server-<nome-do-servidor>.log`.
-  - **Cursor:** painel **Output** (`Ctrl+Shift+U`) → dropdown **MCP
-    Logs**.
+  - **Claude Code:** `claude mcp list` mostra o estado de cada
+    servidor; dentro da sessão, `/mcp`; `claude --debug` mostra o erro
+    de inicialização.
+  - **ChatGPT desktop / Codex:** `codex mcp list` mostra os servidores
+    configurados em `~/.codex/config.toml`.
+  - **Cursor e Grok Build:** painel **Output** (`Ctrl+Shift+U`) →
+    dropdown **MCP Logs**.
   - **VS Code:** painel **Output** (`Ctrl+Shift+U`) → dropdown com o
     nome do servidor MCP.
 - **`timeout` / `did not answer within`:** a instância demorou mais
