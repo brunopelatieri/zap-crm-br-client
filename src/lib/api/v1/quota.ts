@@ -1,5 +1,6 @@
 // ============================================================
-// Public API (v1) — plan quota errors from the database (SPEC 090 §5.2).
+// Public API (v1) — plan quota errors from the database (SPEC 090 §5.2,
+// P-5 approved 2026-12-03).
 //
 // Quotas are decided by the database (triggers such as
 // `enforce_contact_quota` 067, `enforce_form_quota` 098, the knowledge
@@ -7,43 +8,60 @@
 //
 //   QUOTA_EXCEEDED:<metric>:<used>:<limit>
 //
-// and PostgREST hands that back in `error.message`. The service layer of
-// the new routes passes the Supabase error through `quotaExceededFrom`;
-// a hit becomes a stable `quota_exceeded` envelope, anything else stays
-// the caller's problem (`null`). Parsing is `parseQuotaError`, the one
-// shared with the panel — change the format in one place.
+// and PostgREST hands that back in `error.message`. Parsing is
+// `parseQuotaError` (`src/lib/plans/errors.ts`), the one shared with the
+// panel — change the format in one place.
 //
-// Status: 409 Conflict (decided in SPEC 090 F1; §5.2 left "402/409").
-//   - 409, not 402: the request is valid, the account's current usage is
-//     what conflicts with it. Freeing usage (archiving a form, deleting a
-//     contact) fixes it without any payment, plan limits can come from
-//     per-account overrides set by the operator, and there is no
-//     self-service billing in the API to point a 402 at.
-//   - Same status the panel's form routes already use for this trigger.
-//   - The legacy routes (`POST /contacts`, `POST /messages`,
-//     `POST /ingest/contact`) keep their documented `403 quota_exceeded`:
-//     changing them is a contract change, out of this slice.
-// The code (`quota_exceeded`) is the same in both, so integrators that
-// branch on the code — as the envelope tells them to — handle both.
+// Wire format, the same in EVERY /api/v1 route:
+//
+//   403 { "error": { "code": "quota_exceeded",
+//                    "message": "Plan quota 'forms' reached (10/10)",
+//                    "details": { "metric": "forms", "used": 10, "limit": 10 } } }
+//
+// 403, not the 402/409 the SPEC first proposed: `quota_exceeded` was
+// already public contract with 403 (`POST /contacts`, `POST /messages`,
+// `POST /ingest/contact`, documented in `docs/public-api.md`), and one
+// code must not have two statuses. The panel's form routes keep their
+// own 409 `QUOTA_EXCEEDED` (`mapFormsDbError`) — a different, internal
+// contract.
+//
+// The service layer (`src/lib/service/`) raises the same thing as a
+// `ServiceError` through `throwIfQuota`, built from the helpers below.
 // ============================================================
 
 import { parseQuotaError, type QuotaError } from '@/lib/plans/errors';
 
 import { ApiError } from './respond';
 
-export const QUOTA_EXCEEDED_STATUS = 409;
+export const QUOTA_EXCEEDED_STATUS = 403;
 
-/** 409 `quota_exceeded` for a parsed quota error. */
+/** English message of a quota error. */
+export function quotaMessage(quota: QuotaError): string {
+  return `Plan quota '${quota.metric}' reached (${quota.used}/${quota.limit})`;
+}
+
+/** `error.details` of a quota error. */
+export function quotaDetails(quota: QuotaError): {
+  metric: string;
+  used: number;
+  limit: number;
+} {
+  return { metric: quota.metric, used: quota.used, limit: quota.limit };
+}
+
+/** 403 `quota_exceeded` with `details { metric, used, limit }`. */
 export function quotaExceeded(quota: QuotaError): ApiError {
   return new ApiError(
     'quota_exceeded',
-    `Plan quota '${quota.metric}' reached (${quota.used}/${quota.limit})`,
-    QUOTA_EXCEEDED_STATUS
+    quotaMessage(quota),
+    QUOTA_EXCEEDED_STATUS,
+    undefined,
+    quotaDetails(quota)
   );
 }
 
 /**
- * Translate a database error into `ApiError` 409 `quota_exceeded`, or
+ * Translate a database error into `ApiError` 403 `quota_exceeded`, or
  * `null` when it is not a quota error. Accepts anything with a
  * `.message` (PostgrestError, Error) or a raw string.
  *

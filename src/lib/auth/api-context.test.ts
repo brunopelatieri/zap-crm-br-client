@@ -40,7 +40,7 @@ vi.mock('@/lib/api-keys/store', () => ({
 }));
 
 // Import AFTER the mocks are registered.
-const { requireApiKey } = await import('./api-context');
+const { requireApiKey, requireApiKeyAny } = await import('./api-context');
 
 const KEY = generateApiKey().plaintext;
 
@@ -117,6 +117,7 @@ describe('requireApiKey', () => {
     expect(ctx.authType).toBe('api_key');
     expect(ctx.accountId).toBe('acct-1');
     expect(ctx.keyId).toBe('key-1');
+    expect(ctx.keyName).toBe('Test key');
     expect(ctx.scopes).toEqual(['messages:send']);
     expect(touchLastUsed).toHaveBeenCalledWith('key-1');
   });
@@ -180,5 +181,74 @@ describe('requireApiKey', () => {
       'rate_limited',
       429
     );
+  });
+});
+
+// SPEC 090 P-8 — escopo A **ou** B (ex.: ler disparo com
+// `broadcasts:read` ou o legado `broadcasts:send`).
+describe('requireApiKeyAny', () => {
+  it('passes when the key holds any one of the scopes', async () => {
+    findActiveKeyByHash.mockResolvedValue(row({ scopes: ['contacts:read'] }));
+    const ctx = await requireApiKeyAny(reqWith(`Bearer ${KEY}`), [
+      'messages:send',
+      'contacts:read',
+    ]);
+    expect(ctx.accountId).toBe('acct-1');
+    expect(ctx.keyName).toBe('Test key');
+  });
+
+  it('403 naming every accepted scope when the key has none of them', async () => {
+    findActiveKeyByHash.mockResolvedValue(row({ scopes: ['ingest:write'] }));
+    const p = requireApiKeyAny(reqWith(`Bearer ${KEY}`), [
+      'messages:send',
+      'contacts:read',
+    ]);
+    await expectApiError(p, 'forbidden', 403);
+    await p.catch((e: unknown) => {
+      expect((e as ApiError).message).toBe(
+        "This API key needs one of these scopes: 'messages:send', 'contacts:read'"
+      );
+    });
+  });
+
+  it('keeps the order: 401 before scope, scope before account_blocked', async () => {
+    await expectApiError(
+      requireApiKeyAny(reqWith(), ['contacts:read']),
+      'unauthorized',
+      401
+    );
+    findActiveKeyByHash.mockResolvedValue(row({ scopes: [] }));
+    accountState.blockedAt = '2026-08-27T00:00:00Z';
+    await expectApiError(
+      requireApiKeyAny(reqWith(`Bearer ${KEY}`), ['contacts:read']),
+      'forbidden',
+      403
+    );
+    findActiveKeyByHash.mockResolvedValue(row({ scopes: ['contacts:read'] }));
+    await expectApiError(
+      requireApiKeyAny(reqWith(`Bearer ${KEY}`), ['contacts:read']),
+      'account_blocked',
+      403
+    );
+  });
+
+  it('charges the same per-key publicApi budget', async () => {
+    findActiveKeyByHash.mockResolvedValue(row({ scopes: ['contacts:read'] }));
+    for (let i = 0; i < RATE_LIMITS.publicApi.limit; i++) {
+      await requireApiKey(reqWith(`Bearer ${KEY}`));
+    }
+    await expectApiError(
+      requireApiKeyAny(reqWith(`Bearer ${KEY}`), ['contacts:read']),
+      'rate_limited',
+      429
+    );
+  });
+
+  it('an empty list is a programming error, never "no scope required"', async () => {
+    findActiveKeyByHash.mockResolvedValue(row());
+    await expect(
+      requireApiKeyAny(reqWith(`Bearer ${KEY}`), [])
+    ).rejects.toThrow(/at least one scope/);
+    expect(findActiveKeyByHash).not.toHaveBeenCalled();
   });
 });

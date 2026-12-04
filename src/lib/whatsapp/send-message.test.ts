@@ -499,3 +499,38 @@ describe('pause-on-agent-send é por conversa (SPEC 065 D-7)', () => {
     );
   });
 });
+
+// SPEC 090 Q-20 — `POST /api/v1/messages` chega aqui com o service_role
+// da chave de API, que assinaria qualquer pasta do bucket privado. Um
+// `media_url` (ou `media_path`) com o arquivo de OUTRA conta é 400 antes
+// de assinar, enviar ou gravar.
+describe('sendMessageToConversation — mídia de outra conta (Q-20)', () => {
+  const STORAGE =
+    'https://proj.supabase.co/storage/v1/object/public/chat-media';
+
+  it.each([
+    ['media_url de outra conta', `${STORAGE}/account-outra/x.png`, undefined],
+    [
+      'media_url com ..',
+      `${STORAGE}/account-acct-1/%252e%252e/account-outra/x.png`,
+      undefined,
+    ],
+    [
+      'media_path de outra conta',
+      `${STORAGE}/account-acct-1/ok.png`,
+      'account-outra/x.png',
+    ],
+  ])('%s → 400 invalid_reference, nada sai', async (_, mediaUrl, mediaPath) => {
+    const db = dbForQr();
+    const err = await sendMessageToConversation(db.client, 'acct-1', {
+      conversationId: 'conv-1',
+      messageType: 'image',
+      mediaUrl,
+      mediaPath,
+    }).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(SendMessageError);
+    expect(err).toMatchObject({ code: 'invalid_reference', status: 400 });
+    expect(db.inserts).toEqual([]);
+    expect(qrSendText).not.toHaveBeenCalled();
+  });
+});

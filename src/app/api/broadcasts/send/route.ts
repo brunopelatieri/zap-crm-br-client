@@ -59,6 +59,10 @@ import { isUuid } from '@/lib/api/uuid';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { logBroadcastAudit } from '@/lib/broadcasts/audit';
 import {
+  MAX_SCHEDULE_AHEAD_MS,
+  MIN_SCHEDULE_AHEAD_MS,
+} from '@/lib/broadcasts/limits';
+import {
   isRecord,
   parseAbTest,
   parseAudienceConfig,
@@ -195,18 +199,8 @@ async function resolveAdoptedDraft(
   return { draftId: raw };
 }
 
-/**
- * Teto de quão longe no futuro um agendamento pode ir.
- *
- * 90 dias não é uma regra da Meta — é o horizonte em que a intenção
- * ainda descreve a realidade. Um agendamento para dentro de dois anos
- * dispararia com uma audiência, um template e uma equipe que já não são
- * os de hoje.
- */
-const MAX_SCHEDULE_AHEAD_MS = 90 * 24 * 60 * 60 * 1000;
-
-/** Menor antecedência aceita — abaixo disso é "enviar agora". */
-const MIN_SCHEDULE_AHEAD_MS = 60 * 1000;
+// Antecedência mínima (1 min) e máxima (90 dias) do agendamento: em
+// `@/lib/broadcasts/limits`, compartilhadas com a API pública (SPEC 090 F7).
 
 interface ScheduleRequest {
   at: Date;

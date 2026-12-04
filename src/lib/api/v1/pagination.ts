@@ -93,6 +93,12 @@ export function encodeCursor(row: { created_at: string; id: string }): string {
 // from the first page, never to run an attacker-shaped query.
 const UUID_RE =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+// Only the characters of a Postgres timestamp: digits, '-', ':', '.',
+// 'T' or a space, and the offset. `Date.parse` alone is not enough:
+// V8 reads '(…)' as a comment, so 'Jan 1 2020 (x,id.gt.0)' parses and
+// would put ',' and '(' into the .or() string (SPEC 090 F8).
+const TIMESTAMP_RE =
+  /^\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}(:\d{2}(\.\d{1,9})?)?(Z|[+-]\d{2}(:?\d{2})?)?$/i;
 
 /** Decode a cursor string, or null if missing/malformed/untrusted. */
 export function decodeCursor(value: string | null): Cursor | null {
@@ -107,8 +113,8 @@ export function decodeCursor(value: string | null): Cursor | null {
     // ISO-8601 timestamp and a UUID. This is what keeps the raw
     // interpolation in `keysetFilter` safe.
     if (!UUID_RE.test(id)) return null;
-    const ts = Date.parse(createdAt);
-    if (Number.isNaN(ts)) return null;
+    if (!TIMESTAMP_RE.test(createdAt)) return null;
+    if (Number.isNaN(Date.parse(createdAt))) return null;
     return { createdAt, id };
   } catch {
     return null;

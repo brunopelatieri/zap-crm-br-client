@@ -33,6 +33,8 @@ const h = vi.hoisted(() => ({
     templateRows: null as { category: string }[] | null,
     /** Payloads gravados em `automation_pending_executions` (SPEC 062 §4.3 ponto 2). */
     pendingExecutionUpdates: [] as Record<string, unknown>[],
+    /** Erro do INSERT em `automation_pending_executions` (SPEC 090 Q-24). */
+    pendingInsertError: null as { message: string } | null,
     /** `steps_executed` de cada `update` em `automation_logs` (SPEC 065 D-8). */
     logUpdates: [] as Record<string, unknown>[],
   },
@@ -99,6 +101,9 @@ vi.mock('./admin-client', () => {
         state.pendingExecutionUpdates.push(
           ops.payload as Record<string, unknown>
         );
+      }
+      if (type === 'insert' && state.pendingInsertError) {
+        return { data: null, error: state.pendingInsertError };
       }
       return { data: null, error: null };
     }
@@ -174,6 +179,7 @@ vi.mock('./meta-send', () => ({
 }));
 
 import {
+  RESUME_POINT_GONE_MESSAGE,
   resumePendingExecution,
   runAutomationsForTrigger,
   runSingleAutomation,
@@ -204,6 +210,7 @@ beforeEach(() => {
   h.state.templateRows = null;
   h.state.accountBlockedAt = null;
   h.state.pendingExecutionUpdates = [];
+  h.state.pendingInsertError = null;
   h.state.logUpdates = [];
   vi.mocked(engineSendText).mockClear();
   vi.mocked(engineSendTemplate).mockClear();
@@ -265,6 +272,140 @@ describe('resumePendingExecution — conta bloqueada (SPEC 062 §4.3)', () => {
     ]);
     expect(h.state.updateCalls).toHaveLength(0);
     expect(h.state.pendingExecutionUpdates).toEqual([{ status: 'done' }]);
+  });
+});
+
+// SPEC 090 Q-24 — trocar os passos recria todos com ids novos. Uma
+// execução parada num `wait` cujo lugar mudou (ou cujo pai sumiu pela FK
+// `ON DELETE SET NULL`) era retomada na RAIZ, na posição do ramo, e rodava
+// o passo errado. Agora ela só roda se o `wait` ainda está onde foi
+// gravado; senão é cancelada com o motivo no log.
+describe('resumePendingExecution — ponto de retomada (SPEC 090 Q-24)', () => {
+  function resume(over: Partial<Parameters<typeof resumePendingExecution>[0]>) {
+    return resumePendingExecution({
+      id: 'pending-1',
+      automation_id: 'a1',
+      user_id: 'u1',
+      account_id: ACCOUNT,
+      contact_id: 'contact-1',
+      log_id: 'log1',
+      parent_step_id: null,
+      branch: null,
+      next_step_position: 1,
+      context: {},
+      ...over,
+    });
+  }
+  const waitAt = (position: number, extra: Record<string, unknown> = {}) => ({
+    id: `w${position}`,
+    automation_id: 'a1',
+    step_type: 'wait',
+    step_config: { amount: 1, unit: 'days' },
+    position,
+    parent_step_id: null,
+    branch: null,
+    ...extra,
+  });
+  const contactWrites = () =>
+    h.state.updateCalls.filter((c) => c.table === 'contacts');
+
+  beforeEach(() => {
+    // `.single()` da automação devolve o objeto (o mock devolve o estado
+    // como está).
+    h.state.automations = automationWithUpdateStep() as never;
+  });
+
+  it('espera órfã (ramo sem pai) não roda o passo da raiz: cancelada com motivo', async () => {
+    h.state.steps = [waitAt(0), { ...updateStep(), position: 1 }];
+
+    await resume({
+      parent_step_id: null,
+      branch: 'yes',
+      next_step_position: 1,
+    });
+
+    expect(contactWrites()).toHaveLength(0);
+    expect(h.state.pendingExecutionUpdates).toEqual([{ status: 'failed' }]);
+    expect(h.state.logUpdates).toContainEqual({
+      status: 'failed',
+      error_message: RESUME_POINT_GONE_MESSAGE,
+    });
+  });
+
+  it('o passo anterior à posição gravada não é mais um wait: cancelada, nada roda', async () => {
+    // Versão nova: um passo entrou antes; a posição 0 não é mais o wait.
+    h.state.steps = [
+      { ...updateStep(), id: 's0', position: 0 },
+      { ...updateStep(), position: 1 },
+    ];
+
+    await resume({ next_step_position: 1 });
+
+    expect(contactWrites()).toHaveLength(0);
+    expect(h.state.pendingExecutionUpdates).toEqual([{ status: 'failed' }]);
+  });
+
+  it('wait de outro ramo na mesma posição não serve', async () => {
+    h.state.steps = [
+      waitAt(0, { parent_step_id: 'cond', branch: 'no' }),
+      { ...updateStep(), position: 1, parent_step_id: 'cond', branch: 'yes' },
+    ];
+
+    await resume({
+      parent_step_id: 'cond',
+      branch: 'yes',
+      next_step_position: 1,
+    });
+
+    expect(contactWrites()).toHaveLength(0);
+    expect(h.state.pendingExecutionUpdates).toEqual([{ status: 'failed' }]);
+  });
+
+  it('wait no lugar: retoma e roda o passo seguinte', async () => {
+    h.state.steps = [waitAt(0), { ...updateStep(), position: 1 }];
+
+    await resume({ next_step_position: 1 });
+
+    expect(contactWrites()).toHaveLength(1);
+    expect(h.state.pendingExecutionUpdates).toEqual([{ status: 'done' }]);
+  });
+
+  it('wait no lugar dentro do ramo: retoma no ramo', async () => {
+    h.state.steps = [
+      waitAt(0, { parent_step_id: 'cond', branch: 'yes' }),
+      { ...updateStep(), position: 1, parent_step_id: 'cond', branch: 'yes' },
+    ];
+
+    await resume({
+      parent_step_id: 'cond',
+      branch: 'yes',
+      next_step_position: 1,
+    });
+
+    expect(contactWrites()).toHaveLength(1);
+    expect(h.state.pendingExecutionUpdates).toEqual([{ status: 'done' }]);
+  });
+
+  it('a espera seguinte não pôde ser gravada: log falha com o motivo, nada some calado', async () => {
+    // Os passos foram trocados no meio da execução: a FK recusa o pai.
+    h.state.steps = [waitAt(0), waitAt(1), { ...updateStep(), position: 2 }];
+    h.state.pendingInsertError = {
+      message: 'insert violates foreign key constraint',
+    };
+
+    await resume({ next_step_position: 1 });
+
+    expect(contactWrites()).toHaveLength(0);
+    expect(h.state.logUpdates).toContainEqual(
+      expect.objectContaining({
+        status: 'failed',
+        error_message:
+          'wait could not be scheduled: insert violates foreign key constraint',
+      })
+    );
+    expect(h.state.logUpdates).not.toContainEqual(
+      expect.objectContaining({ status: 'partial' })
+    );
   });
 });
 

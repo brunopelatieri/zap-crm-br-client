@@ -93,6 +93,15 @@ describe('getOpenRouterModels', () => {
     expect(fetchMock).toHaveBeenCalledTimes(2);
   });
 
+  it('a shorter maxAgeMs re-reads a copy that is still inside the hour', async () => {
+    fetchMock.mockImplementation(async () => catalogResponse());
+    await getOpenRouterModels(1_000);
+    await getOpenRouterModels(1_000 + 4_999, 5_000);
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    await getOpenRouterModels(1_000 + 5_000, 5_000);
+    expect(fetchMock).toHaveBeenCalledTimes(2);
+  });
+
   it('shares one request among concurrent callers', async () => {
     fetchMock.mockImplementation(async () => catalogResponse());
     await Promise.all([getOpenRouterModels(5), getOpenRouterModels(5)]);

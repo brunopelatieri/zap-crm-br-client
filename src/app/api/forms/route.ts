@@ -11,22 +11,15 @@
 
 import { NextResponse } from 'next/server';
 
-import { recordFormActivity } from '@/lib/forms/activity';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { getAccountPlan } from '@/lib/plans/account-plan';
 import type { PlanUsageBucket } from '@/lib/plans/types';
-import {
-  dbErrorResponse,
-  insertFormWithSlug,
-  jsonError,
-  replaceFields,
-  requireFormsRole,
-} from '@/lib/forms/account-api';
-import { parseCreateBody } from '@/lib/forms/account-input';
+import { dbErrorResponse, requireFormsRole } from '@/lib/forms/account-api';
+import { toFormsInternalResponse } from '@/lib/forms/internal-response';
 import { hasFormsFeature } from '@/lib/forms/plan-gate';
 import { checkFormsAvailableQuota } from '@/lib/forms/quota';
-import { buildFormTemplate } from '@/lib/forms/templates';
-import type { Form } from '@/lib/forms/types';
+import { createForm } from '@/lib/forms/service';
+import { sessionServiceCtx, unwrapWritten } from '@/lib/service/context';
 
 const FORM_QUOTA_KEYS = ['forms', 'form_responses_month', 'form_upload_mb'];
 
@@ -110,60 +103,12 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const ctx = await requireFormsRole('admin');
-    const parsed = parseCreateBody(await request.json().catch(() => null));
-    if (!parsed.ok) return jsonError(parsed.error, 400);
-    const { template: templateId, locale, name } = parsed.value;
-
-    const template = buildFormTemplate(templateId, locale);
-
-    // Slugs da própria conta (a sessão não enxerga os das outras).
-    const { data: own } = await ctx.supabase
-      .from('forms')
-      .select('slug')
-      .eq('account_id', ctx.accountId);
-    const ownSlugs = (own ?? []).map((r) => r.slug as string);
-
-    let form: Form;
-    try {
-      form = await insertFormWithSlug(
-        ctx.supabase,
-        { accountId: ctx.accountId, userId: ctx.userId },
-        {
-          name: name ?? template.name,
-          locale,
-          description: template.description,
-          theme: template.theme,
-          settings: template.settings,
-          scoring: template.bands.length ? { bands: template.bands } : {},
-          portal_visibility: 'none',
-          ai_offerable: false,
-          ai_offer_hint: null,
-        },
-        ownSlugs
-      );
-    } catch (err) {
-      return dbErrorResponse(err, 'create');
-    }
-
-    let fields;
-    try {
-      fields = await replaceFields(ctx.supabase, form.id, template.fields);
-    } catch (err) {
-      // Formulário sem blocos não serve: desfaz o INSERT (melhor esforço).
-      await ctx.supabase.from('forms').delete().eq('id', form.id);
-      return dbErrorResponse(err, 'create fields');
-    }
-
-    void recordFormActivity(ctx.supabase, {
-      accountId: ctx.accountId,
-      action: 'form.created',
-      form: { id: form.id, name: form.name },
-      actor: { kind: 'user', userId: ctx.userId, role: ctx.role },
-      metadata: { template: templateId },
-    });
-
-    return NextResponse.json({ form, fields }, { status: 201 });
+    const body = await request.json().catch(() => null);
+    const out = unwrapWritten(
+      await createForm(sessionServiceCtx(ctx), { body })
+    );
+    return NextResponse.json(out, { status: 201 });
   } catch (err) {
-    return toErrorResponse(err);
+    return toFormsInternalResponse(err);
   }
 }

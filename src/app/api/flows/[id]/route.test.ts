@@ -10,10 +10,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 // `channel_id`), sem log, sem diagnóstico. Não havia teste algum desta rota.
 //
 // Um segundo achado, compartilhado com o de automações: as duas UPDATEs do
-// desvio D-8 (desativação do gatilho + reativação manual) não são uma
-// transação — a reativação agora precisa de uma trava otimista
-// (`.eq('status', 'draft')`) para não sobrescrever cegamente uma mudança
-// concorrente.
+// desvio D-8 (desativação do gatilho + reativação manual) não eram uma
+// transação. Desde a SPEC 090 Q-12 (migração 114) o PUT inteiro é UMA
+// chamada à RPC `flow_nodes_replace_for_account`, que religa o fluxo na
+// mesma transação (conferido num Postgres descartável e no
+// `scripts/verify-114-atomic-steps-nodes.sql`). Aqui fica o que a rota
+// decide: o que vai para a RPC.
 // ---------------------------------------------------------------------------
 
 const h = vi.hoisted(() => ({
@@ -23,13 +25,10 @@ const h = vi.hoisted(() => ({
     existing: {} as Record<string, unknown>,
     /** Linha de `channels` que a conta tem. */
     channel: null as Record<string, unknown> | null,
-    /** Todo UPDATE em `flows`, na ordem. */
+    /** Todo UPDATE direto em `flows` (o PUT não faz nenhum: Q-12). */
     updates: [] as Record<string, unknown>[],
-    /** Filtros `.eq()` de cada UPDATE, na mesma ordem de `updates`. */
-    updateFilters: [] as [string, unknown][][],
-    /** Simula a trava otimista da reativação — ver o mesmo campo no
-     *  teste de automações. */
-    reactivationMatches: true,
+    /** Toda chamada de RPC, na ordem. */
+    rpcCalls: [] as { name: string; args: Record<string, unknown> }[],
   },
 }));
 
@@ -60,25 +59,15 @@ vi.mock('@/lib/flows/admin-client', () => {
     let verb = 'select';
     let payload: Record<string, unknown> | null = null;
     let recorded = false;
-    const filters: [string, unknown][] = [];
 
     const settle = () => {
       if (table === 'flows') {
         if (verb === 'update') {
           if (!recorded) {
             state.updates.push(payload ?? {});
-            state.updateFilters.push(filters.slice());
             recorded = true;
           }
-          const isReactivation =
-            Object.keys(payload ?? {}).length === 1 &&
-            (payload as Record<string, unknown>)?.status === 'active';
-          const data = isReactivation
-            ? state.reactivationMatches
-              ? [{ id: 'flow-1' }]
-              : []
-            : null;
-          return { data, error: null };
+          return { data: null, error: null };
         }
         return { data: state.existing, error: null };
       }
@@ -96,7 +85,7 @@ vi.mock('@/lib/flows/admin-client', () => {
       ),
       delete: () => ((verb = 'delete'), b),
       insert: () => ((verb = 'insert'), b),
-      eq: (k: string, v: unknown) => (filters.push([k, v]), b),
+      eq: () => b,
       order: () => b,
       maybeSingle: () => Promise.resolve(settle()),
       single: () => Promise.resolve(settle()),
@@ -106,7 +95,15 @@ vi.mock('@/lib/flows/admin-client', () => {
     return b;
   }
 
-  return { supabaseAdmin: () => ({ from: (t: string) => builder(t) }) };
+  return {
+    supabaseAdmin: () => ({
+      from: (t: string) => builder(t),
+      rpc: (name: string, args: Record<string, unknown>) => {
+        state.rpcCalls.push({ name, args });
+        return Promise.resolve({ data: null, error: null });
+      },
+    }),
+  };
 });
 
 import { PUT } from './route';
@@ -133,8 +130,7 @@ function put(body: unknown) {
 beforeEach(() => {
   h.state.channel = CHANNEL;
   h.state.updates = [];
-  h.state.updateFilters = [];
-  h.state.reactivationMatches = true;
+  h.state.rpcCalls = [];
   h.state.existing = {
     id: 'flow-1',
     account_id: 'acct-1',
@@ -153,16 +149,17 @@ describe('PUT — canal desativado não pode manter um fluxo ATIVO (achado de co
     await expect(res.json()).resolves.toMatchObject({
       error: 'Cannot keep flow active with invalid channel',
     });
-    // Nada foi gravado — a recusa acontece ANTES do UPDATE.
+    // Nada foi gravado — a recusa acontece ANTES da gravação.
     expect(h.state.updates).toHaveLength(0);
+    expect(h.state.rpcCalls).toHaveLength(0);
   });
 
   it('aceita quando o fluxo está ativo e o canal escolhido está saudável', async () => {
     const res = await put({ channel_id: 'ch-a' });
 
     expect(res.status).toBe(200);
-    expect(h.state.updates).toHaveLength(1);
-    expect(h.state.updates[0]).toMatchObject({ channel_id: 'ch-a' });
+    expect(h.state.rpcCalls).toHaveLength(1);
+    expect(h.state.rpcCalls[0].args.p_patch).toEqual({ channel_id: 'ch-a' });
   });
 
   it('um fluxo em RASCUNHO pode salvar um canal disabled (drafts ficam incompletos)', async () => {
@@ -172,7 +169,8 @@ describe('PUT — canal desativado não pode manter um fluxo ATIVO (achado de co
     const res = await put({ channel_id: 'ch-disabled' });
 
     expect(res.status).toBe(200);
-    expect(h.state.updates).toHaveLength(1);
+    expect(h.state.rpcCalls).toHaveLength(1);
+    expect(h.state.rpcCalls[0].args.p_expected_status).toBe('draft');
   });
 
   it('canal de outra conta (ou inexistente) recusa com 400 e código estável, mesmo em rascunho', async () => {
@@ -186,41 +184,38 @@ describe('PUT — canal desativado não pode manter um fluxo ATIVO (achado de co
       code: 'channel_not_in_account',
     });
     expect(h.state.updates).toHaveLength(0);
+    expect(h.state.rpcCalls).toHaveLength(0);
   });
 });
 
 describe('PUT — voltar para "Todos os números" (SPEC 065 D-8)', () => {
-  it('reativa o fluxo na mesma requisição, com UPDATE separado', async () => {
+  it('uma chamada só à RPC, com a conta, o status lido e o canal null; nenhum UPDATE direto', async () => {
     const res = await put({ channel_id: null });
 
     expect(res.status).toBe(200);
-    expect(h.state.updates).toHaveLength(2);
-    expect(h.state.updates[0]).toMatchObject({ channel_id: null });
-    expect(h.state.updates[1]).toEqual({ status: 'active' });
+    expect(h.state.updates).toHaveLength(0);
+    expect(h.state.rpcCalls).toEqual([
+      {
+        name: 'flow_nodes_replace_for_account',
+        args: {
+          p_account: 'acct-1',
+          p_flow: 'flow-1',
+          p_expected_status: 'active',
+          p_nodes: null,
+          p_patch: { channel_id: null },
+          // A rota interna não valida o grafo (P-11 é da v1): só o status.
+          p_expected_updated_at: null,
+        },
+      },
+    ]);
   });
 
-  it('a reativação só escreve se a linha ainda estiver em rascunho (trava otimista)', async () => {
-    await put({ channel_id: null });
-
-    const reactivationFilters = h.state.updateFilters[1];
-    expect(reactivationFilters).toContainEqual(['status', 'draft']);
-    expect(reactivationFilters).toContainEqual(['id', 'flow-1']);
-  });
-
-  it('reativação sem linha casada (requisição concorrente) não vira 500', async () => {
-    h.state.reactivationMatches = false;
-
-    const res = await put({ channel_id: null });
-
-    expect(res.status).toBe(200);
-    expect(h.state.updates).toHaveLength(2);
-  });
-
-  it('fluxo já em rascunho não é reativado por acidente', async () => {
+  it('o PUT nunca manda status: religar é decisão da RPC, pela linha travada', async () => {
     h.state.existing.status = 'draft';
 
     await put({ channel_id: null });
 
-    expect(h.state.updates).toHaveLength(1);
+    expect(h.state.rpcCalls[0].args.p_patch).toEqual({ channel_id: null });
+    expect(h.state.rpcCalls[0].args.p_expected_status).toBe('draft');
   });
 });

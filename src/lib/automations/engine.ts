@@ -268,6 +268,32 @@ export async function resumePendingExecution(pending: {
     return;
   }
 
+  // SPEC 090 Q-24 — só retoma se o `wait` em que esta execução parou ainda
+  // está onde ela o gravou. Trocar os passos (painel ou API) recria todos
+  // com ids novos; a RPC da 114 realoca ou cancela as esperas na mesma
+  // transação, mas uma linha danificada antes dela (o pai apagado pela FK
+  // `ON DELETE SET NULL` deixa `parent_step_id` nulo com `branch`
+  // preenchido) seria retomada na RAIZ, na posição do ramo: o passo
+  // errado. Na dúvida, não roda nada e registra o motivo.
+  let resumePointError: string | null;
+  try {
+    resumePointError = await checkResumePoint(db, pending);
+  } catch (err) {
+    // Mesmo tratamento da automação que não pôde ser lida, logo acima.
+    console.error('[automations] resume: resume point check failed:', err);
+    await markPending(pending.id, 'failed');
+    return;
+  }
+  if (resumePointError) {
+    console.warn('[automations] resume: resume point gone, run cancelled', {
+      pendingId: pending.id,
+      automationId: pending.automation_id,
+    });
+    await finalizeLog(pending.log_id, 'failed', resumePointError);
+    await markPending(pending.id, 'failed');
+    return;
+  }
+
   try {
     await executeStepsFrom({
       automation: automation as Automation,
@@ -284,6 +310,49 @@ export async function resumePendingExecution(pending: {
     console.error('[automations] resume failed:', err);
     await markPending(pending.id, 'failed');
   }
+}
+
+/** Motivo gravado no log quando a retomada não tem mais onde cair (Q-24). */
+export const RESUME_POINT_GONE_MESSAGE =
+  'automation_steps_changed: the wait this run was parked at no longer exists after the steps were edited; the run was cancelled';
+
+/**
+ * `null` quando o `wait` desta execução continua na posição
+ * `next_step_position - 1` do escopo gravado; senão, o motivo para o log.
+ * Erro de leitura sobe (o chamador marca a execução como `failed`).
+ */
+async function checkResumePoint(
+  db: ReturnType<typeof supabaseAdmin>,
+  pending: {
+    automation_id: string;
+    parent_step_id: string | null;
+    branch: 'yes' | 'no' | null;
+    next_step_position: number;
+  }
+): Promise<string | null> {
+  // Ramo sem pai: o pai foi apagado depois que a execução parou.
+  if (pending.parent_step_id === null && pending.branch !== null) {
+    return RESUME_POINT_GONE_MESSAGE;
+  }
+  const base = db
+    .from('automation_steps')
+    .select('id')
+    .eq('automation_id', pending.automation_id)
+    .eq('step_type', 'wait')
+    .eq('position', pending.next_step_position - 1);
+  const scoped =
+    pending.parent_step_id === null
+      ? base.is('parent_step_id', null)
+      : base
+          .eq('parent_step_id', pending.parent_step_id)
+          .eq('branch', pending.branch ?? 'yes');
+  const { data, error } = await scoped.limit(1);
+  if (error) {
+    throw new Error(`resume point lookup failed: ${error.message}`);
+  }
+  return Array.isArray(data) && data.length > 0
+    ? null
+    : RESUME_POINT_GONE_MESSAGE;
 }
 
 // ------------------------------------------------------------
@@ -400,20 +469,46 @@ async function executeStepsFrom(args: ExecuteArgs): Promise<void> {
     if (step.step_type === 'wait') {
       const cfg = step.step_config as WaitStepConfig;
       const ms = waitMs(cfg);
-      await db.from('automation_pending_executions').insert({
-        automation_id: args.automation.id,
-        // Tenancy: account_id required NOT NULL post-017.
-        account_id: args.automation.account_id,
-        user_id: args.automation.user_id,
-        contact_id: args.contactId,
-        log_id: args.logId,
-        parent_step_id: args.parentStepId,
-        branch: args.branch,
-        next_step_position: step.position + 1,
-        context: args.context,
-        run_at: new Date(Date.now() + ms).toISOString(),
-        status: 'pending',
-      });
+      const { error: waitErr } = await db
+        .from('automation_pending_executions')
+        .insert({
+          automation_id: args.automation.id,
+          // Tenancy: account_id required NOT NULL post-017.
+          account_id: args.automation.account_id,
+          user_id: args.automation.user_id,
+          contact_id: args.contactId,
+          log_id: args.logId,
+          parent_step_id: args.parentStepId,
+          branch: args.branch,
+          next_step_position: step.position + 1,
+          context: args.context,
+          run_at: new Date(Date.now() + ms).toISOString(),
+          status: 'pending',
+        });
+      if (waitErr) {
+        // SPEC 090 Q-24: os passos foram trocados enquanto esta execução
+        // rodava (a FK de `parent_step_id` recusa o pai já apagado), ou
+        // outra falha de gravação. Sem a linha, a execução sumiria com o
+        // log parado em `partial`: registra a falha e para.
+        console.error('[automations] wait could not be scheduled:', {
+          automationId: args.automation.id,
+          stepId: step.id,
+          error: waitErr.message,
+        });
+        results.push({
+          step_id: step.id,
+          step_type: step.step_type,
+          status: 'failed',
+          detail: waitErr.message,
+        });
+        await appendResults(
+          args.logId,
+          results,
+          'failed',
+          `wait could not be scheduled: ${waitErr.message}`
+        );
+        return;
+      }
       results.push({
         step_id: step.id,
         step_type: step.step_type,

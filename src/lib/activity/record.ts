@@ -46,8 +46,46 @@ export type ActivityActor =
       role?: AccountRole | null;
     }
   | { kind: 'system'; name?: string | null }
-  | { kind: 'api'; keyId: string }
+  | {
+      kind: 'api';
+      keyId: string;
+      /** `api_keys.name`, frozen into `actor_name` (SPEC 090 P-21). When
+       *  absent, it is looked up by `keyId` in the account. */
+      keyName?: string | null;
+    }
   | { kind: 'contact'; contactId: string };
+
+/** Teto do nome da chave em `actor_name` (o painel não limita o nome). */
+const API_KEY_NAME_MAX = 120;
+
+/**
+ * Nome da chave de API para `actor_name` (SPEC 090 P-21): o que o dono
+ * da conta reconhece no feed, em vez de "API (<uuid>)". Usa o nome que o
+ * chamador trouxe (`requireApiKey` já o tem) ou lê `api_keys.name` pelo
+ * id, na conta, com o service role — chamadores antigos (ingestão de
+ * contato) só passam o id. Best-effort: sem nome (chave apagada, erro),
+ * cai no formato antigo, para a linha nunca ficar sem autor.
+ */
+async function resolveApiActorName(
+  accountId: string,
+  actor: { keyId: string; keyName?: string | null }
+): Promise<string> {
+  let name = actor.keyName?.trim() || null;
+  if (!name) {
+    try {
+      const { data } = await supabaseAdmin()
+        .from('api_keys')
+        .select('name')
+        .eq('id', actor.keyId)
+        .eq('account_id', accountId)
+        .maybeSingle();
+      name = ((data?.name as string | null | undefined) ?? '').trim() || null;
+    } catch (err) {
+      console.error('[activity/record] falha ao ler o nome da chave:', err);
+    }
+  }
+  return name ? name.slice(0, API_KEY_NAME_MAX) : `API (${actor.keyId})`;
+}
 
 export interface ActivityEntry {
   accountId: string;
@@ -225,9 +263,9 @@ export async function recordActivity(
     } else if (entry.actor.kind === 'system') {
       actorName = entry.actor.name ?? null;
     } else if (entry.actor.kind === 'api') {
-      // Sem coluna própria para a chave — o nome carrega o suficiente
-      // para a UI mostrar "API" em vez de um ator em branco.
-      actorName = `API (${entry.actor.keyId})`;
+      // Sem coluna própria para a chave: `actor_name` congela o nome dela
+      // (SPEC 090 P-21), e `actor_kind = 'api'` diz que foi a API.
+      actorName = await resolveApiActorName(entry.accountId, entry.actor);
     }
 
     const resourceLabel = entry.resourceLabel

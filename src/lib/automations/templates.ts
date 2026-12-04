@@ -196,5 +196,8 @@ export const AUTOMATION_TEMPLATES: Record<
 };
 
 export function getTemplate(slug: string): AutomationTemplateDefinition | null {
-  return AUTOMATION_TEMPLATES[slug as TemplateSlug] ?? null;
+  // Só chaves próprias: `constructor`, `__proto__`, `toString` vêm do
+  // protótipo e não são modelo (SPEC 090 Q-21).
+  if (!Object.hasOwn(AUTOMATION_TEMPLATES, slug)) return null;
+  return AUTOMATION_TEMPLATES[slug as TemplateSlug];
 }

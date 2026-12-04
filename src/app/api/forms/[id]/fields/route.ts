@@ -9,17 +9,10 @@
 
 import { NextResponse } from 'next/server';
 
-import { toErrorResponse } from '@/lib/auth/account';
-import {
-  dbErrorResponse,
-  isUuidParam,
-  jsonError,
-  loadForm,
-  replaceFields,
-  requireFormsRole,
-} from '@/lib/forms/account-api';
-import { parseFieldsBody } from '@/lib/forms/account-input';
-import { validateFormForPublish } from '@/lib/forms/validate';
+import { requireFormsRole } from '@/lib/forms/account-api';
+import { toFormsInternalResponse } from '@/lib/forms/internal-response';
+import { replaceFormFields } from '@/lib/forms/service';
+import { sessionServiceCtx, unwrapWritten } from '@/lib/service/context';
 
 export async function PUT(
   request: Request,
@@ -28,31 +21,12 @@ export async function PUT(
   try {
     const ctx = await requireFormsRole('admin');
     const { id } = await params;
-    if (!isUuidParam(id)) return jsonError('Not found', 404);
-
-    const parsed = parseFieldsBody(await request.json().catch(() => null), {
-      accountId: ctx.accountId,
-    });
-    if (!parsed.ok) return jsonError(parsed.error, 400);
-
-    const form = await loadForm(ctx.supabase, ctx.accountId, id);
-    if (!form) return jsonError('Not found', 404);
-    if (form.status === 'archived') return jsonError('INVALID_STATE', 409);
-
-    if (form.status === 'published') {
-      const issues = validateFormForPublish(form, parsed.value);
-      if (issues.length > 0) return jsonError('INVALID_FORM', 422, { issues });
-    }
-
-    let fields;
-    try {
-      fields = await replaceFields(ctx.supabase, id, parsed.value);
-    } catch (err) {
-      return dbErrorResponse(err, 'replace fields');
-    }
-    const fresh = await loadForm(ctx.supabase, ctx.accountId, id);
-    return NextResponse.json({ fields, version: fresh?.version ?? null });
+    const body = await request.json().catch(() => null);
+    const out = unwrapWritten(
+      await replaceFormFields(sessionServiceCtx(ctx), { id, body })
+    );
+    return NextResponse.json(out);
   } catch (err) {
-    return toErrorResponse(err);
+    return toFormsInternalResponse(err);
   }
 }

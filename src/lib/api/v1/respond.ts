@@ -43,18 +43,24 @@ export class ApiError extends Error {
   readonly code: ApiErrorCode;
   readonly status: number;
   readonly headers?: Record<string, string>;
+  /** Machine-readable extras, sent as `error.details` (SPEC 090 F1):
+   *  `{ metric, used, limit }` for `quota_exceeded`, `{ issues }` for
+   *  `validation_failed`. Omitted from the wire when undefined. */
+  readonly details?: Record<string, unknown>;
 
   constructor(
     code: ApiErrorCode,
     message: string,
     status: number,
-    headers?: Record<string, string>
+    headers?: Record<string, string>,
+    details?: Record<string, unknown>
   ) {
     super(message);
     this.name = 'ApiError';
     this.code = code;
     this.status = status;
     this.headers = headers;
+    this.details = details;
   }
 }
 
@@ -132,9 +138,13 @@ export function fail(
   code: string,
   message: string,
   status: number,
-  headers?: Record<string, string>
+  headers?: Record<string, string>,
+  details?: Record<string, unknown>
 ): NextResponse {
-  return NextResponse.json({ error: { code, message } }, { status, headers });
+  return NextResponse.json(
+    { error: { code, message, ...(details ? { details } : {}) } },
+    { status, headers }
+  );
 }
 
 /**
@@ -145,7 +155,13 @@ export function fail(
 export function toApiErrorResponse(err: unknown): NextResponse {
   if (err instanceof ApiError) {
     return NextResponse.json(
-      { error: { code: err.code, message: err.message } },
+      {
+        error: {
+          code: err.code,
+          message: err.message,
+          ...(err.details ? { details: err.details } : {}),
+        },
+      },
       { status: err.status, headers: err.headers }
     );
   }

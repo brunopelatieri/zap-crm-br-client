@@ -655,6 +655,10 @@ export function BroadcastWizard({
         router.push('/broadcasts');
         return;
       }
+      if (result.error === 'header_media_not_in_account') {
+        toast.error(t('toastHeaderMediaNotInAccount'));
+        return;
+      }
       toast.error(t('toastFailedDraft', { error: 'unknown' }));
       return;
     }

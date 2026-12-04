@@ -4,6 +4,7 @@ import type {
   MediaKind,
 } from '@/lib/whatsapp/meta-api';
 import type { InteractiveMessagePayload } from '@/lib/whatsapp/interactive';
+import { checkMediaInAccount } from '@/lib/storage/media-ownership';
 import { resolveMediaUrlForServer } from '@/lib/storage/sign-media';
 import { sendAndPersistOutbound } from '@/lib/channels/send';
 import { supabaseAdmin } from './admin-client';
@@ -116,6 +117,20 @@ export async function engineSendMedia(
   // precisa ser assinada para o provedor conseguir buscá-la; a segunda
   // passa intocada. Assinado UMA vez, fora do laço de variantes, para
   // não gerar uma assinatura nova por telefone tentado.
+  //
+  // SPEC 090 Q-20 — `db` é service_role e assina qualquer pasta do bucket:
+  // um `media_url` apontando para o arquivo de OUTRA conta seria enviado
+  // ao contato. Recusa sem assinar e registra (sem o caminho).
+  const own = await checkMediaInAccount(db, args.accountId, args.link);
+  if (!own.ok) {
+    console.warn('[flows] send_media refused: media outside the account', {
+      accountId: args.accountId,
+      conversationId: args.conversationId,
+    });
+    throw new Error(
+      'The media of this step is not a file of this account — pick the file again in the flow builder.'
+    );
+  }
   const outboundLink = await resolveMediaUrlForServer(db, args.link);
   if (!outboundLink) {
     throw new Error(

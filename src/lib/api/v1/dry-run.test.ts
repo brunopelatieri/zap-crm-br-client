@@ -18,7 +18,7 @@ const req = (query = '') =>
 const valid: Validation<{ name: string }> = { ok: true, value: { name: 'A' } };
 const invalid: Validation<{ name: string }> = {
   ok: false,
-  errors: [{ path: 'steps[0].type', message: 'Unknown step type' }],
+  issues: [{ path: 'steps[0].type', message: 'Unknown step type' }],
 };
 
 describe('isDryRun', () => {
@@ -56,12 +56,12 @@ describe('dryRunResponse', () => {
         dry_run: true,
         valid: true,
         would_write: { name: 'A' },
-        errors: [],
+        issues: [],
       },
     });
   });
 
-  it('invalid → still 200, valid false, errors listed', async () => {
+  it('invalid → still 200, valid false, issues listed', async () => {
     const res = dryRunResponse(invalid);
     expect(res.status).toBe(200);
     expect(await res.json()).toEqual({
@@ -69,7 +69,7 @@ describe('dryRunResponse', () => {
         dry_run: true,
         valid: false,
         would_write: null,
-        errors: [{ path: 'steps[0].type', message: 'Unknown step type' }],
+        issues: [{ path: 'steps[0].type', message: 'Unknown step type' }],
       },
     });
   });
@@ -94,10 +94,12 @@ describe('validationFailed', () => {
       error: {
         code: 'validation_failed',
         message: 'The request has 2 validation errors',
-        details: [
-          { path: 'a', message: 'x' },
-          { path: 'b', message: 'y' },
-        ],
+        details: {
+          issues: [
+            { path: 'a', message: 'x' },
+            { path: 'b', message: 'y' },
+          ],
+        },
       },
     });
   });

@@ -479,6 +479,10 @@ export function TemplateManager() {
       });
       const data = await parseJsonResponse(res);
       if (!res.ok) {
+        // SPEC 090 Q-25: arquivo de cabeçalho de outra conta.
+        if (data?.code === 'header_media_not_in_account') {
+          throw new Error(t('headerMediaNotInAccount'));
+        }
         throw new Error(
           (data?.error as string | undefined) ||
             `${isEdit ? 'Edit' : 'Submit'} failed (HTTP ${res.status})`

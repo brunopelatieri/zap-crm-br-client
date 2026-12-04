@@ -9,17 +9,30 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 // ------------------------------------------------------------
 let adminInserts: Record<string, unknown>[] = [];
 let insertShouldError = false;
+// SPEC 090 P-21: leitura de `api_keys.name` pelo service role quando o
+// chamador só traz o id da chave.
+let apiKeyRow: Record<string, unknown> | null = null;
+let apiKeyLookups: Array<[string, unknown]> = [];
 
 vi.mock('@/lib/supabase/admin', () => ({
   supabaseAdmin: () => ({
-    from: (table: string) => ({
-      insert: (row: Record<string, unknown>) => {
-        adminInserts.push({ __table: table, ...row });
-        return Promise.resolve({
-          error: insertShouldError ? { message: 'boom' } : null,
-        });
-      },
-    }),
+    from: (table: string) => {
+      const chain = {
+        select: () => chain,
+        eq: (col: string, val: unknown) => {
+          apiKeyLookups.push([col, val]);
+          return chain;
+        },
+        maybeSingle: () => Promise.resolve({ data: apiKeyRow, error: null }),
+        insert: (row: Record<string, unknown>) => {
+          adminInserts.push({ __table: table, ...row });
+          return Promise.resolve({
+            error: insertShouldError ? { message: 'boom' } : null,
+          });
+        },
+      };
+      return chain;
+    },
   }),
 }));
 
@@ -43,7 +56,61 @@ function fakeSessionDb(profileRow: Record<string, unknown> | null = null) {
 beforeEach(() => {
   adminInserts = [];
   insertShouldError = false;
+  apiKeyRow = null;
+  apiKeyLookups = [];
   vi.spyOn(console, 'error').mockImplementation(() => undefined);
+});
+
+describe('recordActivity — ator "api" (SPEC 090 P-21)', () => {
+  const entry = {
+    accountId: 'acct-1',
+    resourceType: 'webhook' as const,
+    action: 'webhook.ingest_failed' as const,
+  };
+
+  it('congela o nome que o chamador trouxe, sem consultar a chave', async () => {
+    await recordActivity(fakeSessionDb(), {
+      ...entry,
+      actor: { kind: 'api', keyId: 'key-1', keyName: '  Integração n8n ' },
+    });
+    expect(adminInserts[0]).toMatchObject({
+      actor_kind: 'api',
+      actor_user_id: null,
+      actor_name: 'Integração n8n',
+      actor_role: null,
+    });
+    expect(apiKeyLookups).toEqual([]);
+  });
+
+  it('sem nome, lê api_keys.name pelo id NA CONTA (ingestão de contato)', async () => {
+    apiKeyRow = { name: 'Site institucional' };
+    await recordActivity(fakeSessionDb(), {
+      ...entry,
+      actor: { kind: 'api', keyId: 'key-1' },
+    });
+    expect(apiKeyLookups).toEqual([
+      ['id', 'key-1'],
+      ['account_id', 'acct-1'],
+    ]);
+    expect(adminInserts[0]).toMatchObject({ actor_name: 'Site institucional' });
+  });
+
+  it('chave não encontrada (apagada, outra conta) cai no formato antigo', async () => {
+    apiKeyRow = null;
+    await recordActivity(fakeSessionDb(), {
+      ...entry,
+      actor: { kind: 'api', keyId: 'key-9', keyName: '   ' },
+    });
+    expect(adminInserts[0]).toMatchObject({ actor_name: 'API (key-9)' });
+  });
+
+  it('limita o nome a 120 caracteres', async () => {
+    await recordActivity(fakeSessionDb(), {
+      ...entry,
+      actor: { kind: 'api', keyId: 'key-1', keyName: 'x'.repeat(300) },
+    });
+    expect(adminInserts[0].actor_name).toBe('x'.repeat(120));
+  });
 });
 
 describe('recordActivity — caminho feliz', () => {

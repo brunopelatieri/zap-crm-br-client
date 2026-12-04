@@ -32,7 +32,11 @@
 //               "contact_id", "contact_created" } }
 // ============================================================
 
-import { requireApiKey } from '@/lib/auth/api-context';
+import type { NextResponse } from 'next/server';
+
+import { rejectDryRun } from '@/lib/api/v1/forms';
+import { withIdempotency } from '@/lib/api/v1/idempotency';
+import { requireApiKey, type ApiKeyContext } from '@/lib/auth/api-context';
 import { ok, fail, toApiErrorResponse } from '@/lib/api/v1/respond';
 import { resolveConversationByPhone } from '@/lib/whatsapp/resolve-conversation';
 import {
@@ -45,6 +49,9 @@ import type { InteractiveMessagePayload } from '@/lib/whatsapp/interactive';
 export async function POST(request: Request) {
   try {
     const ctx = await requireApiKey(request, 'messages:send');
+    // There is nothing to simulate: `?dry_run=true` used to send for real
+    // (and would skip the Idempotency-Key below). Refuse it.
+    rejectDryRun(request);
 
     const body = (await request.json().catch(() => null)) as Record<
       string,
@@ -54,6 +61,26 @@ export async function POST(request: Request) {
       return fail('bad_request', 'Request body must be a JSON object', 400);
     }
 
+    // SPEC 090 Q-27: an `Idempotency-Key` deduplicates the send, so a
+    // client (the MCP server included) can retry after a timeout or a
+    // 502/504 without the contact getting the message twice. A 4xx
+    // (and a 503) releases the key; a 2xx or another 5xx is replayed.
+    return await withIdempotency(ctx, request, body, () =>
+      sendFromBody(ctx, body)
+    );
+  } catch (err) {
+    if (err instanceof SendMessageError) {
+      return fail(err.code, err.message, err.status, err.headers);
+    }
+    return toApiErrorResponse(err);
+  }
+}
+
+async function sendFromBody(
+  ctx: ApiKeyContext,
+  body: Record<string, unknown>
+): Promise<NextResponse> {
+  try {
     const to = typeof body.to === 'string' ? body.to.trim() : '';
     if (!to) {
       return fail('bad_request', "'to' is required", 400);

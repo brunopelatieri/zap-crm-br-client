@@ -112,15 +112,20 @@ export async function GET(request: Request) {
   // caso COMUM, e sair aqui pularia a varredura quase sempre — a feature
   // inteira nunca dispararia.
   let processed = 0;
-  for (const row of due ?? []) {
-    const { data: claim } = await admin
+  for (const candidate of due ?? []) {
+    // A linha usada é a que o CLAIM devolve, não a do `SELECT` acima
+    // (SPEC 090 Q-24): trocar os passos da automação realoca a espera
+    // (`parent_step_id`, `branch`, `next_step_position`) ou a cancela na
+    // transação da RPC da 114, que trava a linha. Entre o `SELECT` e o
+    // claim, o que vale é o estado depois dela.
+    const { data: row } = await admin
       .from('automation_pending_executions')
       .update({ status: 'running' })
-      .eq('id', row.id)
+      .eq('id', candidate.id)
       .eq('status', 'pending')
-      .select('id')
+      .select('*')
       .maybeSingle();
-    if (!claim) continue;
+    if (!row) continue;
 
     await resumePendingExecution({
       id: row.id as string,

@@ -151,3 +151,29 @@ describe('buildPage', () => {
     expect(page.nextCursor).toBe(encodeCursor(rows[4]));
   });
 });
+
+describe('decodeCursor — strict timestamp (SPEC 090 F8)', () => {
+  const b64 = (s: string) => Buffer.from(s, 'utf8').toString('base64url');
+  const ID = '0b1f2c3d-4e5f-4a6b-8c7d-9e0f1a2b3c4d';
+
+  it('rejects a timestamp that Date.parse accepts but carries filter syntax', () => {
+    // V8 reads "(…)" as a comment, so Date.parse returns a valid time.
+    const crafted = 'Jan 1 2020 (x,status.eq.active,id.gt.0)';
+    expect(Number.isNaN(Date.parse(crafted))).toBe(false);
+    expect(decodeCursor(b64(`${crafted}|${ID}`))).toBeNull();
+  });
+
+  it('still accepts the timestamps Postgres returns', () => {
+    for (const ts of [
+      '2026-12-03T22:33:12.123456+00:00',
+      '2026-12-03T22:33:12+00:00',
+      '2026-12-03T22:33:12.123Z',
+      '2026-12-03 22:33:12.5-03:00',
+    ]) {
+      expect(decodeCursor(b64(`${ts}|${ID}`))).toEqual({
+        createdAt: ts,
+        id: ID,
+      });
+    }
+  });
+});

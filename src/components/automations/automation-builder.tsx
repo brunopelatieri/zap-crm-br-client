@@ -1081,6 +1081,12 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
 
       const body = await res.json().catch(() => ({}));
       if (!res.ok) {
+        // SPEC 090 Q-24: someone else saved (or toggled) this automation
+        // between the server's read and its write. Nothing was saved.
+        if (res.status === 409 && body?.reason === 'modified') {
+          toast.error(t('toasts.modified'));
+          return;
+        }
         // If the server blocked activation with validation issues,
         // surface the first concrete problem so the user can fix it
         // without opening DevTools for the full array.

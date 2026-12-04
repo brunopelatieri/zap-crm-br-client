@@ -7,10 +7,12 @@
 // are additionally charged to the tighter `publicApiConfig` bucket, so an
 // assistant stuck in a loop can't create a hundred automations in a
 // minute. Call it after `requireApiKey` (auth + scope first: a caller
-// without the scope learns that, and doesn't burn the budget):
+// without the scope learns that, and doesn't burn the budget) and after
+// the plan item (Q-19) — that is, through `requirePlanThenBudget`
+// (`guards.ts`), which fixes the order for every route:
 //
 //   const ctx = await requireApiKey(request, 'automations:write');
-//   requireConfigWriteBudget(ctx);
+//   await requirePlanThenBudget(ctx, { config: true });
 //
 // In memory, per process (`src/lib/rate-limit.ts`): a brake, not a
 // guarantee.

@@ -522,6 +522,38 @@ describe('saveBroadcastDraft', () => {
     });
   });
 
+  // SPEC 090 Q-25: o cabeçalho de outra conta é recusado já ao salvar.
+  it('cabeçalho de outra conta: header_media_not_in_account e nada gravado', async () => {
+    const mock = createSupabaseMock((table) => {
+      if (table === 'broadcasts') return { data: { id: BROADCAST } };
+      if (table === 'profiles') return { data: [] };
+      return undefined;
+    });
+    const result = await saveBroadcastDraft(mock.db, {
+      ...baseParams(),
+      headerMediaUrl:
+        'https://p.supabase.co/storage/v1/object/sign/chat-media/account-outra/x.png',
+    });
+    expect(result).toEqual({ ok: false, error: 'header_media_not_in_account' });
+    expect(mock.callsFor('broadcasts')).toHaveLength(0);
+  });
+
+  it('cabeçalho da própria conta ou URL externa: grava', async () => {
+    for (const headerMediaUrl of [
+      `https://p.supabase.co/storage/v1/object/sign/chat-media/account-${ACCOUNT}/x.png`,
+      'https://cdn.example.com/img.jpg',
+    ]) {
+      const mock = createSupabaseMock((table) =>
+        table === 'broadcasts' ? { data: { id: BROADCAST } } : undefined
+      );
+      const result = await saveBroadcastDraft(mock.db, {
+        ...baseParams(),
+        headerMediaUrl,
+      });
+      expect(result).toEqual({ ok: true });
+    }
+  });
+
   it('exige status=draft no filtro do UPDATE — a pré-condição de adoção', async () => {
     let sawStatusFilter = false;
     const mock = createSupabaseMock((table, ops) => {

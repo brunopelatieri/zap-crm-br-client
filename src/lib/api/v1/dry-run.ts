@@ -14,18 +14,23 @@
 // Wire format (decided in SPEC 090 F1):
 //
 //   dry run          200 { "data": { "dry_run": true, "valid": true,
-//                                    "would_write": {…}, "errors": [] } }
+//                                    "would_write": {…}, "issues": [] } }
 //                    200 { "data": { "dry_run": true, "valid": false,
-//                                    "would_write": null, "errors": [ {path, message} ] } }
-//   real, invalid    422 { "error": { "code": "validation_failed",
-//                                     "message": "…", "details": [ {path, message} ] } }
+//                                    "would_write": null, "issues": [ {path, message} ] } }
+//   real, invalid    422 { "error": { "code": "validation_failed", "message": "…",
+//                                     "details": { "issues": [ {path, message} ] } } }
 //   real, valid      whatever `write` returns
 //
 // A dry run answers 200 even when the definition is invalid: the request
 // (validate this) succeeded, and an assistant iterating on a definition
-// reads `valid`/`errors` without treating the answer as a failure. The
-// `details` list of the 422 is an additive field on the standard error
-// envelope; the issue shape is the same in both.
+// reads `valid`/`issues` without treating the answer as a failure.
+// `details` is always an object on the error envelope (`{ issues }` here,
+// `{ metric, used, limit }` for quota); the issue shape is the same in
+// the dry run and in the 422.
+//
+// Routes built on the service layer (`src/lib/service/`) don't call
+// `runWrite`: the service validates and raises `validation_failed`, and
+// `respondV1Write` there turns it into these same two answers.
 //
 // `dry_run` takes only `true`/`1`/`false`/`0`. Any other value is a 400:
 // a typo such as `dry_run=yes` must never fall through to a real write.
@@ -33,26 +38,28 @@
 // A dry run never claims an `Idempotency-Key` (see idempotency.ts).
 // ============================================================
 
-import { NextResponse } from 'next/server';
+import type { NextResponse } from 'next/server';
 
-import { badRequest, ok } from './respond';
+import { badRequest, fail, ok } from './respond';
 
 /** One validation problem. `path` is a dotted/indexed pointer into the
  *  request body (`steps[2].config.template_id`), `''` for the root. */
 export interface ValidationIssue {
   path: string;
   message: string;
+  /** Optional machine code of the issue (`unknown_step_type`…). */
+  code?: string;
 }
 
 export type Validation<T> =
-  { ok: true; value: T } | { ok: false; errors: ValidationIssue[] };
+  { ok: true; value: T } | { ok: false; issues: ValidationIssue[] };
 
 /** Body of `data` in a dry-run answer. */
 export interface DryRunResult<P> {
   dry_run: true;
   valid: boolean;
   would_write: P | null;
-  errors: ValidationIssue[];
+  issues: ValidationIssue[];
 }
 
 /**
@@ -68,21 +75,21 @@ export function isDryRun(request: Request): boolean {
   throw badRequest("Query parameter 'dry_run' must be 'true' or 'false'");
 }
 
-/** 422 `validation_failed` with the issue list in `details`. */
-export function validationFailed(errors: ValidationIssue[]): NextResponse {
-  const count = errors.length;
-  return NextResponse.json(
-    {
-      error: {
-        code: 'validation_failed',
-        message:
-          count === 1
-            ? 'The request has 1 validation error'
-            : `The request has ${count} validation errors`,
-        details: errors,
-      },
-    },
-    { status: 422 }
+/** English message of a `validation_failed` with `count` issues. */
+export function validationMessage(count: number): string {
+  return count === 1
+    ? 'The request has 1 validation error'
+    : `The request has ${count} validation errors`;
+}
+
+/** 422 `validation_failed` with `details: { issues }`. */
+export function validationFailed(issues: ValidationIssue[]): NextResponse {
+  return fail(
+    'validation_failed',
+    validationMessage(issues.length),
+    422,
+    undefined,
+    { issues }
   );
 }
 
@@ -97,13 +104,13 @@ export function dryRunResponse<T, P = T>(
         dry_run: true,
         valid: true,
         would_write: preview ? preview(validation.value) : validation.value,
-        errors: [],
+        issues: [],
       }
     : {
         dry_run: true,
         valid: false,
         would_write: null,
-        errors: validation.errors,
+        issues: validation.issues,
       };
   return ok(result);
 }
@@ -120,6 +127,6 @@ export async function runWrite<T, P = T>(
   options: { preview?: (value: T) => P } = {}
 ): Promise<NextResponse> {
   if (isDryRun(request)) return dryRunResponse(validation, options.preview);
-  if (!validation.ok) return validationFailed(validation.errors);
+  if (!validation.ok) return validationFailed(validation.issues);
   return write(validation.value);
 }

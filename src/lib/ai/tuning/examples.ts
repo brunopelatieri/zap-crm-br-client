@@ -9,6 +9,7 @@ import type { EmbeddingsTarget } from '../types';
 import { maskAndLimit, maskPersonalData } from './mask';
 import {
   EXAMPLES_MAX_APPROVED,
+  EXAMPLES_MAX_CANDIDATES,
   EXAMPLES_MAX_DISTANCE,
   EXAMPLES_PER_TURN,
   EXAMPLE_CUSTOMER_MAX_CHARS,
@@ -261,6 +262,19 @@ async function approvedCount(
   return count ?? 0;
 }
 
+async function candidateCount(
+  db: SupabaseClient,
+  accountId: string
+): Promise<number> {
+  const { count, error } = await db
+    .from('ai_examples')
+    .select('id', { count: 'exact', head: true })
+    .eq('account_id', accountId)
+    .eq('status', 'candidate');
+  if (error) throw dbError(error);
+  return count ?? 0;
+}
+
 // ------------------------------------------------------------
 // Create (manual) / update / review / delete
 // ------------------------------------------------------------
@@ -276,12 +290,19 @@ export interface WriteContext {
 /**
  * An example the admin writes by hand: it is the admin's own approval, so
  * it is stored `approved` (and embedded when the account can).
+ *
+ * `opts.status: 'candidate'` (public API, SPEC 090 F3 / M-4): stored as a
+ * candidate instead — not embedded, not reviewed, capped by
+ * `EXAMPLES_MAX_CANDIDATES` — so nothing written through a key reaches a
+ * prompt until it is approved.
  */
 export async function createManualExample(
   db: SupabaseClient,
   ctx: WriteContext,
-  input: ExampleInput
+  input: ExampleInput,
+  opts: { status?: 'approved' | 'candidate' } = {}
 ): Promise<ExampleRow> {
+  const asCandidate = opts.status === 'candidate';
   assertFits(
     input.customerMessage,
     EXAMPLE_CUSTOMER_MAX_CHARS,
@@ -296,16 +317,24 @@ export async function createManualExample(
       'customer_message and ideal_response are required.'
     );
   }
-  if ((await approvedCount(db, ctx.accountId)) >= EXAMPLES_MAX_APPROVED) {
+  if (asCandidate) {
+    if ((await candidateCount(db, ctx.accountId)) >= EXAMPLES_MAX_CANDIDATES) {
+      throw new TuningError(
+        'limit_reached',
+        `An account keeps at most ${EXAMPLES_MAX_CANDIDATES} candidate examples.`
+      );
+    }
+  } else if (
+    (await approvedCount(db, ctx.accountId)) >= EXAMPLES_MAX_APPROVED
+  ) {
     throw new TuningError(
       'limit_reached',
       `An account keeps at most ${EXAMPLES_MAX_APPROVED} approved examples.`
     );
   }
-  const embedding = await embedExampleMessage(
-    ctx.embeddingsTarget,
-    customerMessage
-  );
+  const embedding = asCandidate
+    ? null
+    : await embedExampleMessage(ctx.embeddingsTarget, customerMessage);
   const now = new Date().toISOString();
   const { data, error } = await db
     .from('ai_examples')
@@ -314,13 +343,13 @@ export async function createManualExample(
       customer_message: customerMessage,
       ideal_response: idealResponse,
       tags: cleanTags(input.tags),
-      status: 'approved',
+      status: asCandidate ? 'candidate' : 'approved',
       source: 'manual',
       embedding: embedding?.literal ?? null,
       embedding_model: embedding?.model ?? null,
       created_by: ctx.userId,
-      reviewed_by: ctx.userId,
-      reviewed_at: now,
+      reviewed_by: asCandidate ? null : ctx.userId,
+      reviewed_at: asCandidate ? null : now,
     })
     .select(COLUMNS)
     .single();

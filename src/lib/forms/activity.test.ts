@@ -18,7 +18,7 @@ vi.mock('@/lib/activity/record', () => ({ recordActivity: vi.fn() }));
 const db = {} as SupabaseClient;
 
 describe('catálogo de atividade dos formulários (SPEC 085 §9)', () => {
-  it('as oito ações de form e contact.form_submitted estão no catálogo', () => {
+  it('as nove ações de form (form.updated: SPEC 090 F4) e contact.form_submitted estão no catálogo', () => {
     expect(ACTIVITY_CATALOG.form).toEqual([
       'form.created',
       'form.published',
@@ -28,6 +28,7 @@ describe('catálogo de atividade dos formulários (SPEC 085 §9)', () => {
       'form.deleted',
       'form.responses_deleted',
       'form.exported',
+      'form.updated',
     ]);
     expect(ACTIVITY_CATALOG.contact).toContain('contact.form_submitted');
   });

@@ -1,7 +1,11 @@
 // POST /api/forms/[id]/unpublish — SPEC 085 §4.5 / §7.1 (admin+)
 // Despublicar: o link some na próxima requisição; respostas ficam.
-import { toErrorResponse } from '@/lib/auth/account';
-import { requireFormsRole, runTransition } from '@/lib/forms/account-api';
+import { NextResponse } from 'next/server';
+
+import { requireFormsRole } from '@/lib/forms/account-api';
+import { toFormsInternalResponse } from '@/lib/forms/internal-response';
+import { transitionForm } from '@/lib/forms/service';
+import { sessionServiceCtx, unwrapWritten } from '@/lib/service/context';
 
 export async function POST(
   _request: Request,
@@ -10,12 +14,14 @@ export async function POST(
   try {
     const ctx = await requireFormsRole('admin');
     const { id } = await params;
-    return await runTransition(ctx, id, {
-      from: ['published'],
-      patch: { status: 'draft' },
-      action: 'form.unpublished',
-    });
+    const form = unwrapWritten(
+      await transitionForm(sessionServiceCtx(ctx), {
+        id,
+        transition: 'unpublish',
+      })
+    );
+    return NextResponse.json({ form });
   } catch (err) {
-    return toErrorResponse(err);
+    return toFormsInternalResponse(err);
   }
 }

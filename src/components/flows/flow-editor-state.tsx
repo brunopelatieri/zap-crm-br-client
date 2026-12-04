@@ -50,6 +50,7 @@ import {
   type ValidationIssue,
 } from '@/lib/flows/validate';
 import { useTranslations } from 'next-intl';
+import { flowEditorErrorKey } from '@/lib/flows/editor-errors';
 import { unlinkNodeReferences } from '@/lib/flows/edges';
 import type { FlowNodeRow, FlowRow } from '@/lib/flows/types';
 import { NODE_META, slugify, type BuilderNode, type NodeType } from './shared';
@@ -349,7 +350,10 @@ export function FlowEditorProvider({
       });
       if (!res.ok) {
         const json = await res.json().catch(() => ({}));
-        throw new Error(json.error ?? `Save failed: ${res.status}`);
+        const key = flowEditorErrorKey(json);
+        throw new Error(
+          key ? t(key) : (json.error ?? `Save failed: ${res.status}`)
+        );
       }
       setDirty(false);
       toast.success(t('saved'));
@@ -384,7 +388,10 @@ export function FlowEditorProvider({
         });
         if (!res.ok) {
           const json = await res.json().catch(() => ({}));
-          throw new Error(json.error ?? `Status update failed: ${res.status}`);
+          const key = flowEditorErrorKey(json);
+          throw new Error(
+            key ? t(key) : (json.error ?? `Status update failed: ${res.status}`)
+          );
         }
         setStateRaw((s) => ({ ...s, status: next }));
         toast.success(

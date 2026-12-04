@@ -201,6 +201,16 @@ describe('generateOpenRouter', () => {
     );
   });
 
+  it('keeps the upstream HTTP status on the error (SPEC 090 Q-15)', async () => {
+    const err = await providerHttpError(
+      'OpenAI',
+      new Response('not json', { status: 404 })
+    );
+    expect(err.upstreamStatus).toBe(404);
+    // The status the app answers with does not change.
+    expect(err.status).toBe(502);
+  });
+
   it('maps the real 502 empty response, 400 invalid model, 401, and 429', async () => {
     const cases: [string, string][] = [
       ['error-502-empty-response.json', 'provider_error'],

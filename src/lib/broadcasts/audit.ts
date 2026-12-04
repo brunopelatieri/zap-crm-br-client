@@ -23,7 +23,7 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { recordActivity } from '@/lib/activity/record';
+import { recordActivity, type ActivityActor } from '@/lib/activity/record';
 import type { ActivityAction } from '@/lib/activity/types';
 
 export type BroadcastAuditEvent =
@@ -55,6 +55,13 @@ export interface BroadcastAuditEntry {
   excludedOptedOut?: number;
   scheduledAt?: string | null;
   details?: Record<string, unknown>;
+  /**
+   * Ator do registro de atividade, quando não é um usuário nem o cron:
+   * a API pública passa `{ kind: 'api', keyId, keyName }` (SPEC 090 F7,
+   * P-21) e deixa `actorUserId` nulo — a chave não é uma pessoa, e o dono
+   * da conta não fez a ação. Ausente = a regra de sempre (usuário ou cron).
+   */
+  actor?: ActivityActor;
 }
 
 // SPEC 075 F3 — mapeia o evento de `broadcast_audit_log` para o
@@ -117,9 +124,11 @@ export async function logBroadcastAudit(
     action,
     resourceId: entry.broadcastId ?? null,
     resourceLabel: entry.broadcastName ?? null,
-    actor: entry.actorUserId
-      ? { kind: 'user', userId: entry.actorUserId }
-      : { kind: 'system', name: 'cron' },
+    actor:
+      entry.actor ??
+      (entry.actorUserId
+        ? { kind: 'user', userId: entry.actorUserId }
+        : { kind: 'system', name: 'cron' }),
     source: entry.broadcastId
       ? { table: 'broadcast_audit_log', id: entry.broadcastId }
       : null,

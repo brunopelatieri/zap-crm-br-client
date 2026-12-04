@@ -475,7 +475,9 @@
         "portal_invited": "{actor} enviou o acesso à área do contato para {label}",
         "portal_blocked": "{actor} bloqueou o acesso de {label} à área do contato",
         "portal_unblocked": "{actor} desbloqueou o acesso de {label} à área do contato",
-        "form_submitted": "{label} respondeu ao formulário {form}"
+        "form_submitted": "{label} respondeu ao formulário {form}",
+        "tagged": "{actor} adicionou as etiquetas {label} a um contato",
+        "untagged": "{actor} removeu as etiquetas {label} de um contato"
       },
       "deal": {
         "created": "{actor} criou o negócio {label}",
@@ -487,7 +489,9 @@
         "dispatched": "{actor} disparou a campanha {label}",
         "scheduled": "{actor} agendou a campanha {label}",
         "canceled": "{actor} cancelou a campanha {label}",
-        "blocked": "A campanha {label} foi bloqueada"
+        "blocked": "A campanha {label} foi bloqueada",
+        "updated": "{actor} editou a campanha {label}",
+        "deleted": "{actor} excluiu a campanha {label}"
       },
       "automation": {
         "enabled": "{actor} ativou a automação {label}",
@@ -500,7 +504,10 @@
       "flow": {
         "activated": "{actor} ativou o fluxo {label}",
         "deactivated": "{actor} desativou o fluxo {label}",
-        "run_failed": "Uma execução do fluxo {label} falhou"
+        "run_failed": "Uma execução do fluxo {label} falhou",
+        "created": "{actor} criou o fluxo {label}",
+        "updated": "{actor} editou o fluxo {label}",
+        "deleted": "{actor} excluiu o fluxo {label}"
       },
       "channel": {
         "connected": "{actor} conectou o canal {label}",
@@ -539,7 +546,8 @@
         "restored": "{actor} restaurou o formulário {label}",
         "deleted": "{actor} excluiu o formulário {label}",
         "responses_deleted": "{actor} excluiu {count, plural, =1 {# resposta} other {# respostas}} do formulário {label}",
-        "exported": "{actor} exportou as respostas do formulário {label}"
+        "exported": "{actor} exportou as respostas do formulário {label}",
+        "updated": "{actor} editou o formulário {label}"
       },
       "ai": {
         "tool_contact_updated": "{actor} atualizou os campos do contato: {label}",
@@ -549,7 +557,16 @@
         "tool_deal_moved": "{actor} moveu um negócio de {from} para {to}",
         "tool_note_added": "{actor} deixou uma nota interna em um contato",
         "tool_handoff": "{actor} entregou uma conversa a um humano",
-        "tool_http_called": "{actor} chamou a ferramenta externa {label}"
+        "tool_http_called": "{actor} chamou a ferramenta externa {label}",
+        "config_updated": "{actor} alterou as configurações do agente de IA",
+        "prompt_restored": "{actor} restaurou uma versão anterior do prompt do agente de IA",
+        "tools_updated": "{actor} alterou as ferramentas do agente de IA",
+        "knowledge_created": "{actor} adicionou o documento de conhecimento {label}",
+        "knowledge_updated": "{actor} editou o documento de conhecimento {label}",
+        "knowledge_deleted": "{actor} excluiu o documento de conhecimento {label}",
+        "example_created": "{actor} adicionou um exemplo do agente de IA para revisão",
+        "example_updated": "{actor} editou um exemplo do agente de IA",
+        "example_deleted": "{actor} excluiu um exemplo do agente de IA"
       }
     }
   },
@@ -1904,6 +1921,7 @@
       "toastNotSignedIn": "Não conectado.",
       "toastNotLinked": "Seu perfil não está vinculado a uma conta.",
       "toastFailedDraft": "Falha ao salvar rascunho: {error}",
+      "toastHeaderMediaNotInAccount": "O arquivo do cabeçalho não é desta conta. Envie-o de novo aqui.",
       "toastDraftSaved": "Rascunho salvo",
       "toastNoDraftId": "Não foi possível identificar qual rascunho salvar.",
       "channelBlocked": {
@@ -2419,6 +2437,7 @@
         "duplicated": "Automação duplicada",
         "deleted": "Automação excluída",
         "updateError": "Falha ao atualizar",
+        "modified": "Esta automação foi alterada em outro lugar. Recarregue a página e tente de novo.",
         "duplicateError": "Falha ao duplicar",
         "deleteError": "Falha ao excluir"
       }
@@ -2659,7 +2678,8 @@
       "toasts": {
         "saved": "Automação salva",
         "created": "Automação criada",
-        "saveFailed": "Falha ao salvar"
+        "saveFailed": "Falha ao salvar",
+        "modified": "Esta automação foi alterada por outra pessoa enquanto você salvava. Nada foi salvo — recarregue a página e tente de novo."
       },
       "tags": {
         "select": "Selecione uma etiqueta…",
@@ -2980,6 +3000,7 @@
     "editorState": {
       "saved": "Salvo.",
       "fixIssues": "Corrija os problemas abaixo antes de ativar.",
+      "modified": "Este fluxo foi alterado em outro lugar (outra aba ou a API). Recarregue a página e tente de novo.",
       "statusActivated": "Fluxo ativado.",
       "statusArchived": "Arquivado.",
       "statusDraft": "Salvo como rascunho.",
@@ -3995,6 +4016,7 @@
       "delete": "Excluir",
       "toastLoadFailed": "Falha ao carregar templates",
       "toastSubmitFailed": "Falha ao enviar",
+      "headerMediaNotInAccount": "O arquivo do cabeçalho é de outra conta. Envie o arquivo de novo.",
       "toastSubmitEditSuccess": "Edição enviada — a Meta normalmente revisa em até 24 horas.",
       "toastSubmitNewSuccess": "Enviado à Meta — o tempo típico de revisão é 24 horas. O status atualiza automaticamente.",
       "toastSaveEditDry": "Template atualizado (modo teste — sem chamada à Meta)",
@@ -4436,6 +4458,64 @@
       "namePlaceholder": "ex.: automação do Zapier",
       "scopesLabel": "Permissões",
       "scopesHint": "Uma chave sem permissões ainda pode chamar <code className=\"text-[11px]\">GET /api/v1/me</code> para verificar se funciona.",
+      "scopeGroups": {
+        "account": "Conta",
+        "messages": "Mensagens",
+        "conversations": "Conversas",
+        "contacts": "Contatos",
+        "broadcasts": "Disparos",
+        "forms": "Formulários",
+        "automations": "Automações",
+        "flows": "Fluxos",
+        "agent": "Agente de IA",
+        "webhooks": "Webhooks",
+        "ingest": "Webhook de entrada"
+      },
+      "scopeDescriptions": {
+        "account": {
+          "read": "Ler os catálogos da conta: templates, etiquetas, campos personalizados, funis e membros atribuíveis"
+        },
+        "messages": {
+          "read": "Ler mensagens e o status de entrega",
+          "send": "Enviar mensagens de WhatsApp"
+        },
+        "conversations": {
+          "read": "Listar e ler conversas"
+        },
+        "contacts": {
+          "read": "Listar e ler contatos",
+          "write": "Criar e atualizar contatos",
+          "delete": "Excluir contatos — é irreversível, por isso fica separado de contacts:write"
+        },
+        "broadcasts": {
+          "read": "Listar e ler disparos",
+          "write": "Criar e editar rascunhos de disparo, desagendar e excluir (agendar e lançar exigem broadcasts:send)",
+          "send": "Lançar e agendar campanhas de disparo"
+        },
+        "forms": {
+          "read": "Ler formulários e suas respostas",
+          "write": "Criar, editar, publicar e arquivar formulários, e gerar links",
+          "delete": "Excluir formulários e apagar suas respostas"
+        },
+        "automations": {
+          "read": "Ler automações e o esquema de gatilhos e passos",
+          "write": "Criar, editar, duplicar, ativar, desativar e excluir automações"
+        },
+        "flows": {
+          "read": "Ler fluxos, suas execuções e o esquema de nós",
+          "write": "Criar, editar, ativar, desativar e excluir fluxos"
+        },
+        "agent": {
+          "read": "Ler a configuração do agente de IA (nunca as chaves), versões do prompt, base de conhecimento, ferramentas e exemplos",
+          "write": "Editar o prompt e os parâmetros do agente, gerir documentos da base, ligar ferramentas e testar o agente"
+        },
+        "webhooks": {
+          "manage": "Registrar e gerenciar webhooks de eventos de saída"
+        },
+        "ingest": {
+          "write": "Criar contatos a partir de um webhook de entrada (POST /api/v1/ingest/contact)"
+        }
+      },
       "cancel": "Cancelar",
       "creating": "Criando…",
       "createKey": "Criar chave",

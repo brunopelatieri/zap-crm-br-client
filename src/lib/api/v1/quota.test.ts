@@ -20,8 +20,9 @@ describe('quotaExceededFrom', () => {
     expect(err).toBeInstanceOf(ApiError);
     expect(err).toMatchObject({
       code: 'quota_exceeded',
-      status: 409,
+      status: 403,
       message: "Plan quota 'forms' reached (10/10)",
+      details: { metric: 'forms', used: 10, limit: 10 },
     });
   });
 
@@ -54,15 +55,20 @@ describe('quotaExceededFrom', () => {
     expect(quotaExceededFrom('QUOTA_EXCEEDED:forms')).toBeNull();
   });
 
-  it('maps to the standard envelope', async () => {
+  it('is 403, the status quota_exceeded already has in the public API (P-5)', () => {
+    expect(QUOTA_EXCEEDED_STATUS).toBe(403);
+  });
+
+  it('maps to the standard envelope with details', async () => {
     const res = toApiErrorResponse(
       quotaExceeded({ metric: 'forms', used: 5, limit: 5 })
     );
-    expect(res.status).toBe(409);
+    expect(res.status).toBe(403);
     expect(await res.json()).toEqual({
       error: {
         code: 'quota_exceeded',
         message: "Plan quota 'forms' reached (5/5)",
+        details: { metric: 'forms', used: 5, limit: 5 },
       },
     });
   });

@@ -6,8 +6,7 @@
 // the API key. Validity: 24 h. A route wraps its write:
 //
 //   const ctx = await requireApiKey(request, 'forms:write');
-//   requireConfigWriteBudget(ctx);
-//   await requirePlanFeature(ctx, 'forms_enabled');
+//   await requirePlanThenBudget(ctx, { feature: 'forms_enabled', config: true });
 //   const body = await readJsonBody(request);
 //   return withIdempotency(ctx, request, body, () =>
 //     runWrite(request, validateForm(body), (v) => createForm(ctx, v))
@@ -52,6 +51,11 @@
 //             happened), so a retry with the same key replays the error
 //             instead of risking a second broadcast; to try again for
 //             real, the client sends a new key. Same choice as Stripe.
+//             A failed re-read after a successful write never lands
+//             here: it is best effort and falls back to `{ id }` with
+//             the success status (`readAfterWrite`, SPEC 090 Q-22), so
+//             a 5xx recorded here means "outcome unknown" (nothing, or a
+//             partial write).
 //
 // A claim is held for `leaseSeconds` (default 300). If the process dies
 // mid-request, a retry after that takes the key over; the old claim token
@@ -128,9 +132,17 @@ function sortKeys(value: unknown): unknown {
     // `toJSON` semantics for anything that defines it.
     const maybe = value as { toJSON?: () => unknown };
     if (typeof maybe.toJSON === 'function') return sortKeys(maybe.toJSON());
+    // defineProperty, not `out[key] =`: assigning "__proto__" would set
+    // the prototype and drop the key, so two different bodies would
+    // share a fingerprint (SPEC 090 F8).
     const out: Record<string, unknown> = {};
     for (const key of Object.keys(value).sort()) {
-      out[key] = sortKeys((value as Record<string, unknown>)[key]);
+      Object.defineProperty(out, key, {
+        value: sortKeys((value as Record<string, unknown>)[key]),
+        enumerable: true,
+        writable: true,
+        configurable: true,
+      });
     }
     return out;
   }

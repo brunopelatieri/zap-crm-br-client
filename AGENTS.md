@@ -64,7 +64,7 @@
 Sem `.github/` (nem Actions, nem Dependabot): rode nesta ordem antes de push/deploy.
 
 ```bash
-npm run typecheck && npm run i18n:check && npm run lint && npm run test && npm run format:check && npm run build
+npm run typecheck && npm run i18n:check && npm run lint && npm run test && npm --prefix mcp-server test && npm run format:check && npm run build
 ```
 
 O que cada comando cobre e quando rodar: [`docs/comandos-desenvolvimento.md`](./docs/comandos-desenvolvimento.md).

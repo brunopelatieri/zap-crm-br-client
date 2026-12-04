@@ -15,3 +15,13 @@
  * daqui para não quebrar quem já importava de lá.
  */
 export const MAX_DASHBOARD_RECIPIENTS = 50_000;
+
+/**
+ * Antecedência aceita para agendar (SPEC 044 §6.3): abaixo de um minuto
+ * é "enviar agora"; acima de 90 dias a intenção já não descreve a
+ * realidade (audiência, template e equipe mudam). Compartilhado entre a
+ * rota interna `POST /api/broadcasts/send` e a API pública
+ * (`POST /api/v1/broadcasts/{id}/schedule`, SPEC 090 F7).
+ */
+export const MIN_SCHEDULE_AHEAD_MS = 60 * 1000;
+export const MAX_SCHEDULE_AHEAD_MS = 90 * 24 * 60 * 60 * 1000;

@@ -46,7 +46,11 @@ import {
   isRecipientNotAllowedError,
 } from '@/lib/whatsapp/phone-utils';
 import { isMessageTemplate } from '@/lib/whatsapp/template-row-guard';
-import { createHeaderMediaResolver } from '@/lib/whatsapp/header-media';
+import {
+  createHeaderMediaResolver,
+  isMediaHeaderTemplate,
+} from '@/lib/whatsapp/header-media';
+import { checkMediaInAccount } from '@/lib/storage/media-ownership';
 import type { MessageTemplate } from '@/types';
 import { findOrCreateContact } from '@/lib/api/v1/contacts';
 import { detectDeadNumberOnFailure } from '@/lib/contacts/whatsapp-status';
@@ -101,6 +105,29 @@ export class BroadcastError extends Error {
     this.name = 'BroadcastError';
     this.code = code;
     this.status = status;
+  }
+}
+
+/**
+ * SPEC 090 Q-20 — a mídia do header é um arquivo DESTA conta (ou URL
+ * externa)? O fan-out assina com `service_role`; sem esta recusa, um
+ * caminho do bucket privado de outra conta seria assinado e enviado.
+ * `header-media.ts` repete a checagem na hora de assinar; esta existe para
+ * recusar com 400 ANTES de criar linhas ou destinatários.
+ */
+export async function assertHeaderMediaInAccount(
+  db: SupabaseClient,
+  accountId: string,
+  url: string | null | undefined
+): Promise<void> {
+  if (!url?.trim()) return;
+  const own = await checkMediaInAccount(db, accountId, url.trim());
+  if (!own.ok) {
+    throw new BroadcastError(
+      'invalid_reference',
+      'The header media is not a file of this account.',
+      400
+    );
   }
 }
 
@@ -343,6 +370,16 @@ export async function createBroadcast(
     );
   }
   const templateRow = (rawTemplateRow as MessageTemplate | null) ?? null;
+
+  // SPEC 090 Q-20 — o header vem da linha do template (este caminho não
+  // aceita mídia no corpo). Recusa antes de criar contatos e linhas.
+  if (isMediaHeaderTemplate(templateRow)) {
+    await assertHeaderMediaInAccount(
+      db,
+      accountId,
+      templateRow?.header_media_url
+    );
+  }
 
   // Resolve each recipient to a contact. Invalid phones are dropped
   // (counted as rejected) rather than aborting the whole broadcast.

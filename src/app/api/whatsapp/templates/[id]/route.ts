@@ -13,6 +13,11 @@ import {
 import { buildMetaTemplatePayload } from '@/lib/whatsapp/template-components';
 import { ensureImageHeaderHandle } from '@/lib/whatsapp/template-header-handle';
 import { resolveMediaUrlForServer } from '@/lib/storage/sign-media';
+import {
+  HEADER_MEDIA_NOT_IN_ACCOUNT_CODE,
+  HEADER_MEDIA_NOT_IN_ACCOUNT_MESSAGE,
+  headerMediaInAccount,
+} from '@/lib/whatsapp/template-header-ownership';
 import { resolveCloudConfigForWaba } from '@/lib/whatsapp/cloud-channels';
 import { ChannelNotConfiguredError } from '@/lib/channels/errors';
 
@@ -158,6 +163,25 @@ export async function PATCH(
     } catch (e) {
       return NextResponse.json(
         { error: e instanceof Error ? e.message : 'Validation failed.' },
+        { status: 400 }
+      );
+    }
+
+    // SPEC 090 Q-25: a URL gravada aqui é assinada com `service_role` por
+    // quem envia o template depois. Arquivo do bucket privado de OUTRA
+    // conta é recusado já na gravação (inclusive em DRY_RUN, que grava).
+    if (
+      !(await headerMediaInAccount(
+        supabase,
+        accountId,
+        payload.header_media_url
+      ))
+    ) {
+      return NextResponse.json(
+        {
+          error: HEADER_MEDIA_NOT_IN_ACCOUNT_MESSAGE,
+          code: HEADER_MEDIA_NOT_IN_ACCOUNT_CODE,
+        },
         { status: 400 }
       );
     }

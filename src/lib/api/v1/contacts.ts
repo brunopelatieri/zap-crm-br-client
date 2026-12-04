@@ -170,6 +170,10 @@ export async function findOrCreateContact(
  * insensitive; missing tags are created). A no-op when `tagNames` is
  * undefined — pass `[]` to clear all tags. Reuses `resolveImportTagIds`
  * so API and CSV-import tag handling stay consistent.
+ *
+ * Returns the tag ids actually attached and detached (SPEC 090 F2: the
+ * contact service records `contact.tagged`/`contact.untagged` only for
+ * real changes). Callers that do not need it ignore the result.
  */
 export async function setContactTags(
   db: SupabaseClient,
@@ -177,14 +181,22 @@ export async function setContactTags(
   auditUserId: string,
   contactId: string,
   tagNames: string[]
-): Promise<void> {
+): Promise<{ added: string[]; removed: string[] }> {
   const { tagIdByKey } = await resolveImportTagIds(db, {
     accountId,
     userId: auditUserId,
     tagNames,
     canCreateTags: true,
   });
-  const desired = new Set(tagIdByKey.values());
+  // `tagIdByKey` maps EVERY tag of the account (it is the lookup table
+  // `resolveImportTagIds` builds), not only the requested ones: the
+  // desired set must come from the requested names. Using its values
+  // attached every account tag to the contact (SPEC 090 F2 finding).
+  const desired = new Set(
+    tagNames
+      .map((name) => tagIdByKey.get(name.trim().toLowerCase()))
+      .filter((id): id is string => typeof id === 'string')
+  );
 
   // Diff against the current joins rather than delete-all-then-insert:
   // a diff only touches tags that actually change, so a mid-operation
@@ -217,6 +229,7 @@ export async function setContactTags(
       .insert(toAdd.map((tag_id) => ({ contact_id: contactId, tag_id })));
     if (error) throw new ContactError('Failed to update contact tags', 500);
   }
+  return { added: toAdd, removed: toRemove };
 }
 
 /** Fetch + serialize a single contact scoped to the account, or null. */

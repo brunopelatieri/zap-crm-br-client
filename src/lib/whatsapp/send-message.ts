@@ -54,6 +54,7 @@ import {
   renderTemplateText,
   type SendTimeParams,
 } from '@/lib/whatsapp/template-send-builder';
+import { checkMediaInAccount } from '@/lib/storage/media-ownership';
 import { resolveMediaUrlForServer } from '@/lib/storage/sign-media';
 import { withSignedHeaderMedia } from '@/lib/whatsapp/header-media';
 
@@ -481,6 +482,17 @@ export async function sendMessageToConversation(
   // cobre os dois casos sem ramificação no chamador.
   let outboundMediaLink = mediaUrl ?? null;
   if (isMediaKind && mediaUrl) {
+    // SPEC 090 Q-20 — na API pública `db` é service_role e assinaria a
+    // pasta de OUTRA conta citada em `media_url`. Recusa antes de assinar
+    // (no painel a RLS do Storage já recusava; a regra é a mesma).
+    const own = await checkMediaInAccount(db, accountId, mediaUrl, mediaPath);
+    if (!own.ok) {
+      throw new SendMessageError(
+        'invalid_reference',
+        'The attachment is not a file of this account.',
+        400
+      );
+    }
     outboundMediaLink = await resolveMediaUrlForServer(db, mediaUrl, mediaPath);
     if (!outboundMediaLink) {
       throw new SendMessageError(

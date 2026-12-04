@@ -120,7 +120,12 @@ export default function AutomationsPage() {
           prev
       );
       const body = await res.json().catch(() => ({}));
-      toast.error(body?.error ?? t('toasts.updateError'));
+      // 409 `reason: 'modified'` (SPEC 090 Q-24): mudou em outro lugar.
+      toast.error(
+        res.status === 409 && body?.reason === 'modified'
+          ? t('toasts.modified')
+          : (body?.error ?? t('toasts.updateError'))
+      );
       return;
     }
     toast.success(next ? t('toasts.activated') : t('toasts.paused'));

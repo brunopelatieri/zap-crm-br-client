@@ -299,7 +299,10 @@ const TEMPLATES: Record<string, FlowTemplate> = {
 };
 
 export function getFlowTemplate(slug: string): FlowTemplate | null {
-  return TEMPLATES[slug] ?? null;
+  // Só chaves próprias: `constructor`, `__proto__`, `toString` vêm do
+  // protótipo e davam 500 em vez de `unknown_template` (SPEC 090 Q-21).
+  if (!Object.hasOwn(TEMPLATES, slug)) return null;
+  return TEMPLATES[slug];
 }
 
 export function listFlowTemplates(): FlowTemplate[] {

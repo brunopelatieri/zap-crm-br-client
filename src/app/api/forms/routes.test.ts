@@ -176,8 +176,10 @@ function memoryForms(initial?: { form?: Form; fields?: FormField[] }) {
         return { data: state.form };
       }
       if (has(ops, 'delete')) {
+        // DELETE … RETURNING id (o serviço confere a linha apagada).
+        const gone = state.form ? [{ id: state.form.id }] : [];
         state.form = null;
-        return {};
+        return { data: gone };
       }
       if (selectedColumns(ops) === 'slug') {
         return { data: state.form ? [{ slug: state.form.slug }] : [] };

@@ -51,6 +51,9 @@ export interface ApiKeyContext {
   accountId: string;
   /** The key row id — for audit logging and the rate-limit bucket. */
   keyId: string;
+  /** The key's label (`api_keys.name`) — what the activity feed shows as
+   *  the actor (SPEC 090 P-21), instead of the raw id. */
+  keyName: string;
   /** Scopes granted to this key. */
   scopes: string[];
   /** Who minted the key (null if that user was later removed). */
@@ -87,6 +90,31 @@ export async function requireApiKey(
   request: Request,
   scope?: ApiScope
 ): Promise<ApiKeyContext> {
+  return authenticate(request, scope ? [scope] : []);
+}
+
+/**
+ * Like `requireApiKey`, but passes when the key holds ANY of `scopes`
+ * (SPEC 090 P-8: e.g. `GET /broadcasts/{id}` readable with
+ * `broadcasts:read` or the legacy `broadcasts:send`). Same order of
+ * checks and the same errors; the 403 names every accepted scope.
+ * An empty list is a programming error, not "no scope required" —
+ * use `requireApiKey(request)` for that.
+ */
+export async function requireApiKeyAny(
+  request: Request,
+  scopes: readonly ApiScope[]
+): Promise<ApiKeyContext> {
+  if (scopes.length === 0) {
+    throw new Error('requireApiKeyAny needs at least one scope');
+  }
+  return authenticate(request, scopes);
+}
+
+async function authenticate(
+  request: Request,
+  anyOf: readonly ApiScope[]
+): Promise<ApiKeyContext> {
   const presented = extractKey(request);
   if (!presented || !looksLikeApiKey(presented)) {
     throw unauthorized();
@@ -107,8 +135,14 @@ export async function requireApiKey(
     throw rateLimited(limit);
   }
 
-  if (scope && !hasScope(row.scopes, scope)) {
-    throw forbidden(`This API key is missing the '${scope}' scope`);
+  if (anyOf.length > 0 && !anyOf.some((s) => hasScope(row.scopes, s))) {
+    throw forbidden(
+      anyOf.length === 1
+        ? `This API key is missing the '${anyOf[0]}' scope`
+        : `This API key needs one of these scopes: ${anyOf
+            .map((s) => `'${s}'`)
+            .join(', ')}`
+    );
   }
 
   // SPEC 062 §4.3 pontos 6 e 7. Este contexto devolve um cliente
@@ -137,6 +171,7 @@ export async function requireApiKey(
     supabase: db,
     accountId: row.account_id,
     keyId: row.id,
+    keyName: row.name,
     scopes: row.scopes,
     createdBy: row.created_by,
   };

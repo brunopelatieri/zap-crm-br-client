@@ -5,8 +5,10 @@ import {
   serializeContact,
   findOrCreateContact,
   resolveAuditUserId,
+  setContactTags,
   ContactError,
 } from './contacts';
+import { fakeDb, type Row } from '@/lib/ai/tools/test-fake-db';
 
 describe('serializeContact', () => {
   it('flattens contact_tags(tags(*)) onto a tags array and nulls missing fields', () => {
@@ -104,5 +106,26 @@ describe('resolveAuditUserId', () => {
     await expect(resolveAuditUserId(db, 'acc-1')).rejects.toBeInstanceOf(
       ContactError
     );
+  });
+});
+
+// SPEC 090 F2 — `resolveImportTagIds` maps every tag of the account;
+// the replace used to attach all of them to the contact.
+describe('setContactTags', () => {
+  it('attaches only the requested tags, not every tag of the account', async () => {
+    const seed: Record<string, Row[]> = {
+      tags: [
+        { id: 't-vip', account_id: 'acc', name: 'VIP' },
+        { id: 't-lead', account_id: 'acc', name: 'Lead' },
+        { id: 't-old', account_id: 'acc', name: 'Old' },
+      ],
+      contact_tags: [{ id: 'ct1', contact_id: 'c1', tag_id: 't-old' }],
+    };
+    const { db, tables } = fakeDb(seed);
+
+    const change = await setContactTags(db, 'acc', 'owner', 'c1', ['lead']);
+
+    expect(tables.contact_tags.map((r) => r.tag_id)).toEqual(['t-lead']);
+    expect(change).toEqual({ added: ['t-lead'], removed: ['t-old'] });
   });
 });

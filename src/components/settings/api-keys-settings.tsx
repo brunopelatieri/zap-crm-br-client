@@ -35,11 +35,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { RequireRole } from '@/components/auth/require-role';
 import { useAuth } from '@/hooks/use-auth';
-import {
-  API_SCOPES,
-  SCOPE_DESCRIPTIONS,
-  type ApiScope,
-} from '@/lib/api-keys/scopes';
+import { SCOPE_GROUPS, splitScope, type ApiScope } from '@/lib/api-keys/scopes';
 import { useTranslations } from 'next-intl';
 import { MetaRelaySettings } from './meta-relay-settings';
 import { SettingsPanelHead } from './settings-panel-head';
@@ -450,28 +446,40 @@ function CreateKeyDialog({
                 <Label className="text-muted-foreground">
                   {t('scopesLabel')}
                 </Label>
-                <div className="border-border space-y-2 rounded-md border p-3">
-                  {API_SCOPES.map((scope) => (
-                    <label
-                      key={scope}
-                      className="flex cursor-pointer items-start gap-2.5"
-                    >
-                      <Checkbox
-                        checked={scopes.includes(scope)}
-                        onCheckedChange={(checked) =>
-                          toggleScope(scope, checked === true)
-                        }
-                        className="mt-0.5"
-                      />
-                      <span className="min-w-0">
-                        <span className="text-foreground block font-mono text-xs">
-                          {scope}
-                        </span>
-                        <span className="text-muted-foreground block text-xs">
-                          {SCOPE_DESCRIPTIONS[scope]}
-                        </span>
-                      </span>
-                    </label>
+                {/* 21 escopos (SPEC 090 §4.1): agrupados por recurso, com
+                    rolagem para o diálogo não passar da altura da tela. */}
+                <div className="border-border max-h-80 space-y-3 overflow-y-auto rounded-md border p-3">
+                  {SCOPE_GROUPS.map((group) => (
+                    <fieldset key={group.resource} className="space-y-2">
+                      <legend className="text-muted-foreground mb-1 text-[11px] font-semibold tracking-wide uppercase">
+                        {t(`scopeGroups.${group.resource}`)}
+                      </legend>
+                      {group.scopes.map((scope) => {
+                        const { resource, action } = splitScope(scope);
+                        return (
+                          <label
+                            key={scope}
+                            className="flex cursor-pointer items-start gap-2.5"
+                          >
+                            <Checkbox
+                              checked={scopes.includes(scope)}
+                              onCheckedChange={(checked) =>
+                                toggleScope(scope, checked === true)
+                              }
+                              className="mt-0.5"
+                            />
+                            <span className="min-w-0">
+                              <span className="text-foreground block font-mono text-xs">
+                                {scope}
+                              </span>
+                              <span className="text-muted-foreground block text-xs">
+                                {t(`scopeDescriptions.${resource}.${action}`)}
+                              </span>
+                            </span>
+                          </label>
+                        );
+                      })}
+                    </fieldset>
                   ))}
                 </div>
                 <p className="text-muted-foreground text-xs">

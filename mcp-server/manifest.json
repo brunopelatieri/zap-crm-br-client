@@ -1,0 +1,142 @@
+{
+  "manifest_version": "0.3",
+  "name": "zap-crm-br-mcp",
+  "display_name": "ZAP CRM BR",
+  "version": "0.2.0",
+  "description": "Opere o seu ZAP CRM BR (CRM para WhatsApp auto-hospedado) pelo Claude: contatos, conversas, mensagens e disparos.",
+  "long_description": "Servidor MCP do **ZAP CRM BR**, uma camada fina sobre a API pública `/api/v1` da sua própria instância. Por padrão é **somente leitura**: as ferramentas que criam, editam, excluem ou disparam só aparecem quando você liga a opção correspondente, e ações que entram em produção ou excluem exigem confirmação explícita. Os escopos da chave de API continuam valendo no servidor.\n\nDerivado do servidor MCP do [wacrm](https://github.com/ArnasDon/wacrm), de ArnasDon. Mantido por Bruno Pelatieri em [zap-crm-br](https://github.com/brunopelatieri/zap-crm-br).",
+  "author": {
+    "name": "Bruno Pelatieri",
+    "url": "https://github.com/brunopelatieri"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/brunopelatieri/zap-crm-br"
+  },
+  "homepage": "https://github.com/brunopelatieri/zap-crm-br/tree/main/mcp-server#readme",
+  "documentation": "https://github.com/brunopelatieri/zap-crm-br/tree/main/mcp-server#readme",
+  "support": "https://github.com/brunopelatieri/zap-crm-br/issues",
+  "license": "MIT",
+  "keywords": ["whatsapp", "crm", "zap-crm-br", "brasil", "mcp"],
+  "server": {
+    "type": "node",
+    "entry_point": "dist/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/dist/index.js"],
+      "env": {
+        "ZAPCRM_BASE_URL": "${user_config.base_url}",
+        "ZAPCRM_API_KEY": "${user_config.api_key}",
+        "ZAPCRM_TOOLSETS": "${user_config.toolsets}",
+        "ZAPCRM_TIMEOUT_MS": "${user_config.timeout_ms}",
+        "ZAPCRM_ENABLE_WRITES": "${user_config.enable_writes}",
+        "ZAPCRM_ENABLE_CONFIG": "${user_config.enable_config}",
+        "ZAPCRM_ENABLE_DELETES": "${user_config.enable_deletes}",
+        "ZAPCRM_ENABLE_BROADCASTS": "${user_config.enable_broadcasts}"
+      }
+    }
+  },
+  "tools": [
+    {
+      "name": "whoami",
+      "description": "Mostra a conta e os escopos da chave de API"
+    },
+    { "name": "list_contacts", "description": "Lista e busca contatos" },
+    { "name": "get_contact", "description": "Lê um contato" },
+    {
+      "name": "list_conversations",
+      "description": "Lista conversas, por status ou contato"
+    },
+    { "name": "get_conversation", "description": "Lê uma conversa" },
+    {
+      "name": "list_messages",
+      "description": "Lista as mensagens de uma conversa"
+    },
+    {
+      "name": "get_broadcast",
+      "description": "Consulta o status de entrega de um disparo"
+    },
+    {
+      "name": "send_message",
+      "description": "Envia uma mensagem no WhatsApp (exige escrita de dados ligada)"
+    },
+    {
+      "name": "create_contact",
+      "description": "Cria ou reaproveita um contato (exige escrita de dados ligada)"
+    },
+    {
+      "name": "update_contact",
+      "description": "Atualiza um contato (exige escrita de dados ligada)"
+    },
+    {
+      "name": "send_broadcast",
+      "description": "Lança um disparo de template (exige disparos ligados e confirmação)"
+    }
+  ],
+  "tools_generated": true,
+  "compatibility": {
+    "platforms": ["darwin", "win32", "linux"],
+    "runtimes": {
+      "node": ">=20.0.0"
+    }
+  },
+  "user_config": {
+    "base_url": {
+      "type": "string",
+      "title": "URL da instância",
+      "description": "Endereço do seu ZAP CRM BR, por exemplo https://crm.exemplo.com.br",
+      "required": true
+    },
+    "api_key": {
+      "type": "string",
+      "title": "Chave de API",
+      "description": "Crie em Configurações → API keys. Os escopos da chave decidem o que é permitido.",
+      "required": true,
+      "sensitive": true
+    },
+    "toolsets": {
+      "type": "string",
+      "title": "Conjuntos de ferramentas",
+      "description": "Separados por vírgula: core, contacts, broadcasts, forms, automations, flows, agent ou all. O core está sempre ligado.",
+      "required": false,
+      "default": "core"
+    },
+    "timeout_ms": {
+      "type": "number",
+      "title": "Tempo limite por chamada (ms)",
+      "description": "Quanto esperar a resposta do CRM antes de desistir da tentativa (1000 a 600000). Lançar disparo, indexar documento e testar o agente esperam mais, o limite do próprio servidor.",
+      "required": false,
+      "default": 30000,
+      "min": 1000,
+      "max": 600000
+    },
+    "enable_writes": {
+      "type": "boolean",
+      "title": "Permitir escrita de dados",
+      "description": "Criar e editar contatos, enviar mensagens e criar rascunhos de disparo.",
+      "required": false,
+      "default": false
+    },
+    "enable_config": {
+      "type": "boolean",
+      "title": "Permitir alterar configuração",
+      "description": "Criar e editar agente, base de conhecimento, formulários, automações e fluxos. O que entra em produção ainda pede confirmação.",
+      "required": false,
+      "default": false
+    },
+    "enable_deletes": {
+      "type": "boolean",
+      "title": "Permitir exclusões",
+      "description": "Ferramentas que excluem. Cada exclusão pede confirmação e o nome exato do recurso.",
+      "required": false,
+      "default": false
+    },
+    "enable_broadcasts": {
+      "type": "boolean",
+      "title": "Permitir disparos em massa",
+      "description": "Lançar e agendar disparos. Cada lançamento pede confirmação.",
+      "required": false,
+      "default": false
+    }
+  }
+}

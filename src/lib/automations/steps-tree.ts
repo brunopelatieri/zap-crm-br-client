@@ -1,3 +1,5 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+
 import { supabaseAdmin } from './admin-client';
 
 // ------------------------------------------------------------
@@ -6,6 +8,11 @@ import { supabaseAdmin } from './admin-client';
 // under `branches: { yes: [...], no: [...] }`. We walk the tree and
 // assign stable UUIDs so parent_step_id references resolve in a
 // single INSERT.
+//
+// Gravar (SPEC 090 Q-12): o serviço de automações manda as linhas de
+// `buildStepRows` à RPC `automation_steps_replace_for_account` (migração
+// 114), que troca tudo numa transação com a automação travada na conta.
+// Este módulo só monta as linhas e lê a árvore.
 // ------------------------------------------------------------
 
 export interface BuilderStepInput {
@@ -18,9 +25,12 @@ export interface BuilderStepInput {
   parent_index?: number | null;
 }
 
-interface InsertRow {
+/**
+ * Linha plana de `automation_steps` como a RPC da 114 a recebe. Sem
+ * `automation_id`: a RPC usa o da automação travada na conta.
+ */
+export interface StepRow {
   id: string;
-  automation_id: string;
   parent_step_id: string | null;
   branch: 'yes' | 'no' | null;
   step_type: string;
@@ -33,31 +43,20 @@ const uid = () =>
     ? crypto.randomUUID()
     : Math.random().toString(36).slice(2) + Date.now().toString(36);
 
-export async function replaceSteps(
-  automationId: string,
-  input: BuilderStepInput[]
-): Promise<string | null> {
-  const admin = supabaseAdmin();
-  const { error: delErr } = await admin
-    .from('automation_steps')
-    .delete()
-    .eq('automation_id', automationId);
-  if (delErr) return delErr.message;
-  return insertSteps(automationId, input);
-}
-
-export async function insertSteps(
-  automationId: string,
-  input: BuilderStepInput[]
-): Promise<string | null> {
-  if (!input || input.length === 0) return null;
+/**
+ * Árvore do builder (ou a lista plana dos modelos) → linhas planas, com os
+ * ids já resolvidos (`parent_step_id` aponta para uma linha da MESMA
+ * lista). Lista vazia = a automação fica sem passos.
+ */
+export function buildStepRows(input: BuilderStepInput[]): StepRow[] {
+  if (!input || input.length === 0) return [];
 
   const looksFlat = input.some(
     (s) => s.branch !== undefined || s.parent_index !== undefined
   );
   const tree = looksFlat ? seedsToTree(input) : input;
 
-  const rows: InsertRow[] = [];
+  const rows: StepRow[] = [];
   function walk(
     steps: BuilderStepInput[],
     parentId: string | null,
@@ -67,7 +66,6 @@ export async function insertSteps(
       const id = s.id ?? uid();
       rows.push({
         id,
-        automation_id: automationId,
         parent_step_id: parentId,
         branch,
         step_type: s.step_type,
@@ -81,10 +79,7 @@ export async function insertSteps(
     });
   }
   walk(tree, null, null);
-
-  if (rows.length === 0) return null;
-  const { error } = await supabaseAdmin().from('automation_steps').insert(rows);
-  return error?.message ?? null;
+  return rows;
 }
 
 function seedsToTree(seeds: BuilderStepInput[]): BuilderStepInput[] {
@@ -126,9 +121,10 @@ interface DbStep {
 }
 
 export async function loadStepsTree(
-  automationId: string
+  automationId: string,
+  db: SupabaseClient = supabaseAdmin()
 ): Promise<BuilderStepNode[]> {
-  const { data, error } = await supabaseAdmin()
+  const { data, error } = await db
     .from('automation_steps')
     .select('*')
     .eq('automation_id', automationId)

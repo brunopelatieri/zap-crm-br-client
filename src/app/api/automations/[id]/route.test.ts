@@ -14,6 +14,12 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 //
 // Os dois só aparecem na rota: o banco é quem desativa, e o valor cru só
 // existe aqui. Daí um teste de rota, e não de lib.
+//
+// SPEC 090 Q-12 (migração 114): a gravação virou UMA chamada à RPC
+// `automation_steps_replace_for_account`, e a reativação depois do gatilho
+// da 075 acontece dentro dela, na mesma transação (conferida no Postgres
+// descartável e no `scripts/verify-114-atomic-steps-nodes.sql`). Aqui fica
+// o que a rota decide: o corpo normalizado que vai para a RPC.
 // ---------------------------------------------------------------------------
 
 const h = vi.hoisted(() => ({
@@ -22,17 +28,10 @@ const h = vi.hoisted(() => ({
     existing: {} as Record<string, unknown>,
     /** Linha de `channels` que a conta tem. */
     channel: null as Record<string, unknown> | null,
-    /** Todo UPDATE em `automations`, na ordem. */
+    /** Todo UPDATE direto em `automations` (deve ficar vazio: Q-12). */
     updates: [] as Record<string, unknown>[],
-    /** Filtros `.eq()` de cada UPDATE, na mesma ordem de `updates`. */
-    updateFilters: [] as [string, unknown][][],
-    /**
-     * Simula a trava otimista da reativação (achado de code review):
-     * `false` = a segunda UPDATE (`is_active: true`) não acha a linha
-     * (uma requisição concorrente já mudou o estado) — o teste confere
-     * que a rota não trata isso como erro.
-     */
-    reactivationMatches: true,
+    /** Toda chamada de RPC, na ordem. */
+    rpcCalls: [] as { name: string; args: Record<string, unknown> }[],
   },
 }));
 
@@ -47,7 +46,7 @@ vi.mock('@/lib/activity/record', () => ({
 }));
 
 vi.mock('@/lib/automations/steps-tree', () => ({
-  replaceSteps: vi.fn(async () => null),
+  buildStepRows: vi.fn(() => []),
   loadStepsTree: vi.fn(async () => [
     { step_type: 'send_message', step_config: { text: 'oi' } },
   ]),
@@ -73,21 +72,9 @@ vi.mock('@/lib/automations/admin-client', () => {
           // `settle()` mais de uma vez via `.select()` + `then`).
           if (!recorded) {
             state.updates.push(payload ?? {});
-            state.updateFilters.push(filters.slice());
             recorded = true;
           }
-          // A trava otimista (`.eq('is_active', false)`) da reativação:
-          // simula "achou a linha" vs "requisição concorrente já mudou
-          // o estado" via `reactivationMatches`.
-          const isReactivation =
-            Object.keys(payload ?? {}).length === 1 &&
-            (payload as Record<string, unknown>)?.is_active === true;
-          const data = isReactivation
-            ? state.reactivationMatches
-              ? [{ id: 'auto-1' }]
-              : []
-            : null;
-          return { data, error: null };
+          return { data: null, error: null };
         }
         return { data: state.existing, error: null };
       }
@@ -111,7 +98,15 @@ vi.mock('@/lib/automations/admin-client', () => {
     return b;
   }
 
-  return { supabaseAdmin: () => ({ from: (t: string) => builder(t) }) };
+  return {
+    supabaseAdmin: () => ({
+      from: (t: string) => builder(t),
+      rpc: (name: string, args: Record<string, unknown>) => {
+        state.rpcCalls.push({ name, args });
+        return Promise.resolve({ data: null, error: null });
+      },
+    }),
+  };
 });
 
 import { PATCH } from './route';
@@ -136,8 +131,7 @@ function patch(body: unknown) {
 beforeEach(() => {
   h.state.channel = CHANNEL;
   h.state.updates = [];
-  h.state.updateFilters = [];
-  h.state.reactivationMatches = true;
+  h.state.rpcCalls = [];
   h.state.existing = {
     id: 'auto-1',
     user_id: 'user-1',
@@ -147,6 +141,7 @@ beforeEach(() => {
     trigger_type: 'new_message_received',
     trigger_config: {},
     channel_id: 'ch-a',
+    updated_at: '2026-12-04T12:00:00.000Z',
   };
   recordActivityMock.mockClear();
 });
@@ -192,67 +187,45 @@ describe('PATCH — SPEC 075 F4: feed de atividade', () => {
 describe('PATCH — voltar para "Todos os números" (SPEC 065 D-8)', () => {
   // O gatilho da 075 é BEFORE e escreve `NEW.is_active := FALSE`. A rota
   // validou a automação como ATIVA e respondia `{ ok: true }` — ela
-  // parava de disparar sem nada dizer por quê.
-  it('reativa a automação na mesma requisição, com UPDATE separado', async () => {
+  // parava de disparar sem nada dizer por quê. Desde a 114 a RPC religa a
+  // automação na MESMA transação (antes: um segundo UPDATE, com trava
+  // otimista e janela de corrida entre os dois).
+  const rpcPatch = () => h.state.rpcCalls[0]?.args.p_patch;
+
+  it('uma chamada só à RPC, com a conta e o canal null; nenhum UPDATE direto', async () => {
     const res = await patch({ channel_id: null });
 
     expect(res.status).toBe(200);
-    // Primeiro UPDATE grava o escopo; o segundo desfaz a desativação do
-    // gatilho e NÃO toca em `channel_id` (senão o gatilho dispararia de
-    // novo e anularia a reativação).
-    expect(h.state.updates).toHaveLength(2);
-    expect(h.state.updates[0]).toMatchObject({ channel_id: null });
-    expect(h.state.updates[1]).toEqual({ is_active: true });
-    expect(h.state.updates[1]).not.toHaveProperty('channel_id');
+    expect(h.state.updates).toHaveLength(0);
+    expect(h.state.rpcCalls).toEqual([
+      {
+        name: 'automation_steps_replace_for_account',
+        args: {
+          p_account: 'acct-1',
+          p_automation: 'auto-1',
+          p_steps: null,
+          p_patch: { channel_id: null },
+          // Q-24: a automação ativa foi validada com o que o servidor
+          // leu; a RPC confere, com a linha travada, que nada mudou.
+          p_expected_active: true,
+          p_expected_updated_at: '2026-12-04T12:00:00.000Z',
+        },
+      },
+    ]);
   });
 
-  // Achado de code review: as duas UPDATEs não são uma transação — a
-  // reativação precisa de uma trava otimista (`.eq('is_active', false)`)
-  // para não sobrescrever cegamente uma mudança concorrente na mesma
-  // automação, entre o UPDATE que o gatilho desativou e este que a
-  // reativaria.
-  it('a reativação só escreve se a linha ainda estiver desativada (trava otimista)', async () => {
-    await patch({ channel_id: null });
-
-    const reactivationFilters = h.state.updateFilters[1];
-    expect(reactivationFilters).toContainEqual(['is_active', false]);
-    expect(reactivationFilters).toContainEqual(['id', 'auto-1']);
-  });
-
-  it('reativação sem linha casada (requisição concorrente) não vira 500', async () => {
-    h.state.reactivationMatches = false;
-
-    const res = await patch({ channel_id: null });
-
-    // A UPDATE aconteceu (a rota não sabe fazer diferente sem outra
-    // leitura), mas não achar a linha é um caso ESPERADO — outra
-    // requisição já decidiu o estado final — e não um erro do servidor.
-    expect(res.status).toBe(200);
-    expect(h.state.updates).toHaveLength(2);
-  });
-
-  it('automação já inativa não é reativada por acidente', async () => {
+  it('não manda is_active: quem decide religar é a RPC, pela linha travada', async () => {
     h.state.existing.is_active = false;
 
     await patch({ channel_id: null });
 
-    expect(h.state.updates).toHaveLength(1);
-    expect(h.state.updates[0]).toMatchObject({ channel_id: null });
+    expect(rpcPatch()).toEqual({ channel_id: null });
   });
 
-  it('quem já estava sem canal não dispara reativação nenhuma', async () => {
-    h.state.existing.channel_id = null;
-
-    await patch({ channel_id: null });
-
-    expect(h.state.updates).toHaveLength(1);
-  });
-
-  it('desativar de propósito no mesmo PATCH continua desativando', async () => {
+  it('desativar de propósito no mesmo PATCH vai junto para a RPC', async () => {
     await patch({ channel_id: null, is_active: false });
 
-    expect(h.state.updates).toHaveLength(1);
-    expect(h.state.updates[0]).toMatchObject({ is_active: false });
+    expect(rpcPatch()).toEqual({ channel_id: null, is_active: false });
   });
 });
 
@@ -264,8 +237,9 @@ describe('PATCH — normalização de channel_id (SPEC 065 §6)', () => {
     const res = await patch({ channel_id: '' });
 
     expect(res.status).toBe(200);
-    expect(h.state.updates[0].channel_id).toBeNull();
-    expect(h.state.updates[0].channel_id).not.toBe('');
+    const sent = h.state.rpcCalls[0].args.p_patch as Record<string, unknown>;
+    expect(sent.channel_id).toBeNull();
+    expect(sent.channel_id).not.toBe('');
   });
 
   it('canal de outra conta (ou inexistente) recusa com 400 e código estável', async () => {
@@ -278,5 +252,6 @@ describe('PATCH — normalização de channel_id (SPEC 065 §6)', () => {
       code: 'channel_not_in_account',
     });
     expect(h.state.updates).toHaveLength(0);
+    expect(h.state.rpcCalls).toHaveLength(0);
   });
 });

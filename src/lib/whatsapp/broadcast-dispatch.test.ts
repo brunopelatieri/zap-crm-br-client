@@ -1,3 +1,4 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const adminState = vi.hoisted(() => ({ client: undefined as unknown }));
@@ -50,6 +51,21 @@ interface Scenario {
    * rascunho foi apagado, ou já saiu de `draft` (outra aba disparou).
    */
   adoptedDraftMissing?: boolean;
+  /**
+   * SPEC 090 P-1 — o rascunho `bc-1` pertence a ESTA conta. Com o
+   * `service_role` da chave de API não há RLS: o UPDATE de adoção só casa
+   * a linha se os próprios filtros a escoparem à conta certa.
+   */
+  draftAccountId?: string;
+  /**
+   * SPEC 090 Q-14 — `updated_at` atual do rascunho `bc-1` e o status que a
+   * releitura devolve. Uma adoção com `.eq('updated_at', X)` só casa se
+   * `X` for este valor.
+   */
+  draftUpdatedAt?: string;
+  draftStatus?: string;
+  /** Falha do banco no UPDATE de adoção (não "zero linhas"). */
+  adoptUpdateError?: { code: string; message: string };
 }
 
 const recipientUpdates: { ids: unknown; patch: Record<string, unknown> }[] = [];
@@ -77,6 +93,10 @@ function makeDb(scenario: Scenario) {
     recipientInsertError = null,
     stagingRows = [],
     adoptedDraftMissing = false,
+    draftAccountId,
+    draftUpdatedAt,
+    draftStatus = 'draft',
+    adoptUpdateError,
   } = scenario;
 
   // Um teste A/B insere DUAS linhas em `broadcasts`; devolver o mesmo id
@@ -193,10 +213,33 @@ function makeDb(scenario: Scenario) {
           // Só um UPDATE que pede a linha de volta (`.select(...)`) é uma
           // ADOÇÃO; os outros (marcar como falho) descartam o retorno.
           if (ops.some((o) => o.fn === 'select')) {
-            return adoptedDraftMissing
-              ? { data: null }
-              : { data: { id: 'bc-1', scheduled_at: SCHEDULED_AT } };
+            if (adoptedDraftMissing) return { data: null };
+            if (adoptUpdateError)
+              return { data: null, error: adoptUpdateError };
+            // Sem RLS (service_role), o UPDATE casa a linha `bc-1` de
+            // `draftAccountId` sempre que nenhum filtro a exclui.
+            if (draftAccountId !== undefined) {
+              const eqs = ops.filter((o) => o.fn === 'eq').map((o) => o.args);
+              const excluded = eqs.some(
+                ([col, val]) =>
+                  (col === 'id' && val !== 'bc-1') ||
+                  (col === 'account_id' && val !== draftAccountId)
+              );
+              if (excluded) return { data: null };
+            }
+            const stale = ops.some(
+              (o) =>
+                o.fn === 'eq' &&
+                o.args[0] === 'updated_at' &&
+                o.args[1] !== draftUpdatedAt
+            );
+            if (stale) return { data: null };
+            return { data: { id: 'bc-1', scheduled_at: SCHEDULED_AT } };
           }
+        }
+        // Releitura depois de uma adoção que não casou (Q-14).
+        if (opArgs(ops, 'select')?.[0] === 'status') {
+          return { data: { status: draftStatus } };
         }
         return { data: null };
       }
@@ -1482,5 +1525,443 @@ describe('scheduleDashboardBroadcast — teste A/B (§6.6)', () => {
       parent_broadcast_id: 'bc-1',
       template_name: 'promo-b',
     });
+  });
+});
+
+// SPEC 090 P-1 — com a chave de API o cliente é `service_role`, sem RLS:
+// a adoção de rascunho precisa do `.eq('account_id')` explícito, senão um
+// `draftId` de OUTRA conta é adotado (e enviado com os dados desta).
+describe('adoção de rascunho escopada à conta (SPEC 090 P-1)', () => {
+  const OTHER_ACCOUNT = 'acct-outra';
+  const AT = new Date('2026-08-10T12:00:00.000Z');
+
+  it('planDashboardBroadcast: draftId de outra conta não é adotado', async () => {
+    const mock = makeDb({
+      contacts: [contact('c-1', '+5511999990001')],
+      template: TEMPLATE_ROW,
+      draftAccountId: OTHER_ACCOUNT,
+    });
+
+    await expect(
+      planDashboardBroadcast(mock.db, {
+        accountId: ACCOUNT,
+        userId: USER,
+        input: BASE_INPUT,
+        batchLimit: 100,
+        adoptBroadcastId: 'bc-1',
+      })
+    ).rejects.toMatchObject({ code: 'draft_not_found' });
+    expect(broadcastInserts).toHaveLength(0);
+    expect(broadcastUpdateFilters[0]).toContainEqual(['account_id', ACCOUNT]);
+  });
+
+  it('planDashboardBroadcast: audiência staged de outra conta também não', async () => {
+    const mock = makeDb({
+      contacts: [contact('c-1', '+5511999990001')],
+      template: TEMPLATE_ROW,
+      draftAccountId: OTHER_ACCOUNT,
+      stagingRows: [
+        { phone: '+5511999990001', name: null, existing_contact_id: 'c-1' },
+      ],
+    });
+
+    await expect(
+      planDashboardBroadcast(mock.db, {
+        accountId: ACCOUNT,
+        userId: USER,
+        input: {
+          ...BASE_INPUT,
+          audience: { type: 'staged' as const, draftId: 'bc-1' },
+        },
+        batchLimit: 100,
+      })
+    ).rejects.toMatchObject({ code: 'draft_not_found' });
+  });
+
+  it('planDashboardBroadcast: o caminho do cron (rowAlreadyClaimed) também filtra a conta', async () => {
+    const mock = makeDb({
+      contacts: [contact('c-1', '+5511999990001')],
+      template: TEMPLATE_ROW,
+      draftAccountId: ACCOUNT,
+    });
+
+    const plan = await planDashboardBroadcast(mock.db, {
+      accountId: ACCOUNT,
+      userId: USER,
+      input: BASE_INPUT,
+      batchLimit: 100,
+      adoptBroadcastId: 'bc-1',
+      rowAlreadyClaimed: true,
+    });
+    expect(plan.broadcastId).toBe('bc-1');
+    expect(broadcastUpdateFilters[0]).toContainEqual(['account_id', ACCOUNT]);
+  });
+
+  it('scheduleDashboardBroadcast: draftId de outra conta não é adotado', async () => {
+    const mock = makeDb({
+      contacts: [contact('c-1', '+5511999990001')],
+      template: TEMPLATE_ROW,
+      draftAccountId: OTHER_ACCOUNT,
+    });
+
+    await expect(
+      scheduleDashboardBroadcast(mock.db, {
+        accountId: ACCOUNT,
+        userId: USER,
+        input: {
+          ...BASE_INPUT,
+          audience: { type: 'tags' as const, tagIds: ['t-1'] },
+        },
+        scheduledAt: AT,
+        timeZone: 'America/Sao_Paulo',
+        windowOverride: false,
+        adoptBroadcastId: 'bc-1',
+      })
+    ).rejects.toMatchObject({ code: 'draft_not_found' });
+    expect(broadcastInserts).toHaveLength(0);
+  });
+
+  it('a mesma conta continua adotando normalmente', async () => {
+    const mock = makeDb({
+      contacts: [contact('c-1', '+5511999990001')],
+      template: TEMPLATE_ROW,
+      draftAccountId: ACCOUNT,
+    });
+
+    const result = await scheduleDashboardBroadcast(mock.db, {
+      accountId: ACCOUNT,
+      userId: USER,
+      input: {
+        ...BASE_INPUT,
+        audience: { type: 'tags' as const, tagIds: ['t-1'] },
+      },
+      scheduledAt: AT,
+      timeZone: 'America/Sao_Paulo',
+      windowOverride: false,
+      adoptBroadcastId: 'bc-1',
+    });
+    expect(result.broadcastId).toBe('bc-1');
+    expect(broadcastUpdateFilters[0]).toContainEqual(['account_id', ACCOUNT]);
+  });
+});
+
+// SPEC 090 Q-14 — a API lê o rascunho, confere e só depois adota. Um
+// `PATCH` nesse intervalo não pode ser sobrescrito pelos valores lidos
+// antes: a adoção exige o `updated_at` lido, e a linha que mudou vira
+// `draft_changed` (409) sem inserir nem enviar nada.
+describe('adoção com updated_at esperado (SPEC 090 Q-14)', () => {
+  const READ_AT = '2026-12-04T10:00:00.123456+00:00';
+  const PATCHED_AT = '2026-12-04T10:00:01.654321+00:00';
+  const AT = new Date('2026-08-10T12:00:00.000Z');
+  const TAGS_INPUT = {
+    ...BASE_INPUT,
+    audience: { type: 'tags' as const, tagIds: ['t-1'] },
+  };
+
+  it('planDashboardBroadcast: a adoção leva o updated_at lido, como string', async () => {
+    const mock = makeDb({
+      contacts: [contact('c-1', '+5511999990001')],
+      template: TEMPLATE_ROW,
+      draftUpdatedAt: READ_AT,
+    });
+    const plan = await planDashboardBroadcast(mock.db, {
+      accountId: ACCOUNT,
+      userId: USER,
+      input: BASE_INPUT,
+      batchLimit: 100,
+      adoptBroadcastId: 'bc-1',
+      expectedUpdatedAt: READ_AT,
+    });
+    expect(plan.broadcastId).toBe('bc-1');
+    expect(broadcastUpdateFilters[0]).toContainEqual(['updated_at', READ_AT]);
+    expect(broadcastUpdateFilters[0]).toContainEqual(['status', 'draft']);
+  });
+
+  it('planDashboardBroadcast: PATCH depois da leitura → draft_changed 409, nada criado', async () => {
+    const mock = makeDb({
+      contacts: [contact('c-1', '+5511999990001')],
+      template: TEMPLATE_ROW,
+      draftUpdatedAt: PATCHED_AT,
+    });
+    await expect(
+      planDashboardBroadcast(mock.db, {
+        accountId: ACCOUNT,
+        userId: USER,
+        input: BASE_INPUT,
+        batchLimit: 100,
+        adoptBroadcastId: 'bc-1',
+        expectedUpdatedAt: READ_AT,
+      })
+    ).rejects.toMatchObject({ code: 'draft_changed', status: 409 });
+    expect(broadcastInserts).toHaveLength(0);
+    expect(mock.callsFor('broadcast_recipients')).toHaveLength(0);
+  });
+
+  it('planDashboardBroadcast: linha que saiu de draft continua draft_not_found', async () => {
+    const mock = makeDb({
+      contacts: [contact('c-1', '+5511999990001')],
+      template: TEMPLATE_ROW,
+      draftUpdatedAt: PATCHED_AT,
+      draftStatus: 'sending',
+    });
+    await expect(
+      planDashboardBroadcast(mock.db, {
+        accountId: ACCOUNT,
+        userId: USER,
+        input: BASE_INPUT,
+        batchLimit: 100,
+        adoptBroadcastId: 'bc-1',
+        expectedUpdatedAt: READ_AT,
+      })
+    ).rejects.toMatchObject({ code: 'draft_not_found' });
+  });
+
+  it('painel e cron (sem expectedUpdatedAt) não ganham a precondição', async () => {
+    const mock = makeDb({
+      contacts: [contact('c-1', '+5511999990001')],
+      template: TEMPLATE_ROW,
+      draftUpdatedAt: PATCHED_AT,
+    });
+    await planDashboardBroadcast(mock.db, {
+      accountId: ACCOUNT,
+      userId: USER,
+      input: BASE_INPUT,
+      batchLimit: 100,
+      adoptBroadcastId: 'bc-1',
+    });
+    await planDashboardBroadcast(mock.db, {
+      accountId: ACCOUNT,
+      userId: USER,
+      input: BASE_INPUT,
+      batchLimit: 100,
+      adoptBroadcastId: 'bc-1',
+      rowAlreadyClaimed: true,
+    });
+    for (const filters of broadcastUpdateFilters) {
+      expect(filters.map((f) => f[0])).not.toContain('updated_at');
+    }
+  });
+
+  it('scheduleDashboardBroadcast: PATCH depois da leitura → draft_changed, nada inserido', async () => {
+    const mock = makeDb({
+      contacts: [],
+      template: TEMPLATE_ROW,
+      draftUpdatedAt: PATCHED_AT,
+    });
+    await expect(
+      scheduleDashboardBroadcast(mock.db, {
+        accountId: ACCOUNT,
+        userId: USER,
+        input: TAGS_INPUT,
+        scheduledAt: AT,
+        timeZone: 'America/Sao_Paulo',
+        windowOverride: false,
+        adoptBroadcastId: 'bc-1',
+        expectedUpdatedAt: READ_AT,
+      })
+    ).rejects.toMatchObject({ code: 'draft_changed', status: 409 });
+    expect(broadcastInserts).toHaveLength(0);
+  });
+
+  it('scheduleDashboardBroadcast: sem PATCH no meio, agenda com a precondição', async () => {
+    const mock = makeDb({
+      contacts: [],
+      template: TEMPLATE_ROW,
+      draftUpdatedAt: READ_AT,
+    });
+    const result = await scheduleDashboardBroadcast(mock.db, {
+      accountId: ACCOUNT,
+      userId: USER,
+      input: TAGS_INPUT,
+      scheduledAt: AT,
+      timeZone: 'America/Sao_Paulo',
+      windowOverride: false,
+      adoptBroadcastId: 'bc-1',
+      expectedUpdatedAt: READ_AT,
+    });
+    expect(result.broadcastId).toBe('bc-1');
+    expect(broadcastUpdateFilters[0]).toContainEqual(['updated_at', READ_AT]);
+  });
+
+  it('falha do banco na adoção não vira "releia e repita" (409)', async () => {
+    for (const run of [
+      (db: SupabaseClient) =>
+        planDashboardBroadcast(db, {
+          accountId: ACCOUNT,
+          userId: USER,
+          input: BASE_INPUT,
+          batchLimit: 100,
+          adoptBroadcastId: 'bc-1',
+          expectedUpdatedAt: READ_AT,
+        }),
+      (db: SupabaseClient) =>
+        scheduleDashboardBroadcast(db, {
+          accountId: ACCOUNT,
+          userId: USER,
+          input: TAGS_INPUT,
+          scheduledAt: AT,
+          timeZone: 'America/Sao_Paulo',
+          windowOverride: false,
+          adoptBroadcastId: 'bc-1',
+          expectedUpdatedAt: READ_AT,
+        }),
+    ]) {
+      const mock = makeDb({
+        contacts: [contact('c-1', '+5511999990001')],
+        template: TEMPLATE_ROW,
+        draftUpdatedAt: READ_AT,
+        adoptUpdateError: { code: '23514', message: 'check violation' },
+      });
+      await expect(run(mock.db)).rejects.toMatchObject({
+        code: 'draft_not_found',
+      });
+    }
+  });
+});
+
+// SPEC 090 Q-20 — o fan-out assina a mídia do header com service_role.
+// Um caminho do bucket privado de OUTRA conta é recusado com 400 antes de
+// existir linha, no envio (painel, API, cron) e no agendamento.
+describe('mídia do header de outra conta (SPEC 090 Q-20)', () => {
+  const STORAGE =
+    'https://proj.supabase.co/storage/v1/object/public/chat-media';
+  const OTHER = `${STORAGE}/account-outra/1-banner.png`;
+  const TRAVERSAL = `${STORAGE}/account-${ACCOUNT}/%252e%252e/account-outra/1.png`;
+  const OWN = `${STORAGE}/account-${ACCOUNT}/1-banner.png`;
+  const IMAGE_TEMPLATE = { ...TEMPLATE_ROW, header_type: 'image' };
+  const AT = new Date('2026-08-10T12:00:00.000Z');
+
+  for (const [label, url] of [
+    ['de outra conta', OTHER],
+    ['com ..', TRAVERSAL],
+  ] as const) {
+    it(`planDashboardBroadcast: header ${label} → 400 invalid_reference, nada criado`, async () => {
+      const mock = makeDb({
+        contacts: [contact('c-1', '+5511999990001')],
+        template: IMAGE_TEMPLATE,
+      });
+      await expect(
+        planDashboardBroadcast(mock.db, {
+          accountId: ACCOUNT,
+          userId: USER,
+          input: { ...BASE_INPUT, headerMediaUrl: url },
+          batchLimit: 100,
+        })
+      ).rejects.toMatchObject({ code: 'invalid_reference', status: 400 });
+      expect(broadcastInserts).toHaveLength(0);
+      expect(mock.callsFor('broadcast_recipients')).toHaveLength(0);
+    });
+
+    it(`scheduleDashboardBroadcast: header ${label} → 400, nada agendado`, async () => {
+      const mock = makeDb({ contacts: [], template: IMAGE_TEMPLATE });
+      await expect(
+        scheduleDashboardBroadcast(mock.db, {
+          accountId: ACCOUNT,
+          userId: USER,
+          input: { ...BASE_INPUT, headerMediaUrl: url },
+          scheduledAt: AT,
+          timeZone: 'America/Sao_Paulo',
+          windowOverride: false,
+        })
+      ).rejects.toMatchObject({ code: 'invalid_reference', status: 400 });
+      expect(broadcastInserts).toHaveLength(0);
+    });
+  }
+
+  it('a mídia guardada no TEMPLATE também conta (sem override)', async () => {
+    const mock = makeDb({
+      contacts: [contact('c-1', '+5511999990001')],
+      template: { ...IMAGE_TEMPLATE, header_media_url: OTHER },
+    });
+    await expect(
+      planDashboardBroadcast(mock.db, {
+        accountId: ACCOUNT,
+        userId: USER,
+        input: BASE_INPUT,
+        batchLimit: 100,
+      })
+    ).rejects.toMatchObject({ code: 'invalid_reference' });
+    expect(broadcastInserts).toHaveLength(0);
+  });
+
+  it('agendar: a mídia padrão do TEMPLATE também conta (sem override)', async () => {
+    const mock = makeDb({
+      contacts: [],
+      template: { ...IMAGE_TEMPLATE, header_media_url: OTHER },
+    });
+    await expect(
+      scheduleDashboardBroadcast(mock.db, {
+        accountId: ACCOUNT,
+        userId: USER,
+        input: BASE_INPUT,
+        scheduledAt: AT,
+        timeZone: 'America/Sao_Paulo',
+        windowOverride: false,
+      })
+    ).rejects.toMatchObject({ code: 'invalid_reference', status: 400 });
+    expect(broadcastInserts).toHaveLength(0);
+  });
+
+  it('template sem header de mídia ignora uma URL esquecida na linha', async () => {
+    const mock = makeDb({
+      contacts: [contact('c-1', '+5511999990001')],
+      template: TEMPLATE_ROW,
+    });
+    const plan = await planDashboardBroadcast(mock.db, {
+      accountId: ACCOUNT,
+      userId: USER,
+      input: { ...BASE_INPUT, headerMediaUrl: OTHER },
+      batchLimit: 100,
+    });
+    expect(plan.broadcastId).toBeTruthy();
+    const scheduled = await scheduleDashboardBroadcast(
+      makeDb({ contacts: [], template: TEMPLATE_ROW }).db,
+      {
+        accountId: ACCOUNT,
+        userId: USER,
+        input: { ...BASE_INPUT, headerMediaUrl: OTHER },
+        scheduledAt: AT,
+        timeZone: 'America/Sao_Paulo',
+        windowOverride: false,
+      }
+    );
+    expect(scheduled.broadcastId).toBeTruthy();
+  });
+
+  it('variante B do A/B agendado com mídia de outra conta → 400', async () => {
+    const mock = makeDb({ contacts: [], template: IMAGE_TEMPLATE });
+    await expect(
+      scheduleDashboardBroadcast(mock.db, {
+        accountId: ACCOUNT,
+        userId: USER,
+        input: BASE_INPUT,
+        variant: {
+          templateName: 'promo-b',
+          templateLanguage: 'pt_BR',
+          variables: {},
+          headerMediaUrl: OTHER,
+        },
+        scheduledAt: AT,
+        timeZone: 'America/Sao_Paulo',
+        windowOverride: false,
+      })
+    ).rejects.toMatchObject({ code: 'invalid_reference' });
+    expect(broadcastInserts).toHaveLength(0);
+  });
+
+  it('mídia da própria conta e URL externa continuam aceitas', async () => {
+    for (const url of [OWN, 'https://cdn.example.com/banner.png']) {
+      const mock = makeDb({
+        contacts: [contact('c-1', '+5511999990001')],
+        template: IMAGE_TEMPLATE,
+      });
+      const plan = await planDashboardBroadcast(mock.db, {
+        accountId: ACCOUNT,
+        userId: USER,
+        input: { ...BASE_INPUT, headerMediaUrl: url },
+        batchLimit: 100,
+      });
+      expect(plan.templateRow?.header_media_url).toBe(url);
+    }
   });
 });

@@ -69,6 +69,24 @@ describe('logBroadcastAudit — ponte com account_activity_log (SPEC 075)', () =
     );
   });
 
+  it('ator "api" quando a API pública passa `actor` (SPEC 090 F7)', async () => {
+    await logBroadcastAudit(makeDb(), {
+      accountId: 'acct-1',
+      event: 'canceled',
+      broadcastId: 'bcast-1',
+      actorUserId: null,
+      actor: { kind: 'api', keyId: 'key-1', keyName: 'Zapier' },
+    });
+
+    expect(recordActivityMock).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.objectContaining({
+        action: 'broadcast.canceled',
+        actor: { kind: 'api', keyId: 'key-1', keyName: 'Zapier' },
+      })
+    );
+  });
+
   it.each(['rescheduled', 'postponed_window', 'failed'] as const)(
     '%s NÃO gera evento (fora do catálogo v1)',
     async (event) => {

@@ -1,22 +1,30 @@
 {
-  "name": "wacrm-mcp",
-  "version": "0.1.1",
-  "mcpName": "io.github.ArnasDon/wacrm-mcp",
-  "description": "Model Context Protocol (MCP) server for wacrm — drive your self-hosted WhatsApp CRM from Claude, Cursor, and other MCP clients.",
+  "name": "zap-crm-br-mcp",
+  "version": "0.2.0",
+  "mcpName": "io.github.brunopelatieri/zap-crm-br-mcp",
+  "description": "Model Context Protocol (MCP) server for ZAP CRM BR — drive your self-hosted WhatsApp CRM from Claude, Cursor and other MCP clients. Derived from wacrm-mcp by ArnasDon.",
   "license": "MIT",
-  "author": "Arnas Donauskas",
-  "homepage": "https://github.com/ArnasDon/wacrm",
+  "author": "Bruno Pelatieri (https://github.com/brunopelatieri)",
+  "contributors": [
+    "Arnas Donauskas (https://github.com/ArnasDon) — original wacrm and wacrm-mcp"
+  ],
+  "homepage": "https://github.com/brunopelatieri/zap-crm-br/tree/main/mcp-server#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/ArnasDon/wacrm.git",
+    "url": "git+https://github.com/brunopelatieri/zap-crm-br.git",
     "directory": "mcp-server"
+  },
+  "bugs": {
+    "url": "https://github.com/brunopelatieri/zap-crm-br/issues"
   },
   "keywords": [
     "mcp",
     "model-context-protocol",
+    "zap-crm-br",
     "wacrm",
     "whatsapp",
     "crm",
+    "brasil",
     "claude",
     "ai"
   ],
@@ -25,25 +33,29 @@
     "node": ">=20.0.0"
   },
   "bin": {
-    "wacrm-mcp": "./dist/index.js"
+    "zap-crm-br-mcp": "./dist/index.js"
   },
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "scripts": {
-    "build": "tsc",
+    "build": "tsc -p tsconfig.build.json",
     "start": "node dist/index.js",
-    "dev": "tsc --watch",
+    "dev": "tsc -p tsconfig.build.json --watch",
     "typecheck": "tsc --noEmit",
-    "prepublishOnly": "npm run build"
+    "test": "vitest run",
+    "pack:mcpb": "node scripts/pack-mcpb.mjs",
+    "prepublishOnly": "npm run typecheck && npm test && npm run build"
   },
   "dependencies": {
     "@modelcontextprotocol/sdk": "^1.18.0",
-    "zod": "^3.25.0"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^20.19.0",
-    "typescript": "^5.7.0"
+    "typescript": "^5.7.0",
+    "vitest": "^4.1.12"
   }
 }

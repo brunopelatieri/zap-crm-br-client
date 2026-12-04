@@ -1,5 +1,4 @@
 import { NextResponse } from 'next/server';
-import type { SupabaseClient } from '@supabase/supabase-js';
 import { requireAiFeature } from '@/lib/ai/plan-gate';
 import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import {
@@ -7,11 +6,8 @@ import {
   rateLimitResponse,
   RATE_LIMITS,
 } from '@/lib/rate-limit';
-import {
-  parseToolsConfig,
-  referencedIds,
-  serializeToolsConfig,
-} from '@/lib/ai/tools/config';
+import { parseToolsConfig, serializeToolsConfig } from '@/lib/ai/tools/config';
+import { toolRefsOutsideAccount } from '@/lib/ai/tools/account-refs';
 import { allTools } from '@/lib/ai/tools/registry';
 import { TOOL_KEYS, type ToolsConfig } from '@/lib/ai/tools/types';
 import { WRITE_CALLS_PER_CONVERSATION } from '@/lib/ai/defaults';
@@ -24,43 +20,6 @@ function isMissingColumn(error: unknown): boolean {
     typeof e.message === 'string' &&
     e.message.includes('tools_config')
   );
-}
-
-/**
- * Ids of `table` (restricted to the account) among `ids`: the ones that DO
- * exist in this account. `pipeline_stages` has no `account_id`, so its check
- * goes through the account's funnels.
- */
-async function idsInAccount(
-  db: SupabaseClient,
-  accountId: string,
-  table: 'pipelines' | 'tags' | 'custom_fields' | 'pipeline_stages',
-  ids: string[]
-): Promise<Set<string> | null> {
-  if (ids.length === 0) return new Set();
-  if (table === 'pipeline_stages') {
-    const { data: pipes, error: pErr } = await db
-      .from('pipelines')
-      .select('id')
-      .eq('account_id', accountId);
-    if (pErr) return null;
-    const pipelineIds = ((pipes ?? []) as { id: string }[]).map((p) => p.id);
-    if (pipelineIds.length === 0) return new Set();
-    const { data, error } = await db
-      .from('pipeline_stages')
-      .select('id')
-      .in('pipeline_id', pipelineIds)
-      .in('id', ids);
-    if (error) return null;
-    return new Set(((data ?? []) as { id: string }[]).map((r) => r.id));
-  }
-  const { data, error } = await db
-    .from(table)
-    .select('id')
-    .eq('account_id', accountId)
-    .in('id', ids);
-  if (error) return null;
-  return new Set(((data ?? []) as { id: string }[]).map((r) => r.id));
 }
 
 /**
@@ -133,26 +92,13 @@ export async function PUT(request: Request) {
     }
 
     const config: ToolsConfig = parseToolsConfig(raw);
-    const refs = referencedIds(config);
-    const checks = await Promise.all([
-      idsInAccount(supabase, accountId, 'pipelines', refs.pipelines),
-      idsInAccount(supabase, accountId, 'pipeline_stages', refs.stages),
-      idsInAccount(supabase, accountId, 'tags', refs.tags),
-      idsInAccount(supabase, accountId, 'custom_fields', refs.customFields),
-    ]);
-    if (checks.some((c) => c === null)) {
+    const outside = await toolRefsOutsideAccount(supabase, accountId, config);
+    if (outside === null) {
       return NextResponse.json(
         { error: 'Could not verify the selected items' },
         { status: 500 }
       );
     }
-    const [pipelines, stages, tags, customFields] = checks as Set<string>[];
-    const outside = [
-      ...refs.pipelines.filter((id) => !pipelines.has(id)),
-      ...refs.stages.filter((id) => !stages.has(id)),
-      ...refs.tags.filter((id) => !tags.has(id)),
-      ...refs.customFields.filter((id) => !customFields.has(id)),
-    ];
     if (outside.length > 0) {
       return NextResponse.json(
         {

@@ -61,6 +61,11 @@ export const ACTIVITY_CATALOG = {
     // Formulários (SPEC 085 §9): ator é o contato, telefone mascarado.
     // `contact.form_link_sent` entra na SPEC 086 (quem envia é a integração).
     'contact.form_submitted',
+    // SPEC 090 F2 (P-6, D-7 da 075): etiquetas gravadas pela API, com a
+    // chave como ator. O painel não grava estas (fica para quando a D-7
+    // for ligada lá também).
+    'contact.tagged',
+    'contact.untagged',
   ],
   deal: ['deal.created', 'deal.stage_changed', 'deal.deleted'],
   broadcast: [
@@ -69,6 +74,10 @@ export const ACTIVITY_CATALOG = {
     'broadcast.scheduled',
     'broadcast.canceled',
     'broadcast.blocked',
+    // SPEC 090 F7: editar e apagar rascunho pela API pública (ator `api`).
+    // O painel não grava estas (edita o rascunho no navegador).
+    'broadcast.updated',
+    'broadcast.deleted',
   ],
   automation: [
     'automation.enabled',
@@ -78,7 +87,16 @@ export const ACTIVITY_CATALOG = {
     'automation.deleted',
     'automation.failed',
   ],
-  flow: ['flow.activated', 'flow.deactivated', 'flow.run_failed'],
+  flow: [
+    'flow.activated',
+    'flow.deactivated',
+    'flow.run_failed',
+    // SPEC 090 F6: criar, editar e apagar pela API pública (ator `api`).
+    // O editor do painel não grava estas (salva a cada mudança).
+    'flow.created',
+    'flow.updated',
+    'flow.deleted',
+  ],
   channel: [
     'channel.connected',
     'channel.disconnected',
@@ -127,6 +145,8 @@ export const ACTIVITY_CATALOG = {
     'form.deleted',
     'form.responses_deleted',
     'form.exported',
+    // SPEC 090 F4: edição de metadados ou blocos pela API pública.
+    'form.updated',
   ],
   // Agente de IA (SPEC 089 F5): uma linha por ESCRITA real de uma ferramenta
   // no auto-reply; ator `system` (nome `ai-agent`). A auditoria completa de
@@ -141,6 +161,17 @@ export const ACTIVITY_CATALOG = {
     'ai.tool_handoff',
     // F6: a ferramenta HTTP da conta (escrita) chamou um endpoint externo.
     'ai.tool_http_called',
+    // SPEC 090 F3: configuração do agente feita pela API pública (ator
+    // `api`, com o nome da chave). Quem edita pelo painel não grava aqui.
+    'ai.config_updated',
+    'ai.prompt_restored',
+    'ai.tools_updated',
+    'ai.knowledge_created',
+    'ai.knowledge_updated',
+    'ai.knowledge_deleted',
+    'ai.example_created',
+    'ai.example_updated',
+    'ai.example_deleted',
   ],
 } as const satisfies Record<ActivityResourceType, readonly string[]>;
 

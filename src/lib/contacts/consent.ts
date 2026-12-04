@@ -26,7 +26,7 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { recordActivity } from '@/lib/activity/record';
+import { recordActivity, type ActivityActor } from '@/lib/activity/record';
 import type { OptInStatus, ConsentSource } from './consent-rules';
 
 // Reexportados para os chamadores SERVER-ONLY que já importavam daqui —
@@ -57,6 +57,12 @@ export interface SetContactOptInParams {
    * demais sources automáticos.
    */
   actorUserId?: string;
+  /**
+   * SPEC 090 P-6 — ator explícito do evento de feed. Vence `source` e
+   * `actorUserId`: a API pública passa `{ kind: 'api', keyId, keyName }`
+   * para o opt-in/opt-out aparecer com o nome da chave.
+   */
+  actor?: ActivityActor;
 }
 
 export interface SetContactOptInResult {
@@ -127,9 +133,10 @@ export async function setContactOptIn(
       resourceId: row.contact_id,
       contactId: row.contact_id,
       actor:
-        params.source === 'manual' && params.actorUserId
+        params.actor ??
+        (params.source === 'manual' && params.actorUserId
           ? { kind: 'user', userId: params.actorUserId }
-          : { kind: 'system', name: params.source },
+          : { kind: 'system', name: params.source }),
       source: { table: 'contact_consent_events', id: row.contact_id },
       metadata: { source: params.source, keyword: params.keyword ?? null },
     });

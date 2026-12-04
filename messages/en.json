@@ -475,7 +475,9 @@
         "portal_invited": "{actor} sent contact area access to {label}",
         "portal_blocked": "{actor} blocked contact area access for {label}",
         "portal_unblocked": "{actor} unblocked contact area access for {label}",
-        "form_submitted": "{label} answered the form {form}"
+        "form_submitted": "{label} answered the form {form}",
+        "tagged": "{actor} added the tags {label} to a contact",
+        "untagged": "{actor} removed the tags {label} from a contact"
       },
       "deal": {
         "created": "{actor} created the deal {label}",
@@ -487,7 +489,9 @@
         "dispatched": "{actor} sent the campaign {label}",
         "scheduled": "{actor} scheduled the campaign {label}",
         "canceled": "{actor} canceled the campaign {label}",
-        "blocked": "The campaign {label} was blocked"
+        "blocked": "The campaign {label} was blocked",
+        "updated": "{actor} edited the campaign {label}",
+        "deleted": "{actor} deleted the campaign {label}"
       },
       "automation": {
         "enabled": "{actor} turned on the automation {label}",
@@ -500,7 +504,10 @@
       "flow": {
         "activated": "{actor} activated the flow {label}",
         "deactivated": "{actor} deactivated the flow {label}",
-        "run_failed": "A run of the flow {label} failed"
+        "run_failed": "A run of the flow {label} failed",
+        "created": "{actor} created the flow {label}",
+        "updated": "{actor} edited the flow {label}",
+        "deleted": "{actor} deleted the flow {label}"
       },
       "channel": {
         "connected": "{actor} connected the channel {label}",
@@ -539,7 +546,8 @@
         "restored": "{actor} restored the form {label}",
         "deleted": "{actor} deleted the form {label}",
         "responses_deleted": "{actor} deleted {count, plural, =1 {# response} other {# responses}} from the form {label}",
-        "exported": "{actor} exported the responses of the form {label}"
+        "exported": "{actor} exported the responses of the form {label}",
+        "updated": "{actor} edited the form {label}"
       },
       "ai": {
         "tool_contact_updated": "{actor} updated the contact fields: {label}",
@@ -549,7 +557,16 @@
         "tool_deal_moved": "{actor} moved a deal from {from} to {to}",
         "tool_note_added": "{actor} left an internal note on a contact",
         "tool_handoff": "{actor} handed a conversation to a human",
-        "tool_http_called": "{actor} called the external tool {label}"
+        "tool_http_called": "{actor} called the external tool {label}",
+        "config_updated": "{actor} changed the AI agent settings",
+        "prompt_restored": "{actor} restored an earlier version of the AI agent prompt",
+        "tools_updated": "{actor} changed the AI agent tools",
+        "knowledge_created": "{actor} added the knowledge document {label}",
+        "knowledge_updated": "{actor} edited the knowledge document {label}",
+        "knowledge_deleted": "{actor} deleted the knowledge document {label}",
+        "example_created": "{actor} added an AI agent example for review",
+        "example_updated": "{actor} edited an AI agent example",
+        "example_deleted": "{actor} deleted an AI agent example"
       }
     }
   },
@@ -1904,6 +1921,7 @@
       "toastNotSignedIn": "Not signed in.",
       "toastNotLinked": "Your profile is not linked to an account.",
       "toastFailedDraft": "Failed to save draft: {error}",
+      "toastHeaderMediaNotInAccount": "The header file is not from this account. Upload it again here.",
       "toastDraftSaved": "Draft saved",
       "toastNoDraftId": "Couldn't identify which draft to save.",
       "channelBlocked": {
@@ -2419,6 +2437,7 @@
         "duplicated": "Automation duplicated",
         "deleted": "Automation deleted",
         "updateError": "Failed to update",
+        "modified": "This automation was changed elsewhere. Reload the page and try again.",
         "duplicateError": "Failed to duplicate",
         "deleteError": "Failed to delete"
       }
@@ -2659,7 +2678,8 @@
       "toasts": {
         "saved": "Automation saved",
         "created": "Automation created",
-        "saveFailed": "Save failed"
+        "saveFailed": "Save failed",
+        "modified": "This automation was changed by someone else while you were saving. Nothing was saved — reload the page and try again."
       },
       "tags": {
         "select": "Select a tag…",
@@ -2980,6 +3000,7 @@
     "editorState": {
       "saved": "Saved.",
       "fixIssues": "Fix the issues below before activating.",
+      "modified": "This flow was changed elsewhere (another tab or the API). Reload the page and try again.",
       "statusActivated": "Flow activated.",
       "statusArchived": "Archived.",
       "statusDraft": "Saved as draft.",
@@ -3995,6 +4016,7 @@
       "delete": "Delete",
       "toastLoadFailed": "Failed to load templates",
       "toastSubmitFailed": "Failed to submit",
+      "headerMediaNotInAccount": "The header file belongs to another account. Upload the file again.",
       "toastSubmitEditSuccess": "Edit submitted — Meta typically reviews within 24 hours.",
       "toastSubmitNewSuccess": "Submitted to Meta — typical review time is 24 hours. Status updates automatically.",
       "toastSaveEditDry": "Template updated (dry-run — no Meta call)",
@@ -4436,6 +4458,64 @@
       "namePlaceholder": "e.g. Zapier automation",
       "scopesLabel": "Scopes",
       "scopesHint": "A key with no scopes can still call <code className=\"text-[11px]\">GET /api/v1/me</code> to verify it works.",
+      "scopeGroups": {
+        "account": "Account",
+        "messages": "Messages",
+        "conversations": "Conversations",
+        "contacts": "Contacts",
+        "broadcasts": "Broadcasts",
+        "forms": "Forms",
+        "automations": "Automations",
+        "flows": "Flows",
+        "agent": "AI agent",
+        "webhooks": "Webhooks",
+        "ingest": "Inbound webhook"
+      },
+      "scopeDescriptions": {
+        "account": {
+          "read": "Read account catalogs: templates, tags, custom fields, pipelines and assignable members"
+        },
+        "messages": {
+          "read": "Read messages and their delivery status",
+          "send": "Send WhatsApp messages"
+        },
+        "conversations": {
+          "read": "List and read conversations"
+        },
+        "contacts": {
+          "read": "List and read contacts",
+          "write": "Create and update contacts",
+          "delete": "Delete contacts — irreversible, so it is separate from contacts:write"
+        },
+        "broadcasts": {
+          "read": "List and read broadcasts",
+          "write": "Create and edit draft broadcasts, unschedule and delete them (scheduling and launching require broadcasts:send)",
+          "send": "Launch and schedule broadcast campaigns"
+        },
+        "forms": {
+          "read": "Read forms and their responses",
+          "write": "Create, edit, publish and archive forms, and generate links",
+          "delete": "Delete forms and erase their responses"
+        },
+        "automations": {
+          "read": "Read automations and the trigger and step schema",
+          "write": "Create, edit, duplicate, activate, deactivate and delete automations"
+        },
+        "flows": {
+          "read": "Read flows, their runs and the node schema",
+          "write": "Create, edit, activate, deactivate and delete flows"
+        },
+        "agent": {
+          "read": "Read the AI agent configuration (never its keys), prompt versions, knowledge base, tools and examples",
+          "write": "Edit the agent prompt and parameters, manage knowledge documents, toggle tools and test the agent"
+        },
+        "webhooks": {
+          "manage": "Register and manage outbound event webhooks"
+        },
+        "ingest": {
+          "write": "Create contacts from an inbound webhook (POST /api/v1/ingest/contact)"
+        }
+      },
       "cancel": "Cancel",
       "creating": "Creating…",
       "createKey": "Create key",

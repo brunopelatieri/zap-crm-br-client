@@ -575,3 +575,12 @@ describe('requestFingerprint / canonicalJson', () => {
     expect(requestFingerprint(put, { x: 1 })).not.toBe(base);
   });
 });
+
+describe('canonicalJson — __proto__ key (SPEC 090 F8)', () => {
+  it('keeps a "__proto__" key, so two different bodies never share a fingerprint', () => {
+    const a = JSON.parse('{"name":"x","__proto__":{"a":1}}');
+    const b = JSON.parse('{"name":"x","__proto__":{"a":2}}');
+    expect(canonicalJson(a)).not.toBe(canonicalJson(b));
+    expect(canonicalJson(a)).toBe('{"__proto__":{"a":1},"name":"x"}');
+  });
+});

@@ -99,11 +99,14 @@ export function resetModelsCache(): void {
  * The normalized catalog, cached for an hour. Throws on failure with no
  * stale copy to fall back to; with a stale copy it serves that instead
  * (a suggestion list should not break because the catalog blinked).
+ * `maxAgeMs` asks for a fresher copy than the hour (the agent `PATCH`
+ * re-reads before refusing a model, SPEC 090 Q-15).
  */
 export async function getOpenRouterModels(
-  now: number = Date.now()
+  now: number = Date.now(),
+  maxAgeMs: number = MODELS_CACHE_TTL_MS
 ): Promise<ModelSuggestion[]> {
-  if (cache && now - cache.at < MODELS_CACHE_TTL_MS) return cache.models;
+  if (cache && now - cache.at < maxAgeMs) return cache.models;
   if (inflight) return inflight;
 
   inflight = (async () => {

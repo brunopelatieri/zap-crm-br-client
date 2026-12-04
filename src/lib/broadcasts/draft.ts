@@ -21,6 +21,7 @@ import {
   type AudienceConfig,
   type CustomFieldOperator,
 } from '@/lib/audience/estimate';
+import { checkMediaInAccount } from '@/lib/storage/media-ownership';
 import type { VariableMapping } from '@/lib/whatsapp/broadcast-variables';
 import {
   findTemplateRowForWaba,
@@ -446,7 +447,11 @@ export async function saveBroadcastDraft(
     checkBeforeSend: boolean;
   }
 ): Promise<
-  { ok: true } | { ok: false; error: 'draft_not_found' | 'db_error' }
+  | { ok: true }
+  | {
+      ok: false;
+      error: 'draft_not_found' | 'db_error' | 'header_media_not_in_account';
+    }
 > {
   const {
     accountId,
@@ -472,6 +477,14 @@ export async function saveBroadcastDraft(
       .eq('account_id', accountId)
       .maybeSingle();
     verifiedChannelId = channelRow ? channelId : null;
+  }
+
+  // SPEC 090 Q-25: o envio assina o cabeçalho com service_role e recusa
+  // arquivo de outra conta (Q-20); recusar já ao salvar evita um rascunho
+  // que nunca sai. Mesma regra (`checkMediaInAccount`) do envio.
+  if (headerMediaUrl) {
+    const own = await checkMediaInAccount(db, accountId, headerMediaUrl);
+    if (!own.ok) return { ok: false, error: 'header_media_not_in_account' };
   }
 
   const { data: updated, error } = await db

@@ -34,6 +34,8 @@ function fakeSupabase(
 function template(over: Partial<MessageTemplate> = {}): MessageTemplate {
   return {
     id: 't1',
+    // SPEC 090 Q-20 — o dono do template decide de quem a mídia pode ser.
+    account_id: 'abc',
     name: 'promo',
     language: 'pt_BR',
     header_type: 'image',
@@ -186,5 +188,62 @@ describe('createHeaderMediaResolver', () => {
 
     expect(overridden?.headerMediaUrl).toBe(EXTERNAL);
     expect(normal?.headerMediaUrl).toBe('https://signed.example/x?token=t');
+  });
+});
+
+// SPEC 090 Q-20 — o fan-out, as automações e os fluxos assinam com
+// service_role: um header apontando para a pasta de OUTRA conta não pode
+// ser assinado.
+describe('header media of another account (Q-20)', () => {
+  const OTHER = `${PROJECT}/storage/v1/object/public/chat-media/account-xyz/1-header.png`;
+
+  it('stored header of another account: refuses, never signs', async () => {
+    const { client, createSignedUrl } = fakeSupabase();
+    await expect(
+      withSignedHeaderMedia(client, template({ header_media_url: OTHER }))
+    ).rejects.toThrow(/not a file of this account/);
+    expect(createSignedUrl).not.toHaveBeenCalled();
+  });
+
+  it('send-time override of another account: refuses too', async () => {
+    const { client, createSignedUrl } = fakeSupabase();
+    await expect(
+      withSignedHeaderMedia(client, template(), { headerMediaUrl: OTHER })
+    ).rejects.toThrow(/not a file of this account/);
+    expect(createSignedUrl).not.toHaveBeenCalled();
+  });
+
+  it('traversal out of the own folder: refuses', async () => {
+    const { client, createSignedUrl } = fakeSupabase();
+    const sneaky = `${PROJECT}/storage/v1/object/public/chat-media/account-abc/%252e%252e/account-xyz/1.png`;
+    await expect(
+      withSignedHeaderMedia(client, template({ header_media_url: sneaky }))
+    ).rejects.toThrow(/not a file of this account/);
+    expect(createSignedUrl).not.toHaveBeenCalled();
+  });
+
+  it('template without account_id: our object is not signed; external still passes', async () => {
+    const { client, createSignedUrl } = fakeSupabase();
+    await expect(
+      withSignedHeaderMedia(client, template({ account_id: undefined }))
+    ).rejects.toThrow(/not a file of this account/);
+    const out = await withSignedHeaderMedia(
+      client,
+      template({ account_id: undefined, header_media_url: EXTERNAL })
+    );
+    expect(out?.headerMediaUrl).toBe(EXTERNAL);
+    expect(createSignedUrl).not.toHaveBeenCalled();
+  });
+
+  it('the bulk resolver refuses as well', async () => {
+    const { client, createSignedUrl } = fakeSupabase();
+    const resolve = createHeaderMediaResolver(
+      client,
+      template({ header_media_url: OTHER })
+    );
+    await expect(resolve({ body: ['Ana'] })).rejects.toThrow(
+      /not a file of this account/
+    );
+    expect(createSignedUrl).not.toHaveBeenCalled();
   });
 });

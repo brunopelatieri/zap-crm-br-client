@@ -121,6 +121,8 @@ interface DueBroadcast {
   window_override: boolean;
   /** Teste A/B (§6.6): fatia da audiência da variante A. */
   ab_split_percent: number | null;
+  /** Precondição do claim (SPEC 090 Q-14): a linha como a varredura a leu. */
+  updated_at: string | null;
 }
 
 /** A variante B de um agendamento A/B, quando existe. */
@@ -156,7 +158,7 @@ export async function GET(request: Request) {
   const { data: due, error } = await admin
     .from('broadcasts')
     .select(
-      'id, account_id, user_id, name, template_name, template_language, template_variables, audience_filter, header_media_url, channel_id, channel_source, scheduled_at, scheduled_timezone, window_override, ab_split_percent'
+      'id, account_id, user_id, name, template_name, template_language, template_variables, audience_filter, header_media_url, channel_id, channel_source, scheduled_at, scheduled_timezone, window_override, ab_split_percent, updated_at'
     )
     .eq('status', 'scheduled')
     // Decisão 4 do cabeçalho: variante B não é campanha por si só.
@@ -243,13 +245,22 @@ export async function GET(request: Request) {
     }
 
     // ── Claim: o lock (decisão 3) ────────────────────────────────
-    const { data: claim } = await admin
+    // SPEC 090 Q-14: o envio usa os campos lidos na varredura acima. Um
+    // `PATCH /api/v1/broadcasts/{id}` num agendado que caia entre a
+    // varredura e este claim seria perdido (200 para o cliente, versão
+    // velha para a Meta). Exigir o `updated_at` lido fecha a janela: a
+    // linha editada não é reivindicada agora, continua `scheduled` e sai
+    // no próximo ciclo, já com o conteúdo novo. A string vai como veio do
+    // PostgREST (microssegundos). Linha sem `updated_at` (não deveria
+    // existir: a 001 tem default) segue sem a precondição.
+    let claimQuery = admin
       .from('broadcasts')
       .update({ status: 'sending' })
       .eq('id', row.id)
-      .eq('status', 'scheduled')
-      .select('id')
-      .maybeSingle();
+      .eq('status', 'scheduled');
+    if (row.updated_at)
+      claimQuery = claimQuery.eq('updated_at', row.updated_at);
+    const { data: claim } = await claimQuery.select('id').maybeSingle();
     if (!claim) continue;
 
     // ── A variante B do teste A/B (§6.6) ─────────────────────────

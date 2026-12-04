@@ -23,15 +23,12 @@ import {
   loadForm,
   requireFormsRole,
 } from '@/lib/forms/account-api';
-import { parseLinkBody } from '@/lib/forms/account-input';
 import { buildEmbedSnippet } from '@/lib/forms/embed';
-import {
-  formPublicUrl,
-  isFormLinkConfigured,
-  signFormLink,
-  verifyFormLink,
-} from '@/lib/forms/link-token';
+import { toFormsInternalResponse } from '@/lib/forms/internal-response';
+import { formPublicUrl, isFormLinkConfigured } from '@/lib/forms/link-token';
+import { createFormLink } from '@/lib/forms/service';
 import { resolveRequestOrigin } from '@/lib/http/request-origin';
+import { sessionServiceCtx } from '@/lib/service/context';
 
 type Ctx = { params: Promise<{ id: string }> };
 
@@ -66,43 +63,14 @@ export async function POST(request: Request, { params }: Ctx) {
   try {
     const ctx = await requireFormsRole('agent');
     const { id } = await params;
-    if (!isUuidParam(id)) return jsonError('Not found', 404);
-
-    const parsed = parseLinkBody(await request.json().catch(() => null));
-    if (!parsed.ok) return jsonError(parsed.error, 400);
-    const { contactId, source } = parsed.value;
-
-    const form = await loadForm(ctx.supabase, ctx.accountId, id);
-    if (!form) return jsonError('Not found', 404);
-    if (form.status !== 'published') return jsonError('INVALID_STATE', 409);
-
-    // Contato da própria conta (RLS da sessão + filtro explícito).
-    const { data: contact, error: contactErr } = await ctx.supabase
-      .from('contacts')
-      .select('id')
-      .eq('id', contactId)
-      .eq('account_id', ctx.accountId)
-      .maybeSingle();
-    if (contactErr) {
-      console.error('[forms] link contact lookup failed:', contactErr.code);
-      return jsonError('Internal server error', 500);
-    }
-    if (!contact) return jsonError('Contact not found', 404);
-
-    const token = signFormLink({
-      formId: form.id,
-      contactId,
-      source,
-      ttlDays: form.settings?.token_ttl_days,
+    const body = await request.json().catch(() => null);
+    const out = await createFormLink(sessionServiceCtx(ctx), {
+      id,
+      body,
+      origin: originOf(request),
     });
-    if (!token) return jsonError('FORM_LINK_SECRET_MISSING', 503);
-
-    const claims = verifyFormLink(token, form.id);
-    return NextResponse.json({
-      url: formPublicUrl(form.slug, originOf(request), token),
-      expires_at: claims?.expiresAt.toISOString() ?? null,
-    });
+    return NextResponse.json(out);
   } catch (err) {
-    return toErrorResponse(err);
+    return toFormsInternalResponse(err);
   }
 }

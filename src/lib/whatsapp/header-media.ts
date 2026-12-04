@@ -24,7 +24,11 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { MessageTemplate } from '@/types';
 import type { SendTimeParams } from '@/lib/whatsapp/template-send-builder';
 import { resolveMediaUrlForServer } from '@/lib/storage/sign-media';
-import { SIGNED_URL_TTL_SECONDS } from '@/lib/storage/media-url';
+import { checkMediaInAccount } from '@/lib/storage/media-ownership';
+import {
+  resolveMediaRef,
+  SIGNED_URL_TTL_SECONDS,
+} from '@/lib/storage/media-url';
 
 const MEDIA_HEADER_TYPES = ['image', 'video', 'document'] as const;
 
@@ -64,6 +68,26 @@ export async function withSignedHeaderMedia(
 
   const storedUrl = existing?.headerMediaUrl ?? template.header_media_url;
   if (!storedUrl) return existing;
+
+  // SPEC 090 Q-20 — quem chama aqui costuma ser `service_role` (fan-out de
+  // disparo, automações, fluxos, API pública), que assina qualquer pasta
+  // do bucket. A mídia tem de ser da conta dona do template; sem a conta
+  // na linha, não há como provar, e um objeto nosso não é assinado.
+  const owner = template.account_id;
+  const own = owner
+    ? await checkMediaInAccount(supabase, owner, storedUrl)
+    : resolveMediaRef(storedUrl).kind === 'storage'
+      ? { ok: false as const }
+      : { ok: true as const };
+  if (!own.ok) {
+    console.warn('[header-media] refused header media outside the account', {
+      accountId: owner ?? null,
+      templateId: template.id ?? null,
+    });
+    throw new Error(
+      'The template header media is not a file of this account — pick the file again.'
+    );
+  }
 
   const resolved = await resolveMediaUrlForServer(supabase, storedUrl);
   if (!resolved) {

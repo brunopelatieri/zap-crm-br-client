@@ -87,6 +87,10 @@ interface Scenario {
   /** Linhas de broadcast_recipients já existentes (contact ids). */
   recipients: string[];
   batchLimit: number;
+  /** SPEC 090 Q-14 — campanhas `scheduled` vencidas (passada de agendados). */
+  scheduled?: Array<Record<string, unknown>>;
+  /** Roda logo depois da varredura de agendados: o `PATCH` intercalado. */
+  afterScheduledScan?: () => void;
 }
 
 let scenario: Scenario;
@@ -190,12 +194,19 @@ function makeAdminDb() {
         }
         const id = eqValue('id');
         const requiredStatus = eqValue('status');
-        const row = scenario.awaiting.find(
+        const requiredUpdatedAt = eqValue('updated_at');
+        const row = [...scenario.awaiting, ...(scenario.scheduled ?? [])].find(
           (r) => (r as { id?: string }).id === id
         ) as (Record<string, unknown> & { status?: string }) | undefined;
 
         if (!row) return { data: null, error: null };
         if (requiredStatus !== undefined && row.status !== requiredStatus) {
+          return { data: null, error: null };
+        }
+        if (
+          requiredUpdatedAt !== undefined &&
+          row.updated_at !== requiredUpdatedAt
+        ) {
           return { data: null, error: null };
         }
         Object.assign(row, updatePayload);
@@ -228,8 +239,16 @@ function makeAdminDb() {
               error: null,
             };
           }
+          if (status === 'scheduled' && scenario.scheduled) {
+            // Cópias: a varredura devolve o que o banco tinha AGORA.
+            const due = scenario.scheduled
+              .filter((r) => r.status === 'scheduled')
+              .map((r) => ({ ...r }));
+            scenario.afterScheduledScan?.();
+            return { data: due, error: null };
+          }
           // A passada de `scheduled` deste cron não é o alvo deste
-          // arquivo.
+          // arquivo (fora o Q-14, abaixo).
           return { data: [], error: null };
         }
 
@@ -991,5 +1010,61 @@ describe('varredura awaiting_check — trava de concorrência (achado de code re
     ]);
 
     expect(planDashboardBroadcast).toHaveBeenCalledTimes(1);
+  });
+});
+
+// SPEC 090 Q-14 — o cron lê os agendados vencidos e só depois os
+// reivindica. Um `PATCH` num agendado nesse intervalo (a API aceita
+// `PATCH` em `scheduled`) seria perdido: 200 para o cliente, versão velha
+// para a Meta. O claim exige o `updated_at` lido; a linha editada fica
+// `scheduled` e sai no ciclo seguinte, com o conteúdo novo.
+describe('passada de agendados — PATCH entre a varredura e o claim (Q-14)', () => {
+  const READ_AT = '2026-12-04T10:00:00.123456+00:00';
+
+  function scheduledRow(over: Record<string, unknown> = {}) {
+    return {
+      ...awaitingRow(),
+      id: 'sch-1',
+      status: 'scheduled',
+      audience_filter: { type: 'all' },
+      scheduled_at: '2026-12-04T09:00:00.000Z',
+      window_override: true,
+      ab_split_percent: null,
+      updated_at: READ_AT,
+      ...over,
+    };
+  }
+
+  it('PATCH no intervalo: não reivindica nem envia; sai no ciclo seguinte com a versão nova', async () => {
+    const row = scheduledRow();
+    scenario.scheduled = [row];
+    scenario.afterScheduledScan = () => {
+      Object.assign(row, {
+        template_name: 'promo_v2',
+        updated_at: '2026-12-04T10:00:01.000001+00:00',
+      });
+      scenario.afterScheduledScan = undefined;
+    };
+
+    await GET(makeRequest('the-secret'));
+    expect(planDashboardBroadcast).not.toHaveBeenCalled();
+    expect(row.status).toBe('scheduled');
+
+    await GET(makeRequest('the-secret'));
+    expect(planDashboardBroadcast).toHaveBeenCalledTimes(1);
+    expect(planDashboardBroadcast.mock.calls[0][1]).toMatchObject({
+      adoptBroadcastId: 'sch-1',
+      input: expect.objectContaining({ templateName: 'promo_v2' }),
+    });
+    expect(row.status).toBe('sending');
+  });
+
+  it('sem PATCH no intervalo, reivindica e envia no mesmo ciclo', async () => {
+    const row = scheduledRow();
+    scenario.scheduled = [row];
+
+    await GET(makeRequest('the-secret'));
+    expect(planDashboardBroadcast).toHaveBeenCalledTimes(1);
+    expect(row.status).toBe('sending');
   });
 });

@@ -80,6 +80,7 @@ import {
 } from '@/lib/channels/send-log';
 import {
   assertBroadcastTemplateChannel,
+  assertHeaderMediaInAccount,
   BroadcastError,
   assertAccountCanBroadcast,
   toBroadcastChannelError,
@@ -216,6 +217,22 @@ export interface PlanDashboardBroadcastParams {
    * isto, ambas adotam e enviam a mesma campanha duas vezes.
    */
   rowAlreadyClaimed?: boolean;
+  /**
+   * SPEC 090 Q-14 — o `updated_at` da linha como o CHAMADOR a leu, quando
+   * o conteúdo do disparo (template, variáveis, mídia, audiência) veio
+   * dessa leitura e não de quem chama. Só a API pública passa isto: ela
+   * lê o rascunho, confere e só então adota; um `PATCH` que caia nesse
+   * intervalo seria sobrescrito pelos valores lidos antes e o envio
+   * sairia com a versão velha, embora o `PATCH` tenha respondido 200.
+   * Com este valor o UPDATE de adoção também exige `updated_at` igual
+   * (o gatilho `set_updated_at` da 001 sobe a coluna em todo UPDATE), e
+   * a linha que mudou vira `draft_changed` (409). Passe a string como
+   * veio do PostgREST: ela tem microssegundos, e um `Date` os perderia.
+   *
+   * O painel não passa: o wizard envia o próprio conteúdo, que é o que o
+   * usuário está vendo. O cron também não: o claim dele já trava a linha.
+   */
+  expectedUpdatedAt?: string;
   /**
    * SPEC 057 D-1 — `canEditSettings(role)` de quem disparou (ou, no cron,
    * de quem agendou). Admin+ cria etiquetas ausentes da planilha; demais
@@ -378,7 +395,30 @@ async function loadTemplateForSend(
       ? { ...templateRow, header_media_url: headerMediaUrl }
       : templateRow;
 
+  // SPEC 090 Q-20 — a mídia que de fato sai no header (a do passo 3 ou,
+  // sem ela, a padrão do template). O fan-out assina com `service_role`:
+  // arquivo de outra conta é 400, antes de existir linha. Vale para o
+  // painel, a API, o A/B e o cron. Template sem header de mídia não
+  // assina nada: uma URL esquecida na linha não bloqueia o envio.
+  await assertEffectiveHeaderMedia(db, accountId, templateRow, headerMediaUrl);
+
   return { templateRow, templateForSend, headerMediaUrl };
+}
+
+/**
+ * Q-20: a mídia efetiva do header de `templateRow` (a escolhida no envio
+ * ou, sem ela, a padrão do template) é desta conta? Só templates de
+ * header de mídia; os demais nunca assinam mídia.
+ */
+async function assertEffectiveHeaderMedia(
+  db: SupabaseClient,
+  accountId: string,
+  templateRow: MessageTemplate | null,
+  rawHeaderMediaUrl: string | null | undefined
+): Promise<void> {
+  if (!isMediaHeaderTemplate(templateRow)) return;
+  const url = rawHeaderMediaUrl?.trim() || templateRow?.header_media_url;
+  await assertHeaderMediaInAccount(db, accountId, url);
 }
 
 interface ResolvedAudience {
@@ -537,6 +577,8 @@ interface MaterializeArmParams {
   adoptBroadcastId?: string;
   /** Ver `PlanDashboardBroadcastParams.rowAlreadyClaimed`. */
   rowAlreadyClaimed?: boolean;
+  /** Ver `PlanDashboardBroadcastParams.expectedUpdatedAt`. */
+  expectedUpdatedAt?: string;
   /** Ver `PlanDashboardBroadcastParams.partialAppend`. */
   partialAppend?: boolean;
   /** Rótulo do braço no teste A/B (§6.6). Ausente = campanha comum. */
@@ -545,6 +587,44 @@ interface MaterializeArmParams {
   parentBroadcastId?: string;
   /** Só na variante A: a fatia da audiência que coube a ela. */
   abSplitPercent?: number;
+}
+
+/**
+ * O UPDATE de adoção não casou nenhuma linha. Sem `expectedUpdatedAt` a
+ * causa é a de sempre (sumiu, é de outra conta ou já saiu de `draft`) e o
+ * erro é o de sempre, sem ir ao banco de novo. Com ele (só a API, Q-14),
+ * uma releitura separa "alguém editou o rascunho depois da leitura"
+ * (`draft_changed`, 409: reler e tentar de novo) dos outros casos.
+ */
+async function adoptionMissError(
+  db: SupabaseClient,
+  accountId: string,
+  adoptId: string,
+  expectedUpdatedAt: string | undefined,
+  updateError: { code?: string } | null
+): Promise<BroadcastError> {
+  const missing = new BroadcastError(
+    'draft_not_found',
+    'This draft no longer exists or was already sent.',
+    404
+  );
+  if (expectedUpdatedAt === undefined) return missing;
+  // Só "zero linhas" (PGRST116 do `.single()`, ou nenhum erro) pode ser
+  // uma edição concorrente. Outra falha do banco não é "releia e repita":
+  // fica o erro de sempre.
+  if (updateError && updateError.code !== 'PGRST116') return missing;
+  const { data } = await db
+    .from('broadcasts')
+    .select('status')
+    .eq('id', adoptId)
+    .eq('account_id', accountId)
+    .maybeSingle();
+  if ((data as { status?: string } | null)?.status !== 'draft') return missing;
+  return new BroadcastError(
+    'draft_changed',
+    'This draft was changed after it was read; read it again and retry.',
+    409
+  );
 }
 
 /**
@@ -594,6 +674,7 @@ async function materializeArm(
     members,
     adoptBroadcastId,
     rowAlreadyClaimed,
+    expectedUpdatedAt,
     partialAppend,
     variantLabel,
     parentBroadcastId,
@@ -692,10 +773,14 @@ async function materializeArm(
   }
 
   if (adoptId) {
+    // SPEC 090 P-1: conta explícita. A rota do painel passa o cliente de
+    // sessão (RLS escopa), mas a API pública passa `service_role`, sem
+    // RLS — sem este filtro, um `draftId` de outra conta seria adotado.
     let update = db
       .from('broadcasts')
       .update({ ...row, ...abColumns })
-      .eq('id', adoptId);
+      .eq('id', adoptId)
+      .eq('account_id', accountId);
 
     // A precondição de estado é a defesa contra duas requisições
     // adotando a mesma linha ao mesmo tempo — um rascunho já enviado (ou
@@ -710,19 +795,27 @@ async function materializeArm(
     // usuário (§6.1) também adota uma linha por id, mas nunca a
     // reivindicou antes (só leu), então PRECISA da mesma pré-condição.
     if (!rowAlreadyClaimed) update = update.eq('status', 'draft');
+    // Q-14: o conteúdo veio de uma leitura do chamador; a linha tem de
+    // estar como ele a leu.
+    if (expectedUpdatedAt !== undefined) {
+      update = update.eq('updated_at', expectedUpdatedAt);
+    }
 
     const { data: updated, error: updateError } = await update
       .select('id')
       .single();
 
-    // RLS já escopa por conta; um id de outra conta ou um rascunho já
-    // enviado simplesmente não casa nenhuma linha, e cai aqui — nunca
-    // num "sucesso" silencioso sobre o registro errado.
+    // O filtro de conta (P-1) e a RLS da sessão escopam por conta; um id
+    // de outra conta ou um rascunho já enviado simplesmente não casa
+    // nenhuma linha, e cai aqui — nunca num "sucesso" silencioso sobre o
+    // registro errado.
     if (updateError || !updated) {
-      throw new BroadcastError(
-        'draft_not_found',
-        'This draft no longer exists or was already sent.',
-        404
+      throw await adoptionMissError(
+        db,
+        accountId,
+        adoptId,
+        expectedUpdatedAt,
+        updateError
       );
     }
     broadcastId = updated.id as string;
@@ -870,6 +963,7 @@ export async function planDashboardBroadcast(
     batchLimit,
     adoptBroadcastId,
     rowAlreadyClaimed,
+    expectedUpdatedAt,
     canCreateTags,
     partialAppend,
   }: PlanDashboardBroadcastParams
@@ -946,6 +1040,7 @@ export async function planDashboardBroadcast(
     members: evaluated,
     adoptBroadcastId,
     rowAlreadyClaimed,
+    expectedUpdatedAt,
     partialAppend,
   });
 
@@ -1248,6 +1343,8 @@ export interface ScheduleDashboardBroadcastParams {
    * segunda aba de agendar uma campanha que já saiu.
    */
   adoptBroadcastId?: string;
+  /** Ver `PlanDashboardBroadcastParams.expectedUpdatedAt` (Q-14). */
+  expectedUpdatedAt?: string;
 }
 
 export interface ScheduledBroadcast {
@@ -1287,6 +1384,7 @@ export async function scheduleDashboardBroadcast(
     variant,
     splitPercent,
     adoptBroadcastId,
+    expectedUpdatedAt,
   }: ScheduleDashboardBroadcastParams
 ): Promise<ScheduledBroadcast> {
   const templateLanguage = input.templateLanguage || 'en_US';
@@ -1310,12 +1408,22 @@ export async function scheduleDashboardBroadcast(
     input.channelId
   );
 
-  await assertTemplateExists(
+  const templateRow = await assertTemplateExists(
     db,
     accountId,
     input.templateName,
     templateLanguage,
     wabaId
+  );
+
+  // SPEC 090 Q-20 — recusar AGORA a mídia de outra conta (o cron a
+  // recusaria de novo, mas às 9h de sábado e como campanha falha). A
+  // mídia efetiva: a escolhida ou, sem ela, a padrão do template.
+  await assertEffectiveHeaderMedia(
+    db,
+    accountId,
+    templateRow,
+    input.headerMediaUrl
   );
 
   const percent = variant
@@ -1334,12 +1442,18 @@ export async function scheduleDashboardBroadcast(
         400
       );
     }
-    await assertTemplateExists(
+    const variantTemplateRow = await assertTemplateExists(
       db,
       accountId,
       variant.templateName,
       variantLanguage,
       wabaId
+    );
+    await assertEffectiveHeaderMedia(
+      db,
+      accountId,
+      variantTemplateRow,
+      variant.headerMediaUrl
     );
   }
 
@@ -1401,19 +1515,28 @@ export async function scheduleDashboardBroadcast(
   }
 
   if (adoptId) {
-    const { data: updated, error } = await db
+    // SPEC 090 P-1: conta explícita (com `service_role` não há RLS).
+    let update = db
       .from('broadcasts')
       .update(row)
       .eq('id', adoptId)
-      .eq('status', 'draft')
+      .eq('account_id', accountId)
+      .eq('status', 'draft');
+    // Q-14: ver `PlanDashboardBroadcastParams.expectedUpdatedAt`.
+    if (expectedUpdatedAt !== undefined) {
+      update = update.eq('updated_at', expectedUpdatedAt);
+    }
+    const { data: updated, error } = await update
       .select('id, scheduled_at')
       .single();
 
     if (error || !updated) {
-      throw new BroadcastError(
-        'draft_not_found',
-        'This draft no longer exists or was already sent.',
-        404
+      throw await adoptionMissError(
+        db,
+        accountId,
+        adoptId,
+        expectedUpdatedAt,
+        error
       );
     }
     broadcastId = updated.id as string;
@@ -1498,7 +1621,7 @@ async function assertTemplateExists(
   templateName: string,
   templateLanguage: string,
   wabaId: string | null
-): Promise<void> {
+): Promise<MessageTemplate | null> {
   const data = await findTemplateRowForWaba(db, {
     accountId,
     name: templateName,
@@ -1513,4 +1636,7 @@ async function assertTemplateExists(
       400
     );
   }
+  // Linha malformada: sem leitura de header (a checagem de mídia do Q-20
+  // vê "não é de mídia"); o cron recusa a linha na hora do envio.
+  return isMessageTemplate(data) ? (data as MessageTemplate) : null;
 }

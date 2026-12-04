@@ -271,10 +271,23 @@ export class AiError extends Error {
    * can still record the usage and the quota stays honest.
    */
   partial?: PartialTurn;
-  constructor(message: string, opts: { code?: string; status?: number } = {}) {
+  /**
+   * HTTP status the provider answered, when the error came from its HTTP
+   * response (`providerHttpError`). `status` is what the app answers; this
+   * is what the provider said (404 = the model does not exist, SPEC 090
+   * Q-15).
+   */
+  readonly upstreamStatus?: number;
+  constructor(
+    message: string,
+    opts: { code?: string; status?: number; upstreamStatus?: number } = {}
+  ) {
     super(message);
     this.name = 'AiError';
     this.code = opts.code ?? 'ai_error';
     this.status = opts.status ?? 502;
+    if (opts.upstreamStatus !== undefined) {
+      this.upstreamStatus = opts.upstreamStatus;
+    }
   }
 }

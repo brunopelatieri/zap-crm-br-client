@@ -1,46 +1,74 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
-  "name": "io.github.ArnasDon/wacrm-mcp",
-  "description": "Drive a self-hosted wacrm WhatsApp CRM from Claude, Cursor and other MCP clients.",
+  "name": "io.github.brunopelatieri/zap-crm-br-mcp",
+  "description": "Drive a self-hosted ZAP CRM BR WhatsApp CRM from Claude, Cursor and other MCP clients.",
   "repository": {
-    "url": "https://github.com/ArnasDon/wacrm",
+    "url": "https://github.com/brunopelatieri/zap-crm-br",
     "source": "github",
     "subfolder": "mcp-server"
   },
-  "version": "0.1.1",
+  "version": "0.2.0",
   "packages": [
     {
       "registryType": "npm",
-      "identifier": "wacrm-mcp",
-      "version": "0.1.1",
+      "identifier": "zap-crm-br-mcp",
+      "version": "0.2.0",
       "transport": {
         "type": "stdio"
       },
       "environmentVariables": [
         {
-          "name": "WACRM_BASE_URL",
-          "description": "Base URL of your wacrm instance, e.g. https://crm.example.com",
+          "name": "ZAPCRM_BASE_URL",
+          "description": "Base URL of your ZAP CRM BR instance, e.g. https://crm.example.com",
           "isRequired": true,
           "isSecret": false,
           "format": "string"
         },
         {
-          "name": "WACRM_API_KEY",
-          "description": "wacrm API key (Settings → API keys). Its scopes decide what is allowed.",
+          "name": "ZAPCRM_API_KEY",
+          "description": "ZAP CRM BR API key (Settings → API keys). Its scopes decide what is allowed.",
           "isRequired": true,
           "isSecret": true,
           "format": "string"
         },
         {
-          "name": "WACRM_ENABLE_WRITES",
-          "description": "Set to true to expose contact create/update and message sending. Read-only when unset.",
+          "name": "ZAPCRM_TOOLSETS",
+          "description": "Comma-separated toolsets: core, contacts, broadcasts, forms, automations, flows, agent, all. core is always on.",
           "isRequired": false,
           "isSecret": false,
           "format": "string"
         },
         {
-          "name": "WACRM_ENABLE_BROADCASTS",
-          "description": "Set to true to expose the mass-broadcast tool. Requires WACRM_ENABLE_WRITES.",
+          "name": "ZAPCRM_TIMEOUT_MS",
+          "description": "Per-attempt timeout of each API call, in milliseconds (1000 to 600000; default 30000).",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "string"
+        },
+        {
+          "name": "ZAPCRM_ENABLE_WRITES",
+          "description": "Set to true to expose tools that create or edit data (contacts, messages, broadcast drafts).",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "string"
+        },
+        {
+          "name": "ZAPCRM_ENABLE_CONFIG",
+          "description": "Set to true to expose tools that create or edit configuration (agent, forms, automations, flows).",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "string"
+        },
+        {
+          "name": "ZAPCRM_ENABLE_DELETES",
+          "description": "Set to true to expose tools that delete. Each deletion still needs confirm and expected_name.",
+          "isRequired": false,
+          "isSecret": false,
+          "format": "string"
+        },
+        {
+          "name": "ZAPCRM_ENABLE_BROADCASTS",
+          "description": "Set to true to expose launching and scheduling mass broadcasts. Each still needs confirm.",
           "isRequired": false,
           "isSecret": false,
           "format": "string"

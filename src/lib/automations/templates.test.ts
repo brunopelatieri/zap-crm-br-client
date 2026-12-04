@@ -74,6 +74,15 @@ describe('reengagement_before_window_closes template (SPEC 045 §5.8)', () => {
   });
 });
 
+describe('getTemplate: only own keys (SPEC 090 Q-21)', () => {
+  it.each(['constructor', '__proto__', 'toString', 'hasOwnProperty'])(
+    '%s is not a template',
+    (slug) => {
+      expect(getTemplate(slug)).toBeNull();
+    }
+  );
+});
+
 describe('follow_up_reminder template (SPEC 045 §10, pergunta 3)', () => {
   const tpl = AUTOMATION_TEMPLATES.follow_up_reminder;
   const waitStep = tpl.steps[0];
