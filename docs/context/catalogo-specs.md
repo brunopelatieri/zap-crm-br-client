@@ -101,14 +101,15 @@
 
 A referência principal da Evolution Go ([`EVOLUTION_GO_REFERENCE.md`](../references/EVOLUTION_GO_REFERENCE.md)) já está no índice principal. As demais:
 
-| Documento                                                                                                                        | Assunto                                                                                                           |
-| -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| [docs/references/evolution-go-multitenant-chat-integration.md](../references/evolution-go-multitenant-chat-integration.md)       | Evolution Go — gestão de instâncias, chat por canal e roteamento para o inbox                                     |
-| [docs/references/evolution_go_crm_spec.md](../references/evolution_go_crm_spec.md)                                               | Evolution Go — referência de integração usuário/CRM                                                               |
-| [docs/references/flows-forms-lib-architecture.md](../references/flows-forms-lib-architecture.md)                                 | Flows Forms Lib — arquitetura e padrões                                                                           |
-| [docs/references/agentes-ia/agents-ai-components-architecture.md](../references/agentes-ia/agents-ai-components-architecture.md) | Agentes e componentes de IA — arquitetura e padrões                                                               |
-| [docs/references/mobile_number_brasil_guide.md](../references/mobile_number_brasil_guide.md)                                     | Validação de telefones brasileiros — guia técnico                                                                 |
-| [docs/references/guia_consumo_webhook_repetidor_meta.md](../references/guia_consumo_webhook_repetidor_meta.md)                   | Repetidor do webhook da Meta — guia para sistemas externos que recebem o POST (assinatura, idempotência, limites) |
+| Documento                                                                                                                        | Assunto                                                                                                                                   |
+| -------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
+| [docs/references/evolution-go-multitenant-chat-integration.md](../references/evolution-go-multitenant-chat-integration.md)       | Evolution Go — gestão de instâncias, chat por canal e roteamento para o inbox                                                             |
+| [docs/references/evolution_go_crm_spec.md](../references/evolution_go_crm_spec.md)                                               | Evolution Go — referência de integração usuário/CRM                                                                                       |
+| [docs/references/flows-forms-lib-architecture.md](../references/flows-forms-lib-architecture.md)                                 | Flows Forms Lib — arquitetura e padrões                                                                                                   |
+| [docs/references/agentes-ia/agents-ai-components-architecture.md](../references/agentes-ia/agents-ai-components-architecture.md) | Agentes e componentes de IA — arquitetura e padrões                                                                                       |
+| [docs/references/mcp/README.md](../references/mcp/README.md)                                                                     | Servidor MCP de gestão (SPEC 090) — conjunto de referência para outros projetos: arquitetura neutra, processo de PRD/SPEC, código literal |
+| [docs/references/mobile_number_brasil_guide.md](../references/mobile_number_brasil_guide.md)                                     | Validação de telefones brasileiros — guia técnico                                                                                         |
+| [docs/references/guia_consumo_webhook_repetidor_meta.md](../references/guia_consumo_webhook_repetidor_meta.md)                   | Repetidor do webhook da Meta — guia para sistemas externos que recebem o POST (assinatura, idempotência, limites)                         |
 
 ## Prompts de sessão (histórico)
 

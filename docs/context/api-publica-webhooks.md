@@ -47,7 +47,8 @@ node -e "const s=o=>Array.isArray(o)?o.map(s):o&&typeof o==='object'?Object.from
 
 ## Servidor MCP (`mcp-server/`)
 
-- Camada fina sobre a API pública: toda chamada autentica e é escopada por chave como qualquer cliente. Ferramentas em `mcp-server/src/tools/` (`read.ts`, `write.ts`, `broadcast.ts`).
-- **Somente leitura até opt-in** (escrita e disparo são ligados explicitamente; disparo exige `confirm`). Ferramenta nova que escreve respeita esse opt-in.
-- **Sem ferramenta de exclusão de conta ou de usuário**, em nenhum conjunto e com qualquer opt-in ([SPEC 091](../spec-091-assistente-da-plataforma-e-mcp-do-proprietario.md) A-19, ratificada em 2026-11-26). A ampliação do MCP (SPEC 090) e o MCP do proprietário (SPEC 091) são propostas: confira o Status de cada uma.
+- Camada fina sobre a API pública: toda chamada autentica e é escopada por chave como qualquer cliente. Ferramentas em `mcp-server/src/tools/`, uma lista por recurso (`<recurso>.ts`), todas declaradas com `defineTool` (`define.ts`) e registradas em `tools/index.ts`; a SPEC 090 está em produção (ver o Status dela).
+- **Somente leitura até opt-in**: conjuntos (`ZAPCRM_TOOLSETS`) e quatro travas por categoria (`write`, `config`, `delete`, `broadcast`); ferramenta fora deles não é registrada. Exclusão e o que entra em produção exigem `confirm` (exclusão também `expected_name`). Ferramenta nova segue a receita do cabeçalho de `tools/index.ts` e entra à mão em `registration.test.ts`.
+- **Sem ferramenta de exclusão de conta ou de usuário**, em nenhum conjunto e com qualquer opt-in ([SPEC 091](../spec-091-assistente-da-plataforma-e-mcp-do-proprietario.md) A-19, ratificada em 2026-11-26). O MCP do proprietário (SPEC 091) é proposta: confira o Status dela.
 - Endpoint novo que deva aparecer no MCP: ferramenta nova + [`docs/mcp.md`](../mcp.md) e [`mcp-server/README.md`](../../mcp-server/README.md).
+- Conjunto de referência para levar o desenho a outros projetos: [`docs/references/mcp/`](../references/mcp/README.md). Ao mudar `mcp-server/src/` ou as guardas da `/api/v1`, rodar `node docs/references/mcp/scripts/anexo.mjs conferir`.
