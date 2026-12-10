@@ -273,7 +273,8 @@
       "form_responses_month": "Form responses per month",
       "form_upload_mb": "Form uploads (MB)",
       "knowledge_documents": "AI knowledge documents",
-      "ai_tool_calls_month": "AI agent tool calls per month"
+      "ai_tool_calls_month": "AI agent tool calls per month",
+      "assistant_messages_month": "Assistant messages per month"
     },
     "featureLabel": {
       "ai_enabled": "AI (draft / auto-reply)",
@@ -282,7 +283,8 @@
       "broadcasts_enabled": "Bulk broadcasts",
       "webhooks_out_enabled": "Outbound webhooks",
       "contact_portal_enabled": "Contact portal",
-      "forms_enabled": "Forms"
+      "forms_enabled": "Forms",
+      "platform_assistant_enabled": "ZAP CRM BR assistant"
     },
     "cycle": {
       "title": "Switch to {plan}",
