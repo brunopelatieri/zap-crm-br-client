@@ -6309,5 +6309,45 @@
         "error": "Não foi possível apagar as respostas. Tente de novo."
       }
     }
+  },
+  "Assistant": {
+    "open": "Assistente",
+    "title": "Assistente do ZAP CRM BR",
+    "description": "Pergunte como o produto funciona ou o que está errado na sua conta.",
+    "privacyNotice": "O Assistente responde com base nos guias do ZAP CRM BR e no estado da sua conta. As conversas ficam guardadas por 90 dias para a equipe do produto melhorar as respostas, e dados pessoais reconhecidos (e-mail, telefone, CPF, CNPJ) são ocultados antes de irem ao provedor de IA. Não digite senhas nem dados de clientes finais. Você pode apagar esta conversa quando quiser.",
+    "privacyLink": "Privacidade",
+    "privacyDismiss": "Entendi",
+    "empty": "Pergunte qualquer coisa sobre o ZAP CRM BR: conexão de canais, modelos, disparos, automações, seu plano e uso.",
+    "placeholder": "Digite sua pergunta…",
+    "send": "Enviar",
+    "thinking": "Pensando…",
+    "loading": "Carregando…",
+    "you": "Você",
+    "assistant": "Assistente",
+    "sources": "Fontes",
+    "remaining": "Restam {remaining} de {limit} mensagens neste mês",
+    "newThread": "Nova conversa",
+    "deleteThread": "Apagar esta conversa",
+    "deleteConfirm": "Apagar esta conversa? Não dá para desfazer.",
+    "deleteConfirmEscalated": "Apagar esta conversa? O resumo já enviado ao suporte não é apagado.",
+    "deleted": "Conversa apagada.",
+    "talkToSupport": "Falar com o suporte",
+    "escalateConfirm": "Enviar um resumo desta conversa para a equipe de suporte? Os dados pessoais são ocultados.",
+    "escalated": "Enviado ao suporte. A equipe responde por e-mail.",
+    "alreadyEscalated": "Esta conversa já foi enviada ao suporte.",
+    "notCovered": "Não encontrei isso nos guias do ZAP CRM BR, então encaminhei sua pergunta à equipe de suporte. A resposta chega por e-mail.",
+    "confirm": "Confirmar",
+    "cancel": "Cancelar",
+    "errors": {
+      "generic": "Algo deu errado. Tente de novo.",
+      "not_found": "O Assistente não está disponível agora.",
+      "provider_failed": "O Assistente não conseguiu responder. Sua mensagem não foi contada; tente de novo.",
+      "unavailable": "O Assistente está temporariamente indisponível. Tente de novo em alguns minutos.",
+      "thread_full": "Esta conversa está cheia. Comece uma nova.",
+      "rate_limited": "Muitas mensagens em pouco tempo. Espere um pouco e tente de novo.",
+      "user_daily_limit": "Você atingiu o limite de mensagens de hoje do Assistente. Tente amanhã ou fale com o suporte.",
+      "budget_exhausted": "O Assistente atingiu a capacidade de hoje. Tente amanhã ou fale com o suporte.",
+      "quota_exceeded": "As mensagens do Assistente do seu plano acabaram neste mês. Fale com o suporte ou troque de plano."
+    }
   }
 }

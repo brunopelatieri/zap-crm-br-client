@@ -190,6 +190,30 @@ function renderQuotaExceeded(p: SystemEventPayload): Rendered {
   };
 }
 
+/**
+ * SPEC 091 A-10. Regra do e-mail do sistema: nenhum dado de conversa no
+ * corpo. O resumo (mascarado) da conversa fica só em
+ * `platform_assistant_escalations`, lido no console; o e-mail diz quem
+ * pediu (decisão 5 do controle: o e-mail do solicitante, para o suporte
+ * responder), de onde veio e o id da escalada.
+ */
+function renderAssistantEscalated(p: SystemEventPayload): Rendered {
+  const esc = (p.escalation ?? {}) as Record<string, unknown>;
+  const origin =
+    esc.source === 'assistant'
+      ? 'o assistente não encontrou a resposta'
+      : 'o usuário pediu para falar com o suporte';
+  return {
+    actionSubject: 'pediu ajuda ao suporte pelo assistente',
+    lines: [
+      `Origem: ${origin}`,
+      `Quem pediu: ${typeof esc.requesterEmail === 'string' ? esc.requesterEmail : '(e-mail desconhecido)'}`,
+      `Idioma: ${typeof esc.locale === 'string' ? esc.locale : '?'}`,
+      `Escalada: ${typeof esc.id === 'string' ? esc.id : '?'} (o resumo, com dados pessoais ocultados, está no console)`,
+    ],
+  };
+}
+
 function renderAccountCreated(): Rendered {
   return { actionSubject: 'fez o primeiro acesso', lines: [] };
 }
@@ -256,6 +280,7 @@ const RENDERERS: Record<
   'member.unblocked': renderMemberUnblocked,
   'quota.exceeded': renderQuotaExceeded,
   'account.deleted': renderAccountDeleted,
+  'assistant.escalated': renderAssistantEscalated,
 };
 
 function escapeHtml(value: string): string {

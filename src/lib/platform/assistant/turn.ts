@@ -1,0 +1,451 @@
+// ============================================================
+// Um turno do assistente da plataforma (SPEC 091 F3).
+//
+// Ordem, e a primeira que recusa decide. NADA é gravado antes do provedor
+// responder (a pergunta fica no navegador para tentar de novo):
+//
+//   1. fio (quando veio): do dono (conta E usuário da sessão), senão 404; com
+//      40 mensagens, 409;
+//   2. claim (F1): 10/min, 40/dia, orçamento, quota mensal — atômico no
+//      banco. O período do mês é guardado AQUI, para devolver a vaga certa;
+//   3. configuração da plataforma (chave só no servidor);
+//   4. pergunta e histórico MASCARADOS — é isso que vai ao provedor e é
+//      isso que se grava;
+//   5. prompt + ferramentas (busca sempre; diagnósticos ligados, com o
+//      cliente da SESSÃO e a conta da sessão no contexto);
+//   6. provedor com raciocínio desligado. Falha: devolve a quota mensal e
+//      grava o uso parcial (o orçamento e o teto diário contam o que foi
+//      gasto — decisão 8 do controle); 502;
+//   7. "não coberto" (`[[HANDOFF]]`, passos esgotados, link fora do prompt,
+//      texto vazio): a resposta vira o texto fixo do widget e o fio é
+//      escalado;
+//   8. UMA RPC grava fio, pergunta, resposta e uso. Falha: devolve a quota,
+//      grava o uso solto (sem fio); 500 (ou 404/409 que a RPC decidiu).
+// ============================================================
+
+import { randomUUID } from 'node:crypto';
+
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+import { generateReply as defaultGenerateReply } from '@/lib/ai/generate';
+import { findDisallowedLinks } from '@/lib/ai/output-guard';
+import { platformKnowledgeStore } from '@/lib/ai/platform-store';
+import type { ToolContext } from '@/lib/ai/tools/types';
+import {
+  partialOf,
+  type ChatMessage,
+  type GenerateResult,
+} from '@/lib/ai/types';
+
+import {
+  composePlatformTurn,
+  type PlatformStoreFactory,
+  type PlatformSource,
+} from './compose';
+import {
+  loadPlatformAssistantConfig,
+  toAgentConfig,
+  type PlatformAssistantConfig,
+} from './config';
+import { escalateThread, type EscalateResult } from './escalate';
+import { buildThreadTitle, maskAssistantText } from './mask';
+import {
+  assistantPeriodKey,
+  claimAssistantMessage,
+  logAssistantUsage,
+  releaseAssistantMessage,
+  type AssistantClaim,
+} from './quota';
+import type { AssistantContext } from './session';
+import {
+  MAX_MESSAGES_PER_THREAD,
+  countMessages,
+  getThread,
+  loadHistory,
+  recordTurn,
+  type RecordTurnArgs,
+  type RecordTurnResult,
+} from './thread-store';
+import { buildPlatformTools, loadEnabledDiagnostics } from './tools';
+import type { PlatformDiagnosticTool } from './diagnostic-tools';
+
+/** Tamanho máximo da pergunta (caracteres). */
+export const ASSISTANT_MESSAGE_MAX = 2000;
+
+export interface PlatformTurnInput {
+  ctx: AssistantContext;
+  threadId: string | null;
+  /** Texto do usuário, já validado (1–2.000). */
+  message: string;
+  /** Idioma da interface (cookie). */
+  locale: string;
+  /** Resposta fixa (i18n) quando a base não cobre: o fio vai ao suporte. */
+  notCoveredText: string;
+}
+
+export type PlatformTurnOutcome =
+  | {
+      status: 'ok';
+      threadId: string;
+      message: {
+        id: string;
+        role: 'assistant';
+        content: string;
+        sources: PlatformSource[];
+      };
+      escalated: boolean;
+      quota: { used: number | null; limit: number | null };
+    }
+  | { status: 'not_found' }
+  | { status: 'thread_full' }
+  | {
+      status: 'limited';
+      code:
+        | 'rate_limited'
+        | 'user_daily_limit'
+        | 'budget_exhausted'
+        | 'quota_exceeded';
+      retryAfterSeconds?: number;
+      used: number | null;
+      limit: number | null;
+    }
+  | { status: 'unavailable' }
+  | { status: 'provider_failed' }
+  | { status: 'error' };
+
+export interface TurnDeps {
+  /** Service role: tabelas do assistente e RPCs (nunca nos diagnósticos). */
+  admin: SupabaseClient;
+  now?: () => Date;
+  claim?: (input: {
+    accountId: string;
+    userId: string;
+  }) => Promise<AssistantClaim>;
+  release?: (input: {
+    accountId: string;
+    periodKey: string;
+  }) => Promise<boolean>;
+  loadConfig?: () => Promise<PlatformAssistantConfig | null>;
+  loadDiagnostics?: () => Promise<PlatformDiagnosticTool[]>;
+  storeFor?: PlatformStoreFactory;
+  generate?: typeof defaultGenerateReply;
+  record?: (args: RecordTurnArgs) => Promise<RecordTurnResult>;
+  escalate?: (args: {
+    threadId: string;
+    source: 'assistant';
+    locale: string;
+  }) => Promise<EscalateResult>;
+}
+
+const LIMITED = new Set([
+  'rate_limited',
+  'user_daily_limit',
+  'budget_exhausted',
+  'quota_exceeded',
+] as const);
+
+function isLimited(
+  o: string
+): o is
+  'rate_limited' | 'user_daily_limit' | 'budget_exhausted' | 'quota_exceeded' {
+  return (LIMITED as Set<string>).has(o);
+}
+
+/** A resposta não serve: vai ao suporte em vez de ao usuário. */
+export function isNotCovered(
+  result: Pick<GenerateResult, 'text' | 'handoff' | 'stopReason'>,
+  trustedPrompt: string
+): boolean {
+  if (result.handoff) return true;
+  if (result.stopReason === 'step_limit' || result.stopReason === 'handoff') {
+    return true;
+  }
+  if (!result.text.trim()) return true;
+  return findDisallowedLinks(result.text, [trustedPrompt]).length > 0;
+}
+
+function mergeSources(
+  a: PlatformSource[],
+  b: { title: string | null }[] | undefined
+): PlatformSource[] {
+  const seen = new Set(a.map((s) => s.title));
+  const out = [...a];
+  for (const s of b ?? []) {
+    const t = s.title?.trim();
+    if (t && !seen.has(t)) {
+      seen.add(t);
+      out.push({ title: t });
+    }
+  }
+  return out.slice(0, 5);
+}
+
+export async function runPlatformTurn(
+  input: PlatformTurnInput,
+  deps: TurnDeps
+): Promise<PlatformTurnOutcome> {
+  const { ctx } = input;
+  const admin = deps.admin;
+  const now = deps.now ?? (() => new Date());
+  const owner = { accountId: ctx.accountId, userId: ctx.userId };
+
+  // 1. Fio do dono.
+  if (input.threadId) {
+    const thread = await getThread(admin, owner, input.threadId);
+    if (!thread) return { status: 'not_found' };
+    const count = await countMessages(admin, owner, thread.id);
+    if (count + 2 > MAX_MESSAGES_PER_THREAD) return { status: 'thread_full' };
+  }
+
+  // 2. Claim (o período do mês é o deste instante).
+  const periodKey = assistantPeriodKey(now());
+  const claim = await (
+    deps.claim ?? ((i) => claimAssistantMessage(i, { db: admin }))
+  )(owner);
+  if (claim.outcome !== 'ok') {
+    if (isLimited(claim.outcome)) {
+      return {
+        status: 'limited',
+        code: claim.outcome,
+        ...(claim.retryAfterSeconds !== undefined
+          ? { retryAfterSeconds: claim.retryAfterSeconds }
+          : {}),
+        used: claim.used,
+        limit: claim.limit,
+      };
+    }
+    if (claim.outcome === 'error') return { status: 'unavailable' };
+    // not_configured, account_blocked, forbidden, feature_off: A-18.
+    return { status: 'not_found' };
+  }
+
+  // Idempotente: a vaga volta no máximo uma vez por turno.
+  let released = false;
+  const release = async () => {
+    if (released) return;
+    released = true;
+    await (deps.release ?? ((i) => releaseAssistantMessage(i, { db: admin })))({
+      accountId: ctx.accountId,
+      periodKey,
+    });
+  };
+
+  try {
+    return await afterClaim(input, deps, claim, release);
+  } catch (err) {
+    // Qualquer exceção depois do claim devolve a vaga (decisão 8: só o que
+    // o provedor gastou conta, e aqui nada foi respondido).
+    await release();
+    console.error(
+      '[platform assistant] turn failed after claim:',
+      err instanceof Error ? err.name : 'unknown'
+    );
+    return { status: 'error' };
+  }
+}
+
+async function afterClaim(
+  input: PlatformTurnInput,
+  deps: TurnDeps,
+  claim: AssistantClaim,
+  release: () => Promise<void>
+): Promise<PlatformTurnOutcome> {
+  const { ctx } = input;
+  const admin = deps.admin;
+  const now = deps.now ?? (() => new Date());
+  const owner = { accountId: ctx.accountId, userId: ctx.userId };
+  const maskOpts = { userName: ctx.userName };
+
+  // 3. Configuração (pode ter sido desligada entre o claim e aqui).
+  let config: PlatformAssistantConfig | null;
+  try {
+    config = await (
+      deps.loadConfig ?? (() => loadPlatformAssistantConfig(admin))
+    )();
+  } catch (err) {
+    console.error(
+      '[platform assistant] config not loaded:',
+      (err as { code?: string } | null)?.code ?? 'unknown'
+    );
+    await release();
+    return { status: 'unavailable' };
+  }
+  if (!config) {
+    await release();
+    return { status: 'not_found' };
+  }
+
+  // 4. Mascarar antes de qualquer coisa sair do servidor.
+  const question = maskAssistantText(input.message, maskOpts);
+  const history: ChatMessage[] = input.threadId
+    ? await loadHistory(admin, owner, input.threadId).catch(() => [])
+    : [];
+  const messages: ChatMessage[] = [
+    ...history.map((m) => ({
+      role: m.role,
+      // Já mascarado ao gravar; mascarar de novo é idempotente.
+      content: maskAssistantText(m.content, maskOpts),
+    })),
+    { role: 'user', content: question },
+  ];
+
+  // 5. Prompt e ferramentas.
+  const enabled = await (
+    deps.loadDiagnostics ?? (() => loadEnabledDiagnostics(admin))
+  )();
+  const tools = buildPlatformTools({
+    admin,
+    planCode: claim.planCode,
+    embeddingsTarget: config.embeddingsTarget,
+    enabledDiagnostics: enabled,
+    userName: ctx.userName,
+    now,
+  });
+  const composed = await composePlatformTurn({
+    messages,
+    context: { planCode: claim.planCode, role: ctx.role, locale: input.locale },
+    ownerPrompt: config.systemPrompt,
+    store: (deps.storeFor ?? platformKnowledgeStore)(admin),
+    embeddingsTarget: config.embeddingsTarget,
+    toolsEnabled: tools.length > 0,
+  });
+
+  const agentConfig = toAgentConfig(config);
+  agentConfig.providerOptions = {
+    ...agentConfig.providerOptions,
+    disableReasoning: true,
+  };
+  const toolContext: ToolContext = {
+    // A SESSÃO: os diagnósticos leem com a RLS de quem pergunta.
+    db: ctx.supabase,
+    accountId: ctx.accountId,
+    conversationId: null,
+    contactId: null,
+    // Rascunho: nenhuma escrita roda (e nenhuma é oferecida).
+    mode: 'draft',
+    dryRun: true,
+    toolsConfig: {},
+    aiConfig: { embeddingsTarget: config.embeddingsTarget },
+    turnId: randomUUID(),
+    turnState: {},
+  };
+
+  // 6. Provedor.
+  let result: GenerateResult;
+  try {
+    result = await (deps.generate ?? defaultGenerateReply)({
+      config: agentConfig,
+      systemPrompt: composed.systemPrompt,
+      fallbackSystemPrompt: composed.fallbackSystemPrompt,
+      messages,
+      tools,
+      toolContext,
+    });
+  } catch (err) {
+    await release();
+    const partial = partialOf(err);
+    if (partial?.usage) {
+      await logAssistantUsage(admin, {
+        accountId: ctx.accountId,
+        userId: ctx.userId,
+        threadId: null,
+        provider: config.provider,
+        model: config.model,
+        usage: partial.usage,
+        steps: partial.steps,
+      });
+    }
+    console.error(
+      '[platform assistant] provider failed:',
+      (err as { code?: string } | null)?.code ?? 'unknown'
+    );
+    return { status: 'provider_failed' };
+  }
+
+  // 7. Coberto ou não.
+  const notCovered = isNotCovered(result, composed.systemPrompt);
+  const answer = notCovered
+    ? input.notCoveredText
+    : maskAssistantText(result.text, maskOpts);
+  const sources = notCovered
+    ? []
+    : mergeSources(composed.sources, result.toolSources);
+
+  // 8. Gravação atômica.
+  const recorded = await (deps.record ?? ((a) => recordTurn(admin, a)))({
+    owner,
+    threadId: input.threadId,
+    title: buildThreadTitle(input.message, maskOpts),
+    userText: question,
+    assistantText: answer,
+    sources,
+    toolCalls: (result.toolCalls ?? []).map((c) => ({
+      name: c.name.replace(/[^a-z0-9_]/gi, '').slice(0, 64),
+      status: c.status,
+    })),
+    provider: config.provider,
+    model: config.model,
+    usage: result.usage,
+    steps: result.steps ?? 1,
+  });
+  if (recorded.outcome !== 'ok') {
+    await release();
+    await logAssistantUsage(admin, {
+      accountId: ctx.accountId,
+      userId: ctx.userId,
+      threadId: null,
+      provider: config.provider,
+      model: config.model,
+      usage: result.usage,
+      steps: result.steps ?? 1,
+    });
+    if (recorded.outcome === 'thread_not_found') return { status: 'not_found' };
+    if (recorded.outcome === 'thread_full') return { status: 'thread_full' };
+    return { status: 'error' };
+  }
+
+  let escalated = false;
+  // O turno já está gravado: a partir daqui nada devolve a quota.
+  if (notCovered) {
+    const esc = await (
+      deps.escalate ??
+      ((a) =>
+        escalateThread(admin, {
+          requester: {
+            accountId: ctx.accountId,
+            userId: ctx.userId,
+            account: ctx.account,
+            userName: ctx.userName,
+            userEmail: ctx.userEmail,
+          },
+          threadId: a.threadId,
+          source: a.source,
+          locale: a.locale,
+        }))
+    )({
+      threadId: recorded.threadId,
+      source: 'assistant',
+      locale: input.locale,
+    }).catch((err: unknown) => {
+      console.error(
+        '[platform assistant] escalation threw:',
+        err instanceof Error ? err.name : 'unknown'
+      );
+      return { outcome: 'error' as const };
+    });
+    escalated = esc.outcome === 'ok';
+  }
+
+  return {
+    status: 'ok',
+    threadId: recorded.threadId,
+    message: {
+      id: recorded.messageId,
+      role: 'assistant',
+      content: answer,
+      sources,
+    },
+    escalated,
+    quota: { used: claim.used, limit: claim.limit },
+  };
+}

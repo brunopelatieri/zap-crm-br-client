@@ -1,0 +1,136 @@
+// ============================================================
+// POST /api/assistant/messages  (owner/admin, sessão)
+//
+// Body: { thread_id?: uuid | null, message: string (1–2.000) }
+// Conta, usuário e idioma vêm da SESSÃO e do cookie, nunca do corpo.
+//
+// 200 { thread_id, message: {id, role, content, sources: [{title}]},
+//       escalated, quota: {used, limit} }
+// 400 corpo inválido · 404 A-18 (desligado, sem recurso, bloqueado, papel
+// baixo, fio alheio) · 409 thread_full · 429 code + Retry-After quando há ·
+// 502 provider_failed (quota devolvida) · 503 indisponível.
+// Ordem e garantias: `src/lib/platform/assistant/turn.ts`.
+// ============================================================
+
+import { getLocale, getTranslations } from 'next-intl/server';
+import { NextResponse } from 'next/server';
+
+import { stripControl } from '@/lib/ai/tools/input';
+import { isAppLocale, DEFAULT_LOCALE } from '@/lib/i18n/locales';
+import {
+  assistantErrorResponse,
+  assistantNotFound,
+} from '@/lib/platform/assistant/http';
+import { resolveAssistantContext } from '@/lib/platform/assistant/session';
+import { isUuid } from '@/lib/platform/assistant/thread-store';
+import {
+  ASSISTANT_MESSAGE_MAX,
+  runPlatformTurn,
+} from '@/lib/platform/assistant/turn';
+import { supabaseAdmin } from '@/lib/supabase/admin';
+
+export const maxDuration = 60;
+
+function badRequest(error: string) {
+  return NextResponse.json({ error }, { status: 400 });
+}
+
+export async function POST(request: Request) {
+  try {
+    const ctx = await resolveAssistantContext();
+
+    const body = (await request.json().catch(() => null)) as Record<
+      string,
+      unknown
+    > | null;
+    if (!body || typeof body !== 'object' || Array.isArray(body)) {
+      return badRequest('Invalid JSON body');
+    }
+    const raw = body.message;
+    const message = typeof raw === 'string' ? stripControl(raw).trim() : '';
+    if (!message) return badRequest('message is required');
+    if (message.length > ASSISTANT_MESSAGE_MAX) {
+      return badRequest(
+        `message must be at most ${ASSISTANT_MESSAGE_MAX} characters`
+      );
+    }
+    const threadRaw = body.thread_id;
+    if (threadRaw !== undefined && threadRaw !== null && !isUuid(threadRaw)) {
+      return badRequest('thread_id must be a UUID');
+    }
+    const threadId = isUuid(threadRaw) ? threadRaw : null;
+
+    const rawLocale = await getLocale();
+    const locale = isAppLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
+    const t = await getTranslations({ locale, namespace: 'Assistant' });
+
+    const out = await runPlatformTurn(
+      {
+        ctx,
+        threadId,
+        message,
+        locale,
+        notCoveredText: t('notCovered'),
+      },
+      { admin: supabaseAdmin() }
+    );
+
+    switch (out.status) {
+      case 'ok':
+        return NextResponse.json({
+          thread_id: out.threadId,
+          message: out.message,
+          escalated: out.escalated,
+          quota: out.quota,
+        });
+      case 'not_found':
+        return assistantNotFound();
+      case 'thread_full':
+        return NextResponse.json(
+          {
+            error: 'This conversation is full; start a new one',
+            code: 'thread_full',
+          },
+          { status: 409 }
+        );
+      case 'limited':
+        return NextResponse.json(
+          {
+            error: 'Assistant limit reached',
+            code: out.code,
+            used: out.used,
+            limit: out.limit,
+            ...(out.retryAfterSeconds !== undefined
+              ? { retry_after_seconds: out.retryAfterSeconds }
+              : {}),
+          },
+          {
+            status: 429,
+            ...(out.retryAfterSeconds !== undefined
+              ? { headers: { 'Retry-After': String(out.retryAfterSeconds) } }
+              : {}),
+          }
+        );
+      case 'provider_failed':
+        return NextResponse.json(
+          {
+            error: 'The assistant could not answer; try again',
+            code: 'provider_failed',
+          },
+          { status: 502 }
+        );
+      case 'unavailable':
+        return NextResponse.json(
+          { error: 'Assistant temporarily unavailable', code: 'unavailable' },
+          { status: 503 }
+        );
+      default:
+        return NextResponse.json(
+          { error: 'Internal server error' },
+          { status: 500 }
+        );
+    }
+  } catch (err) {
+    return assistantErrorResponse(err);
+  }
+}

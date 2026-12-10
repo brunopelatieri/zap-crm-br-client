@@ -6,6 +6,7 @@ import { AuthProvider, useAuth } from '@/hooks/use-auth';
 import { Sidebar } from '@/components/layout/sidebar';
 import { Header } from '@/components/layout/header';
 import { PresenceHeartbeat } from '@/components/presence/presence-heartbeat';
+import { AssistantProvider } from '@/components/assistant/assistant-provider';
 import {
   AccountPlanProvider,
   useAccountPlanContext,
@@ -78,7 +79,10 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
   return (
     <AuthProvider>
       <AccountPlanProvider>
-        <DashboardShellInner>{children}</DashboardShellInner>
+        {/* SPEC 091 F3: uma consulta de disponibilidade do assistente por sessão. */}
+        <AssistantProvider>
+          <DashboardShellInner>{children}</DashboardShellInner>
+        </AssistantProvider>
       </AccountPlanProvider>
     </AuthProvider>
   );

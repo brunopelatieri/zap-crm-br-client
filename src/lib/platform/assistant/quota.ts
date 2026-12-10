@@ -44,6 +44,10 @@ import {
 import { supabaseAdmin } from '@/lib/supabase/admin';
 
 import { ASSISTANT_MESSAGES_PER_DAY, ASSISTANT_RATE_LIMIT } from './limits';
+import {
+  ASSISTANT_MESSAGES_METRIC_PREFIX,
+  assistantMessagesMetricKey,
+} from './plan';
 
 export const ASSISTANT_CLAIM_RPC = 'claim_platform_assistant_message';
 export const ASSISTANT_USAGE_TABLE = 'platform_assistant_usage';
@@ -160,6 +164,51 @@ export async function claimAssistantMessage(
       err instanceof Error ? err.message : 'unknown'
     );
     return { outcome: 'error', used: null, limit: null, planCode: null };
+  }
+}
+
+export const ASSISTANT_RELEASE_RPC = 'release_platform_assistant_message';
+
+/**
+ * `YYYY-MM` do contador mensal no instante `now` (America/Sao_Paulo, o
+ * mesmo relógio da 115). Calcule NO CLAIM e guarde: a devolução de um
+ * turno que falha depois da virada do mês tem de voltar ao mês certo.
+ */
+export function assistantPeriodKey(now: Date): string {
+  return assistantMessagesMetricKey(now).slice(
+    ASSISTANT_MESSAGES_METRIC_PREFIX.length
+  );
+}
+
+/**
+ * Devolve 1 mensagem da quota mensal (SPEC 091 F3): o provedor falhou ou a
+ * gravação do turno falhou depois do claim. Nunca abaixo de zero (117).
+ * Melhor esforço: nunca lança; devolve se deu certo.
+ */
+export async function releaseAssistantMessage(
+  input: { accountId: string; periodKey: string },
+  deps: { db?: Pick<SupabaseClient, 'rpc'> } = {}
+): Promise<boolean> {
+  try {
+    const db = deps.db ?? supabaseAdmin();
+    const { error } = await db.rpc(ASSISTANT_RELEASE_RPC, {
+      p_account_id: input.accountId,
+      p_period: input.periodKey,
+    });
+    if (error) {
+      console.error(
+        '[platform assistant] release failed:',
+        (error as { code?: string }).code ?? 'unknown'
+      );
+      return false;
+    }
+    return true;
+  } catch (err) {
+    console.error(
+      '[platform assistant] release threw:',
+      err instanceof Error ? err.message : 'unknown'
+    );
+    return false;
   }
 }
 
