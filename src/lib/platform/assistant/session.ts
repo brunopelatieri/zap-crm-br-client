@@ -47,7 +47,10 @@ export interface AssistantContext {
   account: { id: string; name: string };
   /** Nome do usuário (mascarado em todo texto do assistente). */
   userName: string | null;
-  /** E-mail do usuário (vai no evento de escalada, nunca ao provedor). */
+  /**
+   * E-mail CONFIRMADO do login (`auth.users`), ou null. Vai no evento de
+   * escalada, nunca ao provedor (SPEC 091 S-3: nunca `profiles.email`).
+   */
   userEmail: string | null;
 }
 
@@ -59,22 +62,17 @@ export interface SessionDeps {
 /** Papel mínimo para usar o assistente (A-4). */
 export const ASSISTANT_MIN_ROLE: AccountRole = 'admin';
 
-async function loadProfile(
-  ctx: AccountContext
-): Promise<{ name: string | null; email: string | null }> {
+async function loadProfileName(ctx: AccountContext): Promise<string | null> {
   try {
     const { data } = await ctx.supabase
       .from('profiles')
-      .select('full_name, email')
+      .select('full_name')
       .eq('user_id', ctx.userId)
       .maybeSingle();
-    const row = data as { full_name?: unknown; email?: unknown } | null;
-    return {
-      name: typeof row?.full_name === 'string' ? row.full_name : null,
-      email: typeof row?.email === 'string' ? row.email : null,
-    };
+    const row = data as { full_name?: unknown } | null;
+    return typeof row?.full_name === 'string' ? row.full_name : null;
   } catch {
-    return { name: null, email: null };
+    return null;
   }
 }
 
@@ -97,15 +95,17 @@ export async function resolveAssistantSession(
     }
     throw err;
   }
-  const profile = await loadProfile(ctx);
+  const userName = await loadProfileName(ctx);
   return {
     supabase: ctx.supabase,
     accountId: ctx.accountId,
     userId: ctx.userId,
     role: ctx.role,
     account: ctx.account,
-    userName: profile.name,
-    userEmail: profile.email,
+    userName,
+    // S-3: o e-mail do LOGIN (auth.users, confirmado), nunca
+    // `profiles.email` — esse o próprio usuário reescreve pelo supabase-js.
+    userEmail: ctx.verifiedEmail ?? null,
   };
 }
 

@@ -12,7 +12,12 @@ import { HANDOFF_SENTINEL, aiRequestTimeoutMs } from './defaults';
 import { generateOpenAi } from './providers/openai';
 import { generateAnthropic } from './providers/anthropic';
 import { generateOpenRouter } from './providers/openrouter';
-import { DEFAULT_AGENT_LIMITS, runAgentTurn } from './agent-loop';
+import {
+  DEFAULT_AGENT_LIMITS,
+  MAX_CALLS_PER_TURN,
+  runAgentTurn,
+  type AgentLimits,
+} from './agent-loop';
 import type { AgentTool, ToolContext } from './tools/types';
 
 export interface GenerateArgs {
@@ -31,6 +36,50 @@ export interface GenerateArgs {
   /** The prompt without the tools paragraph, for the "model rejects
    *  tools" retry (`ComposedTurn.fallbackSystemPrompt`). */
   fallbackSystemPrompt?: string;
+  /**
+   * Tighter loop limits for one caller (SPEC 091 S-2: the platform
+   * assistant pays for every turn itself). Absent = `DEFAULT_AGENT_LIMITS`,
+   * exactly as before: the account agent never passes this.
+   */
+  limits?: AgentLimitOverrides;
+}
+
+/** What a caller may tighten; the deadline and the timeouts stay global. */
+export type AgentLimitOverrides = Partial<
+  Pick<AgentLimits, 'maxSteps' | 'maxCallsPerStep' | 'maxCallsPerTurn'>
+>;
+
+/**
+ * The loop limits of one turn. Without overrides it is the very object the
+ * account agent always used; an override only ever LOWERS a limit (a value
+ * above the default, zero, negative or non-integer is ignored).
+ */
+export function agentLimitsFor(
+  timeoutMs: number,
+  overrides?: AgentLimitOverrides
+): AgentLimits {
+  const limits: AgentLimits = {
+    ...DEFAULT_AGENT_LIMITS,
+    callTimeoutMs: timeoutMs,
+  };
+  if (!overrides) return limits;
+  const lower = (value: number | undefined, ceiling: number) =>
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= 1 &&
+    value < ceiling
+      ? value
+      : undefined;
+  const steps = lower(overrides.maxSteps, limits.maxSteps);
+  if (steps !== undefined) limits.maxSteps = steps;
+  const perStep = lower(overrides.maxCallsPerStep, limits.maxCallsPerStep);
+  if (perStep !== undefined) limits.maxCallsPerStep = perStep;
+  const perTurn = lower(
+    overrides.maxCallsPerTurn,
+    limits.maxCallsPerTurn ?? MAX_CALLS_PER_TURN
+  );
+  if (perTurn !== undefined) limits.maxCallsPerTurn = perTurn;
+  return limits;
 }
 
 /** One call to the account's provider (the adapter switch). */
@@ -98,7 +147,7 @@ export async function generateReply(
     messages,
     tools,
     ctx: toolContext,
-    limits: { ...DEFAULT_AGENT_LIMITS, callTimeoutMs: timeoutMs },
+    limits: agentLimitsFor(timeoutMs, args.limits),
   });
   const parsed = parseGeneration(turn.text, turn.usage);
   return {

@@ -10,6 +10,8 @@
 // `created` — só uma escalada NOVA emite `assistant.escalated` (o segundo
 // clique não reenvia e-mail).
 //
+// E-mails (solicitante e titular) são os do LOGIN confirmado, nunca
+// `profiles.email` (S-3); sem confirmação, vai só o `requesterUserId`.
 // O e-mail do solicitante vai no evento (decisão 5 do controle), nunca no
 // resumo e nunca ao provedor de IA. O resumo não vai no evento (regra do
 // e-mail do sistema: nada de conversa no corpo); fica na tabela, para o
@@ -18,7 +20,9 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { verifiedEmailOf } from '@/lib/auth/verified-email';
 import { emitSystemEvent } from '@/lib/notifications/emit';
+import { supabaseAdmin } from '@/lib/supabase/admin';
 import type { EmitSystemEventInput } from '@/lib/notifications/types';
 
 import { maskAssistantLimited } from './mask';
@@ -91,7 +95,28 @@ export function buildEscalationSummary(args: {
   });
 }
 
-async function ownerEmailOf(db: Db, accountId: string): Promise<string | null> {
+/**
+ * E-mail CONFIRMADO de um login (`auth.users`), pelo service role. Nunca
+ * `profiles.email`, que o próprio usuário reescreve (SPEC 091 S-3).
+ */
+export async function verifiedAuthEmail(
+  userId: string
+): Promise<string | null> {
+  try {
+    const { data, error } =
+      await supabaseAdmin().auth.admin.getUserById(userId);
+    if (error || !data?.user) return null;
+    return verifiedEmailOf(data.user);
+  } catch {
+    return null;
+  }
+}
+
+async function ownerEmailOf(
+  db: Db,
+  accountId: string,
+  authEmail: (userId: string) => Promise<string | null>
+): Promise<string | null> {
   try {
     const { data: acc } = await db
       .from('accounts')
@@ -100,13 +125,7 @@ async function ownerEmailOf(db: Db, accountId: string): Promise<string | null> {
       .maybeSingle();
     const ownerId = (acc as { owner_user_id?: unknown } | null)?.owner_user_id;
     if (typeof ownerId !== 'string') return null;
-    const { data: prof } = await db
-      .from('profiles')
-      .select('email')
-      .eq('user_id', ownerId)
-      .maybeSingle();
-    const email = (prof as { email?: unknown } | null)?.email;
-    return typeof email === 'string' ? email : null;
+    return await authEmail(ownerId);
   } catch {
     return null;
   }
@@ -114,6 +133,8 @@ async function ownerEmailOf(db: Db, accountId: string): Promise<string | null> {
 
 export interface EscalateDeps {
   emit?: (input: EmitSystemEventInput) => Promise<void> | void;
+  /** E-mail confirmado de um login; padrão `verifiedAuthEmail` (service role). */
+  authEmail?: (userId: string) => Promise<string | null>;
 }
 
 /**
@@ -176,7 +197,11 @@ export async function escalateThread(
         account: {
           id: requester.account.id,
           name: requester.account.name,
-          ownerEmail: await ownerEmailOf(db, requester.accountId),
+          ownerEmail: await ownerEmailOf(
+            db,
+            requester.accountId,
+            deps.authEmail ?? verifiedAuthEmail
+          ),
         },
         actor: requester.userEmail ? `user:${requester.userEmail}` : null,
         data: {

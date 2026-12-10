@@ -12,6 +12,7 @@ import { sweepKnowledgeIndexing } from '@/lib/ai/ingest/indexer';
 import { sweepPlatformKnowledgeIndexing } from '@/lib/platform/assistant/knowledge-indexing';
 import { sweepAiTuningRetention } from '@/lib/ai/tuning/retention';
 import { sweepPlatformAssistantRetention } from '@/lib/platform/assistant/retention';
+import { sweepSystemNotificationsRetention } from '@/lib/notifications/retention';
 
 /**
  * Oito fases, um único agendamento:
@@ -299,8 +300,9 @@ export async function GET(request: Request) {
       );
     }
 
-    // Fase 10 (SPEC 091 F3) — retenção do assistente da plataforma:
-    // conversas e escaladas resolvidas (90 dias), uso (13 meses). Uma vez
+    // Fase 10 (SPEC 091 F3, S-1) — retenção do assistente da plataforma:
+    // conversas e escaladas resolvidas (90 dias), escalada aberta há 180
+    // dias ou sem conversa há 90 (118), uso (13 meses). Uma vez
     // por hora por processo, até 1.000 linhas por tabela. Não lança.
     const assistantResult = await sweepPlatformAssistantRetention(
       admin,
@@ -315,6 +317,21 @@ export async function GET(request: Request) {
       console.log(
         '[automations-cron] platform assistant retention:',
         JSON.stringify(assistantResult)
+      );
+    }
+
+    // Fase 11 (SPEC 091 S-4) — retenção da outbox `system_notifications`
+    // (070): linhas já entregues ou desistidas com mais de 90 dias. O
+    // payload de `assistant.escalated` leva o e-mail de quem pediu suporte.
+    // Uma vez por hora por processo. Não lança.
+    const outboxResult = await sweepSystemNotificationsRetention(
+      admin,
+      new Date()
+    );
+    if (outboxResult.deleted > 0) {
+      console.log(
+        '[automations-cron] system notifications retention:',
+        JSON.stringify(outboxResult)
       );
     }
   });

@@ -10,6 +10,7 @@ import { parseToolsets, RESOURCE_TOOLSETS } from '../toolsets.js';
 import { ALL_TOOLS } from './index.js';
 import { confirmField } from './confirm.js';
 import {
+  ALLOWED_DELETE_TOOL_NAMES,
   expectedAccountNameField,
   platformTool,
   platformTools,
@@ -36,7 +37,27 @@ const PLATFORM_WRITE = [
   'resolve_plan_request',
 ].sort();
 
+const ASSISTANT_READ = [
+  'get_assistant',
+  'list_assistant_prompt_versions',
+  'list_assistant_documents',
+  'search_assistant_knowledge',
+  'get_assistant_usage',
+  'list_assistant_threads',
+].sort();
+const ASSISTANT_WRITE = [
+  'update_assistant_prompt',
+  'restore_assistant_prompt_version',
+  'test_assistant',
+  'create_assistant_document',
+  'update_assistant_document',
+  'delete_assistant_document',
+].sort();
+
 const ACCOUNT = '11111111-1111-4111-8111-111111111111';
+const DOC = '44444444-4444-4444-8444-444444444444';
+const VERSION = '55555555-5555-4555-8555-555555555555';
+const THREAD = '66666666-6666-4666-8666-666666666666';
 const REQUEST = '33333333-3333-4333-8333-333333333333';
 const KEY = `zapcrm_platform_${'A'.repeat(43)}`;
 
@@ -61,18 +82,38 @@ async function connect(enableWrites: boolean) {
       auth: headers.get('Authorization'),
       body: init?.body ? JSON.parse(String(init.body)) : undefined,
     });
-    const data = url.includes('/requests/')
-      ? {
-          request: {
-            id: REQUEST,
-            status: 'pending',
-            accounts: { name: 'Loja da Ana' },
-            plans: { code: 'pro' },
-          },
-        }
-      : url.includes('/accounts/')
-        ? { account: { accountId: ACCOUNT, accountName: 'Loja da Ana' } }
-        : { ok: true };
+    const path = new URL(url).pathname;
+    const data = path.endsWith('/assistant')
+      ? { state: { systemPrompt: 'prompt atual', hasKey: true } }
+      : path.endsWith('/assistant/prompt-versions')
+        ? {
+            versions: [
+              {
+                id: VERSION,
+                system_prompt: 'texto antigo',
+                note: 'v1',
+                created_at: '2026-12-01',
+              },
+            ],
+          }
+        : path.includes('/assistant/knowledge/documents/')
+          ? { id: DOC, title: 'Guia de planos', status: 'ready' }
+          : path.includes('/assistant/')
+            ? { ok: true }
+            : url.includes('/requests/')
+              ? {
+                  request: {
+                    id: REQUEST,
+                    status: 'pending',
+                    accounts: { name: 'Loja da Ana' },
+                    plans: { code: 'pro' },
+                  },
+                }
+              : url.includes('/accounts/')
+                ? {
+                    account: { accountId: ACCOUNT, accountName: 'Loja da Ana' },
+                  }
+                : { ok: true };
     return new Response(JSON.stringify({ data }), {
       status: 200,
       headers: { 'Content-Type': 'application/json' },
@@ -159,7 +200,12 @@ describe('registration', () => {
 
   it('defines exactly the expected tools', () => {
     expect(platformTools.map((t) => t.name).sort()).toEqual(
-      [...PLATFORM_READ, ...PLATFORM_WRITE].sort()
+      [
+        ...PLATFORM_READ,
+        ...PLATFORM_WRITE,
+        ...ASSISTANT_READ,
+        ...ASSISTANT_WRITE,
+      ].sort()
     );
   });
 
@@ -167,7 +213,9 @@ describe('registration', () => {
     const { client } = await connect(false);
     const { tools } = await client.listTools();
     await client.close();
-    expect(tools.map((t) => t.name).sort()).toEqual(PLATFORM_READ);
+    expect(tools.map((t) => t.name).sort()).toEqual(
+      [...PLATFORM_READ, ...ASSISTANT_READ].sort()
+    );
     for (const tool of tools) expect(tool.annotations?.readOnlyHint).toBe(true);
   });
 
@@ -176,7 +224,12 @@ describe('registration', () => {
     const { tools } = await client.listTools();
     await client.close();
     expect(tools.map((t) => t.name).sort()).toEqual(
-      [...PLATFORM_READ, ...PLATFORM_WRITE].sort()
+      [
+        ...PLATFORM_READ,
+        ...PLATFORM_WRITE,
+        ...ASSISTANT_READ,
+        ...ASSISTANT_WRITE,
+      ].sort()
     );
     for (const tool of tools.filter((t) => PLATFORM_WRITE.includes(t.name))) {
       expect(tool.annotations?.destructiveHint, tool.name).toBe(true);
@@ -191,16 +244,112 @@ describe('registration', () => {
   });
 });
 
+describe('assistant group: registration', () => {
+  it('writes on: assistant writes need confirm only (no account to name)', async () => {
+    const { client } = await connect(true);
+    const { tools } = await client.listTools();
+    await client.close();
+    for (const tool of tools.filter((t) => ASSISTANT_WRITE.includes(t.name))) {
+      expect(tool.annotations?.destructiveHint, tool.name).toBe(true);
+      const props = Object.keys(tool.inputSchema.properties ?? {});
+      expect(props, tool.name).toContain('confirm');
+      expect(props, tool.name).not.toContain('expected_account_name');
+      expect(tool.inputSchema.required ?? [], tool.name).not.toContain(
+        'confirm'
+      );
+    }
+    for (const tool of tools.filter((t) => ASSISTANT_READ.includes(t.name))) {
+      expect(tool.annotations?.readOnlyHint, tool.name).toBe(true);
+    }
+  });
+
+  it('no assistant tool takes or returns a provider key', async () => {
+    const { client } = await connect(true);
+    const { tools } = await client.listTools();
+    await client.close();
+    const assistant = tools.filter((t) =>
+      [...ASSISTANT_READ, ...ASSISTANT_WRITE].includes(t.name)
+    );
+    expect(assistant).toHaveLength(
+      ASSISTANT_READ.length + ASSISTANT_WRITE.length
+    );
+    for (const tool of assistant) {
+      for (const prop of Object.keys(tool.inputSchema.properties ?? {})) {
+        expect(prop, tool.name).not.toMatch(/key|secret|password|credential/i);
+      }
+    }
+  });
+
+  it('update_assistant_prompt cannot touch model, budget, switch or keys', async () => {
+    const { client } = await connect(true);
+    const { tools } = await client.listTools();
+    await client.close();
+    const tool = tools.find((t) => t.name === 'update_assistant_prompt')!;
+    expect(Object.keys(tool.inputSchema.properties ?? {}).sort()).toEqual([
+      'confirm',
+      'note',
+      'system_prompt',
+    ]);
+  });
+});
+
 describe('A-19: the platform toolset never deletes an account, user or member', () => {
   const DELETE_WORD = /delete|remove|destroy|purge|erase|drop|wipe/i;
+  const ALLOWED = 'delete_assistant_document';
 
-  it('no tool name or title says delete', () => {
-    for (const tool of platformTools) {
+  it('no tool name or title says delete, except the document of the assistant', () => {
+    for (const tool of platformTools.filter((t) => t.name !== ALLOWED)) {
       expect(tool.name, tool.name).not.toMatch(DELETE_WORD);
       expect(String(tool.annotations.title), tool.name).not.toMatch(
         DELETE_WORD
       );
     }
+    expect(
+      platformTools.filter((t) => DELETE_WORD.test(t.name)).map((t) => t.name)
+    ).toEqual([ALLOWED]);
+  });
+
+  it('the allowed delete is a confirm-gated write; the allow-list stays at one', async () => {
+    const tool = platformTools.find((t) => t.name === ALLOWED)!;
+    expect(tool.category).toBe('write');
+    expect(tool.confirmation).toBe('confirm');
+    expect(ALLOWED_DELETE_TOOL_NAMES).toEqual([ALLOWED]);
+    // A delete-like name that targets anything else is still refused.
+    for (const name of [
+      'delete_assistant',
+      'delete_assistant_account',
+      'delete_assistant_documents',
+      'remove_assistant_document',
+      'delete_assistant_member',
+    ]) {
+      expect(() =>
+        platformTool({
+          name,
+          category: 'write',
+          gate: 'confirm',
+          title: 'x',
+          description: 'x',
+          inputSchema: { confirm: confirmField },
+          run: async () => jsonResult(null),
+        })
+      ).toThrow(/A-19/);
+    }
+  });
+
+  it('the allowed delete without confirm gate is refused', () => {
+    expect(() =>
+      platformTool({
+        name: ALLOWED,
+        category: 'write',
+        title: 'x',
+        description: 'x',
+        inputSchema: {
+          confirm: confirmField,
+          expected_account_name: expectedAccountNameField,
+        },
+        run: async () => jsonResult(null),
+      })
+    ).toThrow(/confirm/);
   });
 
   it('defining one is refused when the module loads', () => {
@@ -239,7 +388,7 @@ describe('A-19: the platform toolset never deletes an account, user or member', 
     ).toThrow(/expected_account_name/);
   });
 
-  it('no tool ever sends an HTTP DELETE, even fully confirmed', async () => {
+  it('the only HTTP DELETE is a knowledge document, and only with confirm', async () => {
     const { client, sent } = await connect(true);
     const args: Record<string, Record<string, unknown>> = {
       platform_summary: {},
@@ -260,6 +409,22 @@ describe('A-19: the platform toolset never deletes an account, user or member', 
         payment_ref: 'e2e-1',
       },
       resolve_plan_request: { request_id: REQUEST, decision: 'approved' },
+      get_assistant: {},
+      list_assistant_prompt_versions: {},
+      list_assistant_documents: {},
+      search_assistant_knowledge: { query: 'como pago?', plan_code: 'pro' },
+      get_assistant_usage: {},
+      list_assistant_threads: {},
+      update_assistant_prompt: { system_prompt: 'novo' },
+      restore_assistant_prompt_version: { version_id: VERSION },
+      test_assistant: {},
+      create_assistant_document: {
+        source_type: 'text',
+        title: 'T',
+        content: 'C',
+      },
+      update_assistant_document: { document_id: DOC, title: 'novo' },
+      delete_assistant_document: { document_id: DOC },
     };
     for (const tool of platformTools) {
       const result = (await client.callTool({
@@ -267,7 +432,9 @@ describe('A-19: the platform toolset never deletes an account, user or member', 
         arguments: {
           ...args[tool.name],
           ...(tool.category === 'write'
-            ? { confirm: true, expected_account_name: 'Loja da Ana' }
+            ? ASSISTANT_WRITE.includes(tool.name)
+              ? { confirm: true }
+              : { confirm: true, expected_account_name: 'Loja da Ana' }
             : {}),
         },
       })) as CallToolResult;
@@ -276,9 +443,16 @@ describe('A-19: the platform toolset never deletes an account, user or member', 
     await client.close();
     expect(sent.length).toBeGreaterThan(0);
     for (const s of sent) {
-      expect(s.method).not.toBe('DELETE');
       expect(s.url.startsWith('https://crm.test/api/platform/v1/')).toBe(true);
       expect(s.auth).toBe(`Bearer ${KEY}`);
+    }
+    const deletes = sent.filter((s) => s.method === 'DELETE');
+    expect(deletes.map((s) => s.url)).toEqual([
+      `https://crm.test/api/platform/v1/assistant/knowledge/documents/${DOC}`,
+    ]);
+    // Nothing the model sends can ever name an account, user or member route.
+    for (const s of sent.filter((s) => s.method !== 'GET')) {
+      expect(s.url).not.toMatch(/\/(users?|members?)\b/);
     }
   });
 });
@@ -373,5 +547,195 @@ describe('A-16: account writes need confirm and the account name', () => {
       decision: 'rejected',
       note: 'fora do perfil',
     });
+  });
+});
+
+describe('assistant group: confirm gate', () => {
+  async function call(name: string, args: Record<string, unknown>) {
+    const { client, sent } = await connect(true);
+    const result = (await client.callTool({
+      name,
+      arguments: args,
+    })) as CallToolResult;
+    await client.close();
+    return { result, sent };
+  }
+  const writes = (sent: Sent[]) => sent.filter((s) => s.method !== 'GET');
+
+  it.each([
+    ['update_assistant_prompt', { system_prompt: 'novo texto' }],
+    ['restore_assistant_prompt_version', { version_id: VERSION }],
+    ['test_assistant', {}],
+    [
+      'create_assistant_document',
+      { source_type: 'text', title: 'T', content: 'C' },
+    ],
+    ['update_assistant_document', { document_id: DOC, title: 'novo' }],
+    ['delete_assistant_document', { document_id: DOC }],
+  ])('%s without confirm: summary, nothing written', async (name, args) => {
+    const { result, sent } = await call(name, args);
+    expect(result.isError).toBe(true);
+    expect(textOf(result)).toMatch(/requires confirm=true/);
+    expect(writes(sent)).toEqual([]);
+  });
+
+  it('confirm=false is not confirm', async () => {
+    const { result, sent } = await call('delete_assistant_document', {
+      document_id: DOC,
+      confirm: false,
+    });
+    expect(result.isError).toBe(true);
+    expect(writes(sent)).toEqual([]);
+  });
+
+  it('the delete preview names the document, quoted, and says it cannot be undone', async () => {
+    const { result } = await call('delete_assistant_document', {
+      document_id: DOC,
+    });
+    expect(textOf(result)).toContain('"Guia de planos"');
+    expect(textOf(result)).toMatch(/cannot be undone/);
+  });
+
+  it('update_assistant_prompt: preview shows sizes; confirmed sends only the prompt', async () => {
+    const preview = await call('update_assistant_prompt', {
+      system_prompt: 'novo texto',
+      note: 'ajuste',
+    });
+    expect(textOf(preview.result)).toContain('"current_chars": 12');
+    expect(textOf(preview.result)).toContain('"new_chars": 10');
+
+    const { sent } = await call('update_assistant_prompt', {
+      system_prompt: 'novo texto',
+      note: 'ajuste',
+      confirm: true,
+    });
+    const [write] = writes(sent);
+    expect(write.method).toBe('PATCH');
+    expect(write.url).toBe('https://crm.test/api/platform/v1/assistant');
+    expect(write.body).toEqual({
+      system_prompt: 'novo texto',
+      prompt_note: 'ajuste',
+    });
+  });
+
+  it('restore and test send the right requests when confirmed', async () => {
+    const restored = await call('restore_assistant_prompt_version', {
+      version_id: VERSION,
+      confirm: true,
+    });
+    expect(writes(restored.sent)[0]).toMatchObject({
+      method: 'POST',
+      url: `https://crm.test/api/platform/v1/assistant/prompt-versions/${VERSION}/restore`,
+    });
+    const tested = await call('test_assistant', {
+      model: 'anthropic/claude-haiku-5.5',
+      confirm: true,
+    });
+    expect(writes(tested.sent)[0]).toMatchObject({
+      method: 'POST',
+      url: 'https://crm.test/api/platform/v1/assistant/test',
+      body: { model: 'anthropic/claude-haiku-5.5' },
+    });
+  });
+
+  it('create_assistant_document builds the body per type and checks required fields', async () => {
+    const faq = await call('create_assistant_document', {
+      source_type: 'faq',
+      title: 'Perguntas',
+      pairs: [{ question: 'Q?', answer: 'A.' }],
+      audience: ['pro'],
+      tags: ['planos'],
+      confirm: true,
+    });
+    expect(writes(faq.sent)[0].body).toEqual({
+      source_type: 'faq',
+      title: 'Perguntas',
+      pairs: [{ question: 'Q?', answer: 'A.' }],
+      tags: ['planos'],
+      audience: ['pro'],
+    });
+    const url = await call('create_assistant_document', {
+      source_type: 'url',
+      url: 'https://exemplo.com.br/ajuda',
+      confirm: true,
+    });
+    expect(writes(url.sent)[0].body).toEqual({
+      source_type: 'url',
+      url: 'https://exemplo.com.br/ajuda',
+    });
+    const bad = await call('create_assistant_document', {
+      source_type: 'faq',
+      title: 'sem pares',
+      confirm: true,
+    });
+    expect(bad.result.isError).toBe(true);
+    expect(writes(bad.sent)).toEqual([]);
+  });
+
+  it('update_assistant_document needs a change; sends only what was given', async () => {
+    const none = await call('update_assistant_document', {
+      document_id: DOC,
+      confirm: true,
+    });
+    expect(none.result.isError).toBe(true);
+    expect(writes(none.sent)).toEqual([]);
+    const done = await call('update_assistant_document', {
+      document_id: DOC,
+      is_enabled: false,
+      confirm: true,
+    });
+    expect(writes(done.sent)[0]).toMatchObject({
+      method: 'PATCH',
+      url: `https://crm.test/api/platform/v1/assistant/knowledge/documents/${DOC}`,
+      body: { is_enabled: false },
+    });
+  });
+
+  it('delete_assistant_document confirmed: one DELETE of that document', async () => {
+    const { result, sent } = await call('delete_assistant_document', {
+      document_id: DOC,
+      confirm: true,
+    });
+    expect(result.isError).toBeFalsy();
+    expect(writes(sent)).toHaveLength(1);
+    expect(writes(sent)[0]).toMatchObject({
+      method: 'DELETE',
+      url: `https://crm.test/api/platform/v1/assistant/knowledge/documents/${DOC}`,
+    });
+  });
+
+  it('reads: search sends plan_code; threads by id or by filter; documents by id', async () => {
+    const search = await call('search_assistant_knowledge', {
+      query: 'como pago?',
+      plan_code: 'pro',
+    });
+    expect(search.sent[0]).toMatchObject({
+      method: 'POST',
+      url: 'https://crm.test/api/platform/v1/assistant/knowledge/search',
+      body: { query: 'como pago?', plan_code: 'pro' },
+    });
+    const one = await call('list_assistant_threads', { thread_id: THREAD });
+    expect(one.sent[0].url).toBe(
+      `https://crm.test/api/platform/v1/assistant/threads/${THREAD}`
+    );
+    const list = await call('list_assistant_threads', {
+      escalated: true,
+      limit: 20,
+    });
+    expect(list.sent[0].url).toBe(
+      'https://crm.test/api/platform/v1/assistant/threads?escalated=true&limit=20'
+    );
+    const doc = await call('list_assistant_documents', { document_id: DOC });
+    expect(doc.sent[0].url).toBe(
+      `https://crm.test/api/platform/v1/assistant/knowledge/documents/${DOC}`
+    );
+  });
+
+  it('with writes off, the assistant writes are not even listed', async () => {
+    const { client } = await connect(false);
+    const { tools } = await client.listTools();
+    await client.close();
+    const names = tools.map((t) => t.name);
+    for (const name of ASSISTANT_WRITE) expect(names).not.toContain(name);
   });
 });

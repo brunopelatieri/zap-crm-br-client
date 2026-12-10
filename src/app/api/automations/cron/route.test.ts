@@ -91,6 +91,12 @@ vi.mock('@/lib/platform/assistant/knowledge-indexing', () => ({
 vi.mock('@/lib/ai/tuning/retention', () => ({
   sweepAiTuningRetention: async () => ({}),
 }));
+const sweepOutbox = vi.fn<
+  (...a: unknown[]) => Promise<{ ran: boolean; deleted: number }>
+>(async () => ({ ran: true, deleted: 0 }));
+vi.mock('@/lib/notifications/retention', () => ({
+  sweepSystemNotificationsRetention: (...a: unknown[]) => sweepOutbox(...a),
+}));
 
 import { GET } from './route';
 
@@ -126,6 +132,7 @@ beforeEach(() => {
   h.afterFns = [];
   sweepKnowledge.mockClear();
   sweepPlatformKnowledge.mockClear();
+  sweepOutbox.mockClear();
 });
 
 describe('GET /api/automations/cron — fase 1 (Q-24)', () => {
@@ -179,5 +186,22 @@ describe('GET /api/automations/cron — fase 8b (SPEC 091 F2)', () => {
     const res = await GET(new Request('http://x/api/automations/cron'));
     expect(res.status).not.toBe(200);
     expect(sweepPlatformKnowledge).not.toHaveBeenCalled();
+  });
+});
+
+describe('GET /api/automations/cron — fase 11 (SPEC 091 S-4)', () => {
+  it('purga a outbox system_notifications no mesmo cron, sem agendador novo', async () => {
+    const res = await call();
+    expect(res.status).toBe(200);
+    await Promise.all(h.afterFns.map((fn) => fn()));
+    expect(sweepOutbox).toHaveBeenCalledTimes(1);
+    expect(sweepOutbox.mock.calls[0][1]).toBeInstanceOf(Date);
+  });
+
+  it('sem o segredo do cron a purga não roda', async () => {
+    const res = await GET(new Request('http://x/api/automations/cron'));
+    expect(res.status).not.toBe(200);
+    await Promise.all(h.afterFns.map((fn) => fn()));
+    expect(sweepOutbox).not.toHaveBeenCalled();
   });
 });

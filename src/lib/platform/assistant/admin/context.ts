@@ -29,6 +29,18 @@ export function consoleAdminCtx(
   return { db, actor: consoleActorTag(owner.email), userId: owner.userId };
 }
 
+/**
+ * Contexto da API de plataforma (F4b): o ator é `api:<prefixo da chave>` e não
+ * há usuário (`created_by` dos documentos fica null). `db` é o service role que
+ * `requirePlatformApiKey` entrega DEPOIS de validar chave e escopo.
+ */
+export function apiAdminCtx(key: {
+  db: SupabaseClient;
+  actor: string;
+}): AssistantAdminCtx {
+  return { db: key.db, actor: key.actor, userId: null };
+}
+
 export function isPlainObject(v: unknown): v is Record<string, unknown> {
   return !!v && typeof v === 'object' && !Array.isArray(v);
 }

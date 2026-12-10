@@ -109,10 +109,12 @@ describe('A-19: nenhum escopo de exclusão', () => {
     }
   });
 
-  it('o console só concede os dois escopos de conta', () => {
+  it('o console concede os quatro escopos, nenhum de exclusão', () => {
     expect([...CONSOLE_GRANTABLE_SCOPES]).toEqual([
       'platform:read',
       'platform:accounts:write',
+      'platform:assistant:read',
+      'platform:assistant:write',
     ]);
     const res = validateCreateInput({
       name: 'x',
@@ -121,6 +123,10 @@ describe('A-19: nenhum escopo de exclusão', () => {
     expect(res.ok).toBe(false);
     expect(
       validateCreateInput({ name: 'x', scopes: ['platform:assistant:write'] })
+        .ok
+    ).toBe(true);
+    expect(
+      validateCreateInput({ name: 'x', scopes: ['platform:assistant:delete'] })
         .ok
     ).toBe(false);
   });

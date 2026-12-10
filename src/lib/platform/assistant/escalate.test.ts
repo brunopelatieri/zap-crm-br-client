@@ -51,9 +51,15 @@ function seed(): Record<string, Row[]> {
       },
     ],
     accounts: [{ id: A, owner_user_id: OWNER }],
-    profiles: [{ user_id: OWNER, email: 'dono@acme.com' }],
+    // `profiles.email` é editável pelo usuário (S-3): nunca é lido.
+    profiles: [{ user_id: OWNER, email: 'forjado@outro.com' }],
   };
 }
+
+/** E-mail confirmado do login (auth.users), como o service role devolveria. */
+const authEmail = vi.fn(async (userId: string) =>
+  userId === OWNER ? 'dono@acme.com' : null
+);
 
 function rpc(outcome: Record<string, unknown> | null, error: unknown = null) {
   return {
@@ -96,9 +102,12 @@ describe('escalateThread', () => {
     const out = await escalateThread(
       fake.db,
       { requester: REQUESTER, threadId: T1, source: 'user', locale: 'pt-BR' },
-      { emit }
+      { emit, authEmail }
     );
     expect(out).toEqual({ outcome: 'ok', escalationId: ESC, created: true });
+    // S-3: o e-mail do titular vem do login do dono, não de profiles.email.
+    expect(authEmail).toHaveBeenCalledWith(OWNER);
+    expect(JSON.stringify(emit.mock.calls[0][0])).not.toContain('forjado');
     const args = fake.rpcCalls[0].args;
     expect(args).toMatchObject({
       p_account_id: A,

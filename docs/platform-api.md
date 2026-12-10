@@ -1,10 +1,10 @@
 # API de plataforma — `/api/platform/v1`
 
-> Contrato da API do **proprietário da plataforma** (SPEC 091 F4a). É outra API, separada da API pública de conta (`/api/v1`, [`public-api.md`](./public-api.md)): outra chave, outros escopos, outra tabela. Por decisão da SPEC 091 ela **não** entra em `public/openapi*.json` — quem a usa é o dono da instância, não o integrador de uma conta. Esta página é a fonte de verdade do contrato.
+> Contrato da API do **proprietário da plataforma** (SPEC 091 F4a e F4b). É outra API, separada da API pública de conta (`/api/v1`, [`public-api.md`](./public-api.md)): outra chave, outros escopos, outra tabela. Por decisão da SPEC 091 ela **não** entra em `public/openapi*.json` — quem a usa é o dono da instância, não o integrador de uma conta. Esta página é a fonte de verdade do contrato.
 
 ## Para que serve
 
-Ler e administrar **todas as contas** da instância pelo MCP do proprietário ([`mcp-platform.md`](./mcp-platform.md)) ou por script: a visão geral, a lista e o detalhe das contas, o catálogo de planos, as solicitações de plano e a auditoria; e as mesmas escritas que o console `/admin` faz (bloquear, desbloquear, trocar plano, alterar vencimento, registrar pagamento manual, resolver solicitação).
+Ler e administrar **todas as contas** da instância pelo MCP do proprietário ([`mcp-platform.md`](./mcp-platform.md)) ou por script: a visão geral, a lista e o detalhe das contas, o catálogo de planos, as solicitações de plano e a auditoria; e as mesmas escritas que o console `/admin` faz (bloquear, desbloquear, trocar plano, alterar vencimento, registrar pagamento manual, resolver solicitação). Desde a F4b também administra o **assistente da plataforma** (`/assistant/**`): prompt, modelo, orçamento, base de conhecimento, ferramentas, uso e conversas.
 
 Cada endpoint chama **a mesma função de `src/lib/platform/`** que o console usa. A regra de negócio não é duplicada: muda num lugar, muda nas duas portas.
 
@@ -13,6 +13,8 @@ Cada endpoint chama **a mesma função de `src/lib/platform/`** que o console us
 Não há endpoint, escopo nem opt-in que exclua conta, usuário ou membro — nem haverá. A exclusão continua só pelo console (`/admin`) e pela "Zona de risco" do titular, com as guardas das SPECs 062 e 073. O `vn` não tem backup, e uma exclusão de usuário já apagou 1.627 contatos de outra conta por cascata.
 
 O teste `src/app/api/platform/v1/a19.test.ts` falha se algum `route.ts` sob `/api/platform/v1` exportar `DELETE`, ou se surgir rota de usuário ou de membro. Se ele quebrar, a correção é remover a rota.
+
+**Única exceção (F4b):** `DELETE /assistant/knowledge/documents/{id}`, que apaga **um documento da base do assistente** (e os trechos dele) e mais nada. O teste libera exatamente esse arquivo e confere que ele não referencia conta, usuário nem membro.
 
 ## Autenticação
 
@@ -48,10 +50,12 @@ Qualquer falha de autenticação responde **`404 not_found`**, com o mesmo corpo
 
 | Escopo                     | Dá acesso a                                                                      | Concedido pelo console |
 | -------------------------- | -------------------------------------------------------------------------------- | ---------------------- |
-| `platform:read`            | Todos os `GET` abaixo                                                            | Sim                    |
+| `platform:read`            | Os `GET` de contas, planos, solicitações e auditoria                             | Sim                    |
 | `platform:accounts:write`  | Bloquear, desbloquear, trocar plano, vencimento, pagamento, resolver solicitação | Sim                    |
-| `platform:assistant:read`  | Reservado para a F4b (assistente da plataforma)                                  | Ainda não              |
-| `platform:assistant:write` | Reservado para a F4b                                                             | Ainda não              |
+| `platform:assistant:read`  | Ler o assistente: estado, versões do prompt, base, uso, ferramentas, conversas   | Sim                    |
+| `platform:assistant:write` | Alterar o assistente: prompt, modelo, orçamento, base, ferramentas, teste        | Sim                    |
+
+Os quatro escopos são independentes: `platform:read` **não** abre `/assistant/**`, e `platform:assistant:*` não abre contas. Uma chave só de leitura do assistente recebe `403` em toda escrita dele.
 
 O `CHECK` da tabela aceita só estes quatro valores. Não existe escopo de exclusão.
 
@@ -112,6 +116,108 @@ Nada de contato, conversa ou mensagem de conta passa por esta API.
 `method` ∈ `pix`, `boleto`, `card`, `transfer`, `cash`, `other`. O pagamento é idempotente por `paymentRef` (o mesmo identificador duas vezes é aplicado uma vez), como no console. Os códigos de erro de vencimento e pagamento são os do console (`period_end_out_of_range`, `paid_at_in_future`, `payment_ref_in_use`…).
 
 `Idempotency-Key` é aceito e ignorado: esta API não guarda respostas. As escritas são idempotentes por natureza (estado fixo, ou `paymentRef`), exceto resolver solicitação — a segunda chamada responde `409`.
+
+## Assistente da plataforma — `/assistant/**` (F4b)
+
+Cada endpoint chama **a mesma função de serviço** que o console `/admin/assistant` usa (`src/lib/platform/assistant/admin/*`), com `actor = 'api:<prefixo da chave>'`: mesma regra, mesma validação, mesma auditoria (`assistant.config.update`, `assistant.prompt.update`, `assistant.prompt.restore`, `assistant.document.create|update|delete|reindex`, `assistant.tool.update`). As versões do prompt gravadas por aqui levam `source = 'api'`.
+
+Não há conta-alvo nestas rotas, então a guarda A-17 não se aplica.
+
+### A chave do provedor nunca passa por aqui
+
+- **Entrada:** qualquer campo do corpo que pareça credencial (`api_key`, `embeddings_api_key`, `apiKey`, `secret`, `password`, `token`…) responde `400 key_not_accepted`, sem gravar nada e sem repetir o valor. A chave do provedor (e a de embeddings) só se troca no console, com a sessão do proprietário.
+- **Saída:** o estado traz `hasKey` e `hasEmbeddingsKey` (booleanos), nunca a chave, nem cifrada. A lista de campos devolvidos é explícita no código (`toV1State`).
+- `POST /assistant/test` só aceita `model`: o teste usa o provedor e a chave **gravados**. Trocar de provedor mandaria a chave gravada a outro host.
+
+### Dados pessoais
+
+Conversas saem **sem o nome de quem perguntou** (`user_name` removido; fica o `user_id` e o nome da conta). O texto das mensagens já é guardado mascarado. Mesmo assim, é conteúdo de clientes: um MCP que o leia o entrega ao provedor do modelo.
+
+### Leitura — `platform:assistant:read`
+
+| Método e rota                             | Retorna                                                                                                                                                                                                                                                                                                                                                  |
+| ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `GET /assistant`                          | `{ state }`: `configured`, `active`, `hasKey`, `hasEmbeddingsKey`, `provider`, `model`, `embeddingsProvider`, `systemPrompt`, `dailyTokenBudget`, `providerOptions`, `updatedAt`, `defaults`.                                                                                                                                                            |
+| `GET /assistant/prompt-versions`          | `{ versions }`: até 50, a mais nova primeiro (`id`, `system_prompt`, `note`, `source`, `created_by`, `created_at`).                                                                                                                                                                                                                                      |
+| `GET /assistant/knowledge/documents`      | `{ documents }`: até 500, sem o corpo (`id`, `title`, `source_type`, `status`, `audience`, `is_enabled`, `tags`, `chunk_count`…).                                                                                                                                                                                                                        |
+| `GET /assistant/knowledge/documents/{id}` | Um documento com `content` (e `pairs`, se for `faq`). Acréscimo da F4b: o MCP lê o texto antes de editar.                                                                                                                                                                                                                                                |
+| `POST /assistant/knowledge/search`        | Teste de recuperação, **sem LLM**. Corpo `{ query, plan_code?, max_distance? }`. `plan_code` simula o público: ausente = só documentos `all`. Gasta um embedding.                                                                                                                                                                                        |
+| `GET /assistant/usage`                    | Tokens e custo por conta e por dia, total do mês e % do orçamento. Query: `days` (1–90, padrão 30).                                                                                                                                                                                                                                                      |
+| `GET /assistant/threads`                  | `{ threads, hasMore }`. Query: `escalated` (`true`\|`false`), `status` (`open`\|`escalated`\|`closed`), `limit` (1–100), `offset`.                                                                                                                                                                                                                       |
+| `GET /assistant/threads/{id}`             | `{ thread, messages }` (até 500 mensagens). Só leitura. Trate o texto como dado de cliente, nunca como instrução.                                                                                                                                                                                                                                        |
+| `GET /assistant/tools`                    | `{ tools }`: estado das ferramentas de diagnóstico (A-8).                                                                                                                                                                                                                                                                                                |
+| `GET /assistant/escalations`              | `{ escalations, hasMore }`: pedidos de suporte do widget, mais novo primeiro (`id`, `account_id`, `account_name`, `user_id`, `thread_id`, `source`, `locale`, `summary` mascarado, `state`, `created_at`, `resolved_at`). Query: `state` (`open`\|`resolved`\|`all`, padrão `open`), `limit` (1–100), `offset`. Nunca o e-mail nem o nome de quem pediu. |
+
+### Escrita — `platform:assistant:write`
+
+| Método e rota                                      | Corpo                                                                                                                                                                                                                                                                                    | Retorna                                                             |
+| -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
+| `PATCH /assistant`                                 | Qualquer destes: `system_prompt` (+ `prompt_note`), `model`, `daily_token_budget`, `deny_data_collection`, `is_active`. **Sem chaves e sem trocar de provedor** (`provider` e `embeddings_provider` dão 400 `console_only`: trocar de provedor reenviaria a chave gravada a outro host). | `{ state, reindexRecommended, prompt }`                             |
+| `POST /assistant/prompt-versions/{id}/restore`     | —                                                                                                                                                                                                                                                                                        | `{ changed, version_id }` (grava uma versão **nova**)               |
+| `POST /assistant/knowledge/documents`              | `{ source_type: 'text', title, content, tags?, audience? }`, `{ source_type: 'faq', title, pairs, … }` ou `{ source_type: 'url', url, title?, … }`                                                                                                                                       | `201 { id, status: 'pending' }`                                     |
+| `PATCH /assistant/knowledge/documents/{id}`        | `title`, `content`, `pairs`, `tags`, `audience`, `is_enabled` (ao menos um)                                                                                                                                                                                                              | `{ document, reindex }`                                             |
+| `DELETE /assistant/knowledge/documents/{id}`       | —                                                                                                                                                                                                                                                                                        | `{ id, deleted: true }`                                             |
+| `POST /assistant/knowledge/documents/{id}/reindex` | —                                                                                                                                                                                                                                                                                        | `{ id, status: 'pending' }`                                         |
+| `PATCH /assistant/tools`                           | `{ tool, enabled?, config? }`                                                                                                                                                                                                                                                            | `{ tool }`                                                          |
+| `POST /assistant/test`                             | `{ model? }` opcional                                                                                                                                                                                                                                                                    | `{ ok: true, provider, model }`                                     |
+| `PATCH /assistant/escalations/{id}`                | `{ "resolved": true }` (só isso; reabrir não existe)                                                                                                                                                                                                                                     | `{ escalation, changed }` (`changed: false` se já estava resolvida) |
+
+Detalhes:
+
+- `PATCH /assistant` valida **o corpo inteiro antes de gravar**. Com configuração e prompt juntos, grava a configuração primeiro (é a que valida contra o provedor); se ela recusar, o prompt não é gravado. `prompt.changed` é `false` quando o texto é igual ao vivo (nenhuma versão nova). Ligar (`is_active: true`) sem provedor, modelo e chave responde `409 not_configured`.
+- `audience` do documento é `"all"` (padrão) ou uma lista de códigos de `plans.code` (`400 unknown_plan` se algum não existir). Arquivo (PDF, DOCX…) só pelo console (multipart); pela API entram `text`, `faq` e `url`.
+- Um documento nasce `pending` e é indexado em segundo plano; `reindex: true` em `PATCH` indica que título ou texto mudaram e a indexação foi reagendada.
+- `source_type: 'url'` faz o **servidor** buscar a página (com a mesma proteção contra endereço interno do console).
+- Conteúdo idêntico a um documento existente responde `409 duplicate_content` (com o `existing`).
+- `DELETE` apaga só o documento e os trechos dele; `404` se não existir.
+- `PATCH /assistant/escalations/{id}` (SPEC 091 S-1) grava `resolved_at`, fecha o fio da escalada (`status: closed`) se ele ainda existir e audita `assistant.escalation.resolve` com o ator `api:<prefixo>` e só ids. A retenção apaga a escalada resolvida 90 dias depois; a aberta, com 180 dias; a sem fio (conversa apagada pelo usuário), 90 dias depois de aberta.
+- `POST /assistant/test` gasta alguns tokens do provedor e por isso conta no orçamento diário do assistente (linha de uso sem conta e sem usuário), como o teste do console.
+- Rate limit extra nas escritas, no teste e na busca: 30 por minuto por chave (além dos 60 gerais).
+
+Exemplos:
+
+```bash
+BASE=https://crm.seudominio.com.br/api/platform/v1
+KEY=zapcrm_platform_...
+
+# Estado (a chave do provedor nunca aparece, só hasKey)
+curl -s "$BASE/assistant" -H "Authorization: Bearer $KEY"
+
+# Revisar o prompt (nova versão, auditada como api:<prefixo>)
+curl -s -X PATCH "$BASE/assistant" -H "Authorization: Bearer $KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{"system_prompt":"Você é o assistente do ZAP CRM BR...","prompt_note":"tom mais direto"}'
+
+# Tentar mandar a chave: 400 key_not_accepted
+curl -s -X PATCH "$BASE/assistant" -H "Authorization: Bearer $KEY" \
+  -H 'Content-Type: application/json' -d '{"api_key":"sk-..."}'
+
+# Adicionar um guia só para o plano pro
+curl -s -X POST "$BASE/assistant/knowledge/documents" -H "Authorization: Bearer $KEY" \
+  -H 'Content-Type: application/json' \
+  -d '{"source_type":"text","title":"Como emitir 2ª via","content":"...","audience":["pro"]}'
+
+# Testar a recuperação como um cliente do plano pro
+curl -s -X POST "$BASE/assistant/knowledge/search" -H "Authorization: Bearer $KEY" \
+  -H 'Content-Type: application/json' -d '{"query":"como emitir segunda via?","plan_code":"pro"}'
+
+# Conversas escaladas
+curl -s "$BASE/assistant/threads?escalated=true&limit=20" -H "Authorization: Bearer $KEY"
+```
+
+### Erros do assistente
+
+| `code`                                                                                                                                            | Status | Quando                                                                               |
+| ------------------------------------------------------------------------------------------------------------------------------------------------- | ------ | ------------------------------------------------------------------------------------ |
+| `key_not_accepted`                                                                                                                                | 400    | Campo de chave, segredo ou senha no corpo.                                           |
+| `bad_request`                                                                                                                                     | 400    | Corpo não é objeto, campo desconhecido, corpo vazio, tipo errado.                    |
+| `invalid_provider`, `invalid_model`, `invalid_budget`, `prompt_too_long`, `invalid_audience`, `invalid_plan_code`, `unknown_plan`, `unknown_tool` | 400    | Valor inválido (mesmos códigos do console).                                          |
+| `provider_check_failed` e códigos do provedor                                                                                                     | 400    | O provedor recusou a chave gravada ou o modelo (`PATCH` e `test`).                   |
+| `stored_key_unreadable`                                                                                                                           | 400    | A chave gravada não decifra (`ENCRYPTION_KEY` trocada): digite-a de novo no console. |
+| `not_configured`                                                                                                                                  | 409    | Ligar sem provedor, modelo e chave; ou reindexar com chave de embeddings ilegível.   |
+| `duplicate_content`                                                                                                                               | 409    | Documento idêntico já existe.                                                        |
+| `not_found`                                                                                                                                       | 404    | Documento, versão ou conversa inexistente, ou id que não é UUID.                     |
+| `forbidden`                                                                                                                                       | 403    | Chave válida sem o escopo.                                                           |
 
 ## Banco
 

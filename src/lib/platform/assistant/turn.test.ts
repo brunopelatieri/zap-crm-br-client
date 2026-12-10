@@ -252,6 +252,8 @@ describe('turno feliz', () => {
       denyDataCollection: true,
       disableReasoning: true,
     });
+    // S-2: laço mais curto que o do agente das contas (4 passos, 8 chamadas).
+    expect(args.limits).toEqual({ maxSteps: 3, maxCallsPerTurn: 3 });
     expect(args.toolContext?.db).toBe(session);
     expect(args.toolContext?.accountId).toBe(A);
     expect(args.toolContext?.dryRun).toBe(true);
@@ -365,6 +367,7 @@ describe('claim (quota, limites, A-18)', () => {
   it.each([
     ['rate_limited', 'limited'],
     ['user_daily_limit', 'limited'],
+    ['account_budget_exhausted', 'limited'],
     ['budget_exhausted', 'limited'],
     ['quota_exceeded', 'limited'],
     ['forbidden', 'not_found'],

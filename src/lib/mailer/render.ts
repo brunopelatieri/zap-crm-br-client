@@ -207,7 +207,9 @@ function renderAssistantEscalated(p: SystemEventPayload): Rendered {
     actionSubject: 'pediu ajuda ao suporte pelo assistente',
     lines: [
       `Origem: ${origin}`,
-      `Quem pediu: ${typeof esc.requesterEmail === 'string' ? esc.requesterEmail : '(e-mail desconhecido)'}`,
+      // S-3: o e-mail é o do login confirmado (ou ausente); o user_id vai
+      // sempre, para o suporte conferir no console antes de responder.
+      `Quem pediu: ${typeof esc.requesterEmail === 'string' ? esc.requesterEmail : '(e-mail não confirmado)'} (usuário ${typeof esc.requesterUserId === 'string' ? esc.requesterUserId : '?'})`,
       `Idioma: ${typeof esc.locale === 'string' ? esc.locale : '?'}`,
       `Escalada: ${typeof esc.id === 'string' ? esc.id : '?'} (o resumo, com dados pessoais ocultados, está no console)`,
     ],

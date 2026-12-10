@@ -5009,6 +5009,7 @@
       "prompt": {
         "title": "System prompt",
         "hint": "Instructions from the owner. The assistant also receives a fixed scaffold (answer in the user's language, only state what the knowledge base says, escalate when unsure). Every change creates a version.",
+        "publicWarning": "Treat this text as public: a user may get the assistant to reveal it. Never put secrets, internal URLs or customer data here.",
         "counter": "{count} / {max}",
         "note": "Note for this version (optional)",
         "notePlaceholder": "What changed and why",
@@ -5142,6 +5143,32 @@
           }
         }
       },
+      "escalations": {
+        "title": "Support escalations",
+        "hint": "Requests sent to support from the widget, with personal data hidden. Resolve each one once support has handled it: a resolved escalation is deleted 90 days later. An escalation left open is deleted after 180 days, and one whose conversation the user deleted, 90 days after it was opened.",
+        "filter": {
+          "open": "Open",
+          "resolved": "Resolved",
+          "all": "All"
+        },
+        "state": {
+          "open": "Open",
+          "resolved": "Resolved"
+        },
+        "source": {
+          "user": "User asked for support",
+          "assistant": "Assistant could not answer"
+        },
+        "openedAt": "opened {date}",
+        "resolvedAt": "resolved {date}",
+        "noThread": "conversation deleted by the user",
+        "deletedAccount": "(deleted account)",
+        "empty": "No escalations.",
+        "loadMore": "Load more",
+        "resolve": "Resolve",
+        "resolvedToast": "Escalation resolved.",
+        "alreadyResolved": "This escalation was already resolved."
+      },
       "threads": {
         "title": "Conversations",
         "hint": "Read only. Use it to improve the knowledge base and the prompt. Conversations are kept for 90 days.",
@@ -5250,7 +5277,9 @@
         "confirmRevokeBody": "Anything that uses this key (the MCP, a script) stops working at once. This cannot be undone: create a new key if you need one.",
         "scopeDescriptions": {
           "read": "Read the overview, accounts (metadata, plan, usage, status), plans, plan requests and the audit log",
-          "accountsWrite": "Block and unblock accounts, change plans, set the due date, record manual payments and resolve plan requests"
+          "accountsWrite": "Block and unblock accounts, change plans, set the due date, record manual payments and resolve plan requests",
+          "assistantRead": "Read the assistant's settings (the key never comes back), prompt versions, knowledge base, usage, tools and conversations",
+          "assistantWrite": "Change the assistant's prompt, model and budget, turn it on or off, manage knowledge base documents and diagnostic tools. It never sets the provider key"
         }
       }
     },
@@ -6346,6 +6375,7 @@
       "thread_full": "This conversation is full. Start a new one.",
       "rate_limited": "Too many messages in a short time. Wait a moment and try again.",
       "user_daily_limit": "You reached today's message limit for the Assistant. Try again tomorrow or talk to support.",
+      "account_budget_exhausted": "Your account reached the Assistant's daily usage. Try again tomorrow or talk to support.",
       "budget_exhausted": "The Assistant reached its daily capacity. Try again tomorrow or talk to support.",
       "quota_exceeded": "Your plan's monthly Assistant messages are used up. Talk to support or upgrade your plan."
     }

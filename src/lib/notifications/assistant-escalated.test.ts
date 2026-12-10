@@ -59,12 +59,32 @@ describe('assistant.escalated', () => {
       '[ZAP CRM BR] Acme Ltda — pediu ajuda ao suporte pelo assistente'
     );
     expect(email.text).toContain('maria@acme.com');
+    // S-3: o user_id sempre aparece, ao lado do e-mail.
+    expect(email.text).toContain('(usuário user-1)');
     expect(email.text).toContain('o assistente não encontrou a resposta');
     expect(email.text).toContain('esc-1');
     expect(email.text).toContain(
       'https://app.zapcrmbr.com/admin/accounts/acct-1'
     );
     expect(email.html).not.toMatch(/<script|<img/);
+  });
+
+  it('S-3: sem e-mail confirmado, o suporte vê só o user_id', () => {
+    const payload = buildEventPayload(
+      {
+        type: 'assistant.escalated',
+        accountId: 'acct-1',
+        account,
+        data: {
+          escalation: { ...data.escalation, requesterEmail: null },
+        },
+      },
+      now
+    );
+    const email = renderSystemEmail(payload);
+    expect(email.text).toContain(
+      'Quem pediu: (e-mail não confirmado) (usuário user-1)'
+    );
   });
 
   it('o payload (webhook) é o mesmo objeto e não traz resumo', () => {

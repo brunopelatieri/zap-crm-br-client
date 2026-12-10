@@ -138,6 +138,21 @@ describe('mensagens', () => {
     ]);
   });
 
+  it('S-2: o histórico ao modelo pede no máximo 8 mensagens (antes 12)', async () => {
+    const limits: unknown[] = [];
+    const chain: Record<string, unknown> = {};
+    for (const m of ['select', 'eq', 'in', 'order']) chain[m] = () => chain;
+    chain.limit = (n: number) => {
+      limits.push(n);
+      return Promise.resolve({ data: [], error: null });
+    };
+    const db = { from: () => chain } as unknown as Parameters<
+      typeof loadHistory
+    >[0];
+    await loadHistory(db, ownerA1, T_A_U1);
+    expect(limits).toEqual([8]);
+  });
+
   it('toStoredSources: só título, até 5', () => {
     expect(
       toStoredSources([

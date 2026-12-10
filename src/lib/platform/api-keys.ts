@@ -56,8 +56,8 @@ const DISPLAY_BODY_CHARS = 8;
 
 /**
  * Os quatro escopos de plataforma (SPEC 091 §5.5). Os dois do assistente
- * só existem aqui e no CHECK da 116: os endpoints chegam na F4b.
- * NÃO existe escopo de exclusão (A-19).
+ * abrem `/api/platform/v1/assistant/**` (F4b). NÃO existe escopo de
+ * exclusão (A-19).
  */
 export const PLATFORM_SCOPES = [
   'platform:read',
@@ -69,13 +69,14 @@ export const PLATFORM_SCOPES = [
 export type PlatformScope = (typeof PLATFORM_SCOPES)[number];
 
 /**
- * Escopos que o console oferece hoje. Os do assistente ficam de fora
- * até existir endpoint que os use (F4b): uma chave com escopo que não
- * abre nada só confunde quem lê a lista.
+ * Escopos que o console oferece. Os do assistente entraram com os endpoints
+ * da F4b: uma chave com escopo que não abre nada só confunde quem lê a lista.
  */
 export const CONSOLE_GRANTABLE_SCOPES: readonly PlatformScope[] = [
   'platform:read',
   'platform:accounts:write',
+  'platform:assistant:read',
+  'platform:assistant:write',
 ];
 
 export function isPlatformScope(value: unknown): value is PlatformScope {

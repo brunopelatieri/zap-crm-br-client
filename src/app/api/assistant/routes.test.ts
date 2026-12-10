@@ -323,6 +323,16 @@ describe('POST /api/assistant/messages', () => {
       429,
       'quota_exceeded',
     ],
+    [
+      {
+        status: 'limited',
+        code: 'account_budget_exhausted',
+        used: null,
+        limit: null,
+      },
+      429,
+      'account_budget_exhausted',
+    ],
     [{ status: 'provider_failed' }, 502, 'provider_failed'],
     [{ status: 'unavailable' }, 503, 'unavailable'],
     [{ status: 'error' }, 500, undefined],

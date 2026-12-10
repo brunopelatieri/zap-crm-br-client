@@ -138,6 +138,12 @@ export function PromptTab({
         </CardHeader>
         <CardContent className="space-y-3">
           <p className="text-muted-foreground text-sm">{t('hint')}</p>
+          <p
+            role="note"
+            className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-sm text-amber-900 dark:text-amber-200"
+          >
+            {t('publicWarning')}
+          </p>
           <Textarea
             value={text}
             onChange={(e) => setText(e.target.value)}

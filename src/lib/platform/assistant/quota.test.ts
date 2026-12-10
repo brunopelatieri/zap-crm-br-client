@@ -139,6 +139,24 @@ describe('parseClaimRow', () => {
     });
     expect(parseClaimRow([{ outcome: 'ok', used: '3' }]).used).toBeNull();
   });
+
+  it('S-2: account_budget_exhausted é resultado do contrato (118), não error', () => {
+    expect(
+      parseClaimRow([
+        {
+          outcome: 'account_budget_exhausted',
+          used: 0,
+          limit: 7,
+          plan_code: 'pro',
+        },
+      ])
+    ).toEqual({
+      outcome: 'account_budget_exhausted',
+      used: 0,
+      limit: 7,
+      planCode: 'pro',
+    });
+  });
 });
 
 describe('logAssistantUsage', () => {

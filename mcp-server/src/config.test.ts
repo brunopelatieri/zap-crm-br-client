@@ -135,6 +135,63 @@ describe('loadConfig', () => {
       loadConfig({ ZAPCRM_BASE_URL: 'crm.test', ZAPCRM_API_KEY: 'k' })
     ).toThrow(/http/);
   });
+
+  describe('S-6: platform key never over plain http to another host', () => {
+    const KEY = 'zapcrm_platform_' + 'a'.repeat(43);
+
+    it('refuses http:// with the platform key on a remote host', () => {
+      for (const url of [
+        'http://crm.example.com',
+        'http://10.0.0.5:3000',
+        'http://localhost.evil.com',
+        'http://127.0.0.1.nip.io',
+      ]) {
+        expect(() =>
+          loadConfig({ ZAPCRM_BASE_URL: url, ZAPCRM_PLATFORM_KEY: KEY })
+        ).toThrow(/requires an https/);
+      }
+      // Esquema em maiúsculas já cai na checagem de formato (nunca passa).
+      expect(() =>
+        loadConfig({
+          ZAPCRM_BASE_URL: 'HTTP://crm.example.com',
+          ZAPCRM_PLATFORM_KEY: KEY,
+        })
+      ).toThrow();
+    });
+
+    it('accepts https, and http only for loopback', () => {
+      for (const url of [
+        'https://crm.example.com',
+        'http://localhost:3000',
+        'http://127.0.0.1:3000',
+        'http://[::1]:3000',
+      ]) {
+        expect(() =>
+          loadConfig({ ZAPCRM_BASE_URL: url, ZAPCRM_PLATFORM_KEY: KEY })
+        ).not.toThrow();
+      }
+    });
+
+    it('the account key alone keeps accepting http (SPEC 090)', () => {
+      expect(() =>
+        loadConfig({
+          ZAPCRM_BASE_URL: 'http://crm.example.com',
+          ZAPCRM_API_KEY: 'k',
+        })
+      ).not.toThrow();
+    });
+
+    it('the error never echoes the key', () => {
+      try {
+        loadConfig({
+          ZAPCRM_BASE_URL: 'http://crm.example.com',
+          ZAPCRM_PLATFORM_KEY: KEY,
+        });
+      } catch (err) {
+        expect((err as Error).message).not.toContain(KEY);
+      }
+    });
+  });
 });
 
 describe('parseToolsets', () => {

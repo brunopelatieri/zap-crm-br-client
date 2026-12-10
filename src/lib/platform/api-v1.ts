@@ -18,8 +18,14 @@
 
 import type { NextResponse } from 'next/server';
 
-import { fail, ok, toApiErrorResponse } from '@/lib/api/v1/respond';
+import {
+  fail,
+  ok,
+  rateLimited,
+  toApiErrorResponse,
+} from '@/lib/api/v1/respond';
 import { isUuid } from '@/lib/api/uuid';
+import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
 
 import type { AccountDetail } from './accounts';
 import {
@@ -56,6 +62,19 @@ export function platformRoute<P extends Params = Params>(
       return toApiErrorResponse(err);
     }
   };
+}
+
+/**
+ * Balde extra das ações do assistente que escrevem ou gastam o provedor
+ * (o mesmo `adminAction` do console, por CHAVE em vez de por proprietário).
+ * Lança o 429 do envelope; `platformRoute` o converte.
+ */
+export function enforceAdminBucket(key: PlatformApiKeyContext): void {
+  const limit = checkRateLimit(
+    `platform-assistant-key:${key.keyId}`,
+    RATE_LIMITS.adminAction
+  );
+  if (!limit.success) throw rateLimited(limit);
 }
 
 /** 404 do envelope para um recurso que não existe (ou id fora do formato). */

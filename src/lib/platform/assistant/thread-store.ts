@@ -15,6 +15,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import type { AiProvider, AiUsage, ChatMessage } from '@/lib/ai/types';
 
+import { ASSISTANT_HISTORY_MESSAGES } from './limits';
+
 export const THREADS_TABLE = 'platform_assistant_threads';
 export const MESSAGES_TABLE = 'platform_assistant_messages';
 export const ESCALATIONS_TABLE = 'platform_assistant_escalations';
@@ -22,8 +24,8 @@ export const RECORD_TURN_RPC = 'record_platform_assistant_turn';
 
 /** Mensagens por fio (pergunta + resposta = 2). Espelho do padrão da RPC (117). */
 export const MAX_MESSAGES_PER_THREAD = 40;
-/** Mensagens anteriores que vão ao modelo como histórico. */
-export const HISTORY_MESSAGES = 12;
+/** Mensagens anteriores que vão ao modelo como histórico (S-2: `limits.ts`). */
+export const HISTORY_MESSAGES = ASSISTANT_HISTORY_MESSAGES;
 /** Fios na lista do widget. */
 export const THREADS_LIST_LIMIT = 20;
 

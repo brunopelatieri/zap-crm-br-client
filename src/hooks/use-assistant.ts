@@ -42,6 +42,7 @@ export type AssistantErrorCode =
   | 'thread_full'
   | 'rate_limited'
   | 'user_daily_limit'
+  | 'account_budget_exhausted'
   | 'budget_exhausted'
   | 'quota_exceeded';
 
@@ -51,6 +52,7 @@ const KNOWN_CODES: ReadonlySet<string> = new Set<AssistantErrorCode>([
   'thread_full',
   'rate_limited',
   'user_daily_limit',
+  'account_budget_exhausted',
   'budget_exhausted',
   'quota_exceeded',
 ]);

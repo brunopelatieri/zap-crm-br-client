@@ -17,6 +17,7 @@ import type { PlanOption } from './audience-picker';
 import { ConfigTab } from './config-tab';
 import { KnowledgeTab } from './knowledge-tab';
 import { PromptTab } from './prompt-tab';
+import { EscalationsCard } from './escalations-card';
 import { ThreadsTab } from './threads-tab';
 import { ToolsTab } from './tools-tab';
 import { UsageTab } from './usage-tab';
@@ -124,7 +125,8 @@ export function AssistantConsole() {
         <TabsContent value="tools" className="pt-2">
           <ToolsTab />
         </TabsContent>
-        <TabsContent value="threads" className="pt-2">
+        <TabsContent value="threads" className="space-y-4 pt-2">
+          <EscalationsCard />
           <ThreadsTab />
         </TabsContent>
         <TabsContent value="usage" className="pt-2">

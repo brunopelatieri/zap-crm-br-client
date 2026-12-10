@@ -48,6 +48,10 @@ import {
   type PlatformAssistantConfig,
 } from './config';
 import { escalateThread, type EscalateResult } from './escalate';
+import {
+  PLATFORM_TURN_MAX_STEPS,
+  PLATFORM_TURN_MAX_TOOL_CALLS,
+} from './limits';
 import { buildThreadTitle, maskAssistantText } from './mask';
 import {
   assistantPeriodKey,
@@ -103,6 +107,7 @@ export type PlatformTurnOutcome =
       code:
         | 'rate_limited'
         | 'user_daily_limit'
+        | 'account_budget_exhausted'
         | 'budget_exhausted'
         | 'quota_exceeded';
       retryAfterSeconds?: number;
@@ -140,6 +145,7 @@ export interface TurnDeps {
 const LIMITED = new Set([
   'rate_limited',
   'user_daily_limit',
+  'account_budget_exhausted',
   'budget_exhausted',
   'quota_exceeded',
 ] as const);
@@ -147,7 +153,11 @@ const LIMITED = new Set([
 function isLimited(
   o: string
 ): o is
-  'rate_limited' | 'user_daily_limit' | 'budget_exhausted' | 'quota_exceeded' {
+  | 'rate_limited'
+  | 'user_daily_limit'
+  | 'account_budget_exhausted'
+  | 'budget_exhausted'
+  | 'quota_exceeded' {
   return (LIMITED as Set<string>).has(o);
 }
 
@@ -340,6 +350,11 @@ async function afterClaim(
       messages,
       tools,
       toolContext,
+      // S-2: o assistente paga cada turno; laço mais curto que o das contas.
+      limits: {
+        maxSteps: PLATFORM_TURN_MAX_STEPS,
+        maxCallsPerTurn: PLATFORM_TURN_MAX_TOOL_CALLS,
+      },
     });
   } catch (err) {
     await release();

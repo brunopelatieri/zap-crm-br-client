@@ -14,7 +14,8 @@
 //      que decide no banco: assistente configurado e ligado (A-18), conta
 //      não bloqueada, usuário owner/admin DESTA conta (A-4), recurso no
 //      plano em modo estrito (A-5), `ASSISTANT_MESSAGES_PER_DAY` (40)
-//      mensagens/dia por usuário (A-6), orçamento diário de tokens da
+//      mensagens/dia por usuário (A-6), teto diário de tokens da CONTA
+//      (S-2, 118: 15% do orçamento), orçamento diário de tokens da
 //      plataforma (A-6) e quota mensal `assistant_messages_month`, ausente
 //      = 0 (A-5), com incremento atômico.
 //
@@ -60,6 +61,9 @@ export const DB_CLAIM_OUTCOMES = [
   'forbidden',
   'feature_off',
   'user_daily_limit',
+  // SPEC 091 S-2 (118): ESTA conta gastou hoje o seu teto de tokens
+  // (`ASSISTANT_ACCOUNT_DAILY_BUDGET_PERCENT` do orçamento global).
+  'account_budget_exhausted',
   'budget_exhausted',
   'quota_exceeded',
 ] as const;
@@ -213,8 +217,9 @@ export async function releaseAssistantMessage(
 }
 
 export interface LogAssistantUsageArgs {
-  accountId: string;
-  userId: string;
+  /** null = uso da plataforma sem conta (teste do provedor, S-2): só o teto global. */
+  accountId: string | null;
+  userId: string | null;
   threadId: string | null;
   provider: AiProvider;
   model: string;

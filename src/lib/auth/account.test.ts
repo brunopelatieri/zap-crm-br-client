@@ -19,7 +19,11 @@ interface BuilderCall {
 }
 
 function makeClient(opts: {
-  user: { id: string } | null;
+  user: {
+    id: string;
+    email?: string | null;
+    email_confirmed_at?: string | null;
+  } | null;
   userErr?: unknown;
   byTable: Record<string, { data: unknown; error: unknown }>;
 }) {
@@ -127,6 +131,43 @@ describe('getCurrentAccount', () => {
     expect(calls[0].eqArgs).toEqual([['user_id', 'user-1']]);
     expect(calls[1].columns).not.toMatch(/accounts!/);
     expect(calls[1].eqArgs).toEqual([['id', 'acct-1']]);
+  });
+
+  it('S-3: verifiedEmail é o e-mail do login só quando confirmado', async () => {
+    const byTable = {
+      profiles: {
+        data: {
+          account_id: 'acct-1',
+          account_role: 'admin',
+          email: 'forjado@outro.com',
+        },
+        error: null,
+      },
+      accounts: { data: { id: 'acct-1', name: 'Acme' }, error: null },
+    };
+    createClient.mockReturnValue(
+      makeClient({
+        user: {
+          id: 'user-1',
+          email: 'real@acme.com',
+          email_confirmed_at: '2026-01-01T00:00:00Z',
+        },
+        byTable,
+      }).client
+    );
+    expect((await getCurrentAccount()).verifiedEmail).toBe('real@acme.com');
+
+    createClient.mockReturnValue(
+      makeClient({
+        user: {
+          id: 'user-1',
+          email: 'real@acme.com',
+          email_confirmed_at: null,
+        },
+        byTable,
+      }).client
+    );
+    expect((await getCurrentAccount()).verifiedEmail).toBeNull();
   });
 
   it('throws UnauthorizedError when there is no session', async () => {

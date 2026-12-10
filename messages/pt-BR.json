@@ -5009,6 +5009,7 @@
       "prompt": {
         "title": "Prompt do sistema",
         "hint": "Instruções do proprietário. O assistente também recebe um roteiro fixo (responder na língua do usuário, afirmar só o que a base diz, escalar na dúvida). Cada mudança cria uma versão.",
+        "publicWarning": "Trate este texto como público: um usuário pode levar o assistente a revelá-lo. Nunca ponha aqui segredo, URL interna nem dado de cliente.",
         "counter": "{count} / {max}",
         "note": "Nota desta versão (opcional)",
         "notePlaceholder": "O que mudou e por quê",
@@ -5142,6 +5143,32 @@
           }
         }
       },
+      "escalations": {
+        "title": "Escaladas ao suporte",
+        "hint": "Pedidos enviados ao suporte pelo widget, com os dados pessoais ocultados. Resolva cada um depois que o suporte atender: a escalada resolvida é apagada 90 dias depois. A que ficar aberta é apagada em 180 dias, e aquela cuja conversa o usuário apagou, 90 dias depois de aberta.",
+        "filter": {
+          "open": "Abertas",
+          "resolved": "Resolvidas",
+          "all": "Todas"
+        },
+        "state": {
+          "open": "Aberta",
+          "resolved": "Resolvida"
+        },
+        "source": {
+          "user": "O usuário pediu suporte",
+          "assistant": "O assistente não soube responder"
+        },
+        "openedAt": "aberta em {date}",
+        "resolvedAt": "resolvida em {date}",
+        "noThread": "conversa apagada pelo usuário",
+        "deletedAccount": "(conta excluída)",
+        "empty": "Nenhuma escalada.",
+        "loadMore": "Carregar mais",
+        "resolve": "Resolver",
+        "resolvedToast": "Escalada resolvida.",
+        "alreadyResolved": "Esta escalada já estava resolvida."
+      },
       "threads": {
         "title": "Conversas",
         "hint": "Somente leitura. Use para melhorar a base de conhecimento e o prompt. As conversas ficam guardadas por 90 dias.",
@@ -5250,7 +5277,9 @@
         "confirmRevokeBody": "O que usa esta chave (o MCP, um script) para de funcionar na hora. Não dá para desfazer: crie uma chave nova se precisar.",
         "scopeDescriptions": {
           "read": "Ler a visão geral, as contas (metadados, plano, uso, estado), os planos, as solicitações de plano e a auditoria",
-          "accountsWrite": "Bloquear e desbloquear contas, trocar plano, alterar vencimento, registrar pagamento manual e resolver solicitações de plano"
+          "accountsWrite": "Bloquear e desbloquear contas, trocar plano, alterar vencimento, registrar pagamento manual e resolver solicitações de plano",
+          "assistantRead": "Ler a configuração do assistente (a chave nunca volta), as versões do prompt, a base de conhecimento, o uso, as ferramentas e as conversas",
+          "assistantWrite": "Alterar prompt, modelo e orçamento do assistente, ligá-lo ou desligá-lo e gerenciar documentos da base e ferramentas de diagnóstico. Nunca define a chave do provedor"
         }
       }
     },
@@ -6346,6 +6375,7 @@
       "thread_full": "Esta conversa está cheia. Comece uma nova.",
       "rate_limited": "Muitas mensagens em pouco tempo. Espere um pouco e tente de novo.",
       "user_daily_limit": "Você atingiu o limite de mensagens de hoje do Assistente. Tente amanhã ou fale com o suporte.",
+      "account_budget_exhausted": "Sua conta atingiu o uso diário do Assistente. Tente amanhã ou fale com o suporte.",
       "budget_exhausted": "O Assistente atingiu a capacidade de hoje. Tente amanhã ou fale com o suporte.",
       "quota_exceeded": "As mensagens do Assistente do seu plano acabaram neste mês. Fale com o suporte ou troque de plano."
     }

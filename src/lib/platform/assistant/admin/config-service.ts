@@ -23,8 +23,10 @@ import {
 import {
   AI_PROVIDERS,
   AiError,
+  partialOf,
   type AiConfig,
   type AiProvider,
+  type AiUsage,
   type EmbeddingsProvider,
 } from '@/lib/ai/types';
 import { validateAiCredentials } from '@/lib/ai/validate';
@@ -42,6 +44,7 @@ import {
   PLATFORM_ASSISTANT_DEFAULT_MODEL,
   PLATFORM_ASSISTANT_DEFAULT_PROVIDER,
 } from '../limits';
+import { logAssistantUsage } from '../quota';
 import { isPlainObject, type AssistantAdminCtx } from './context';
 
 const EMBEDDINGS_PROVIDERS: readonly EmbeddingsProvider[] = [
@@ -465,6 +468,29 @@ export function parseProviderTest(
  * (no OpenRouter, `validateAiCredentials` só confere a chave). Gasta alguns
  * tokens da chave da plataforma. A chave nunca volta na resposta.
  */
+/**
+ * O teste do provedor gasta tokens da chave da plataforma: conta no
+ * orçamento diário (SPEC 091 S-2), numa linha de uso sem conta e sem
+ * usuário — entra no teto global, não no de nenhuma conta. Console e API
+ * (`POST /assistant/test`) passam por aqui. Nunca lança.
+ */
+async function logTestUsage(
+  ctx: AssistantAdminCtx,
+  provider: AiProvider,
+  model: string,
+  usage: AiUsage | null
+): Promise<void> {
+  await logAssistantUsage(ctx.db, {
+    accountId: null,
+    userId: null,
+    threadId: null,
+    provider,
+    model,
+    usage,
+    steps: 1,
+  });
+}
+
 export async function testAssistantProvider(
   ctx: AssistantAdminCtx,
   input: ProviderTestInput
@@ -514,13 +540,16 @@ export async function testAssistantProvider(
         embeddingsTarget: null,
         providerOptions: parseProviderOptions(existing?.provider_options),
       };
-      await generateReply({
+      const ping = await generateReply({
         config,
         systemPrompt: 'You are a connectivity check. Reply with the word: OK.',
         messages: [{ role: 'user', content: 'ping' }],
       });
+      await logTestUsage(ctx, provider, model, ping.usage ?? null);
     }
   } catch (err) {
+    // O provedor pode ter cobrado mesmo falhando: conta o que reportou.
+    await logTestUsage(ctx, provider, model, partialOf(err)?.usage ?? null);
     return aiFailure(err);
   }
   return { ok: true, data: { ok: true, provider, model } };

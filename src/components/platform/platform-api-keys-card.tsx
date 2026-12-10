@@ -37,11 +37,15 @@ import type { PlatformKeyView, PlatformScope } from '@/lib/platform/api-keys';
 import { useConsoleErrorMessage } from './use-console-error';
 
 /** Espelho de `CONSOLE_GRANTABLE_SCOPES` (o módulo é server-only). */
-const GRANTABLE: { scope: PlatformScope; descKey: 'read' | 'accountsWrite' }[] =
-  [
-    { scope: 'platform:read', descKey: 'read' },
-    { scope: 'platform:accounts:write', descKey: 'accountsWrite' },
-  ];
+const GRANTABLE: {
+  scope: PlatformScope;
+  descKey: 'read' | 'accountsWrite' | 'assistantRead' | 'assistantWrite';
+}[] = [
+  { scope: 'platform:read', descKey: 'read' },
+  { scope: 'platform:accounts:write', descKey: 'accountsWrite' },
+  { scope: 'platform:assistant:read', descKey: 'assistantRead' },
+  { scope: 'platform:assistant:write', descKey: 'assistantWrite' },
+];
 
 export function PlatformApiKeysCard() {
   const t = useTranslations('Platform.settings.apiKeys');

@@ -22,10 +22,15 @@ import {
 } from './session';
 import { assistantFakeDb } from './test-fake-db';
 
-function account(role: AccountRole): () => Promise<AccountContext> {
+function account(
+  role: AccountRole,
+  verifiedEmail: string | null = 'maria@acme.com'
+): () => Promise<AccountContext> {
   const { db } = assistantFakeDb({
     profiles: [
-      { user_id: 'u1', full_name: 'Maria Souza', email: 'maria@acme.com' },
+      // `profiles.email` é editável pelo próprio usuário (S-3): o
+      // assistente nunca o usa.
+      { user_id: 'u1', full_name: 'Maria Souza', email: 'forjado@outro.com' },
     ],
   });
   return async () => ({
@@ -34,11 +39,35 @@ function account(role: AccountRole): () => Promise<AccountContext> {
     accountId: 'acct-a',
     role,
     account: { id: 'acct-a', name: 'Acme' },
+    verifiedEmail,
   });
 }
 
 const on = async () => true;
 const off = async () => false;
+
+describe('S-3: e-mail do solicitante', () => {
+  it('vem do login confirmado, nunca de profiles.email', async () => {
+    const ctx = await resolveAssistantSession({ getAccount: account('admin') });
+    expect(ctx.userEmail).toBe('maria@acme.com');
+    expect(ctx.userEmail).not.toBe('forjado@outro.com');
+  });
+
+  it('login sem e-mail confirmado = null (o suporte vê só o user_id)', async () => {
+    const ctx = await resolveAssistantSession({
+      getAccount: account('admin', null),
+    });
+    expect(ctx.userEmail).toBeNull();
+  });
+
+  it('contexto montado sem o campo = null, sem cair no perfil', async () => {
+    const base = await account('admin')();
+    const { verifiedEmail: _v, ...rest } = base;
+    void _v;
+    const ctx = await resolveAssistantSession({ getAccount: async () => rest });
+    expect(ctx.userEmail).toBeNull();
+  });
+});
 
 describe('resolveAssistantContext (A-4, A-18)', () => {
   it.each(['owner', 'admin'] as const)(

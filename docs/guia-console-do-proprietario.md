@@ -9,6 +9,12 @@
 > [`docs/guia-operacao-planos-e-quotas.md`](./guia-operacao-planos-e-quotas.md) —
 > as duas portas chamam o mesmo código em `src/lib/platform/`, então o que
 > uma faz a outra também produziria, com um `actor` diferente no histórico.
+>
+> **SPEC 091:** o **Assistente Virtual** (`/admin/assistant`), a liberação por
+> plano, as **chaves de API de plataforma**, o **MCP `platform`**, a
+> privacidade, os incidentes e o checklist de go-live estão na
+> [Parte 2](#parte-2--assistente-virtual-chaves-e-mcp-de-plataforma-spec-091)
+> (seções 21 a 31, no fim deste arquivo).
 
 ---
 
@@ -25,7 +31,7 @@ sessão — nunca pelo `supabase-js` direto do navegador.
 schema, não existe tabela `platform_admins`. O proprietário é identificado
 por uma lista de e-mails na variável de servidor `PLATFORM_OWNER_EMAILS` —
 de propósito (§2): uma tabela criaria um caminho de escalonamento de
-privilégio *dentro do banco* (uma policy errada, um script de manutenção, um
+privilégio _dentro do banco_ (uma policy errada, um script de manutenção, um
 dump restaurado promoveria alguém a operador de todas as contas); o `.env`
 exige acesso ao servidor, o mesmo nível de confiança que
 `PLATFORM_ADMIN_SECRET` já exige para `/api/admin/**`.
@@ -89,15 +95,15 @@ não há tabela nenhuma para consertar.
 
 ## 3. Mapa das seções
 
-| Seção | Rota | O quê |
-| --- | --- | --- |
-| Visão geral | `/admin` | Números do deployment inteiro, cada um um link filtrado |
-| Contas | `/admin/accounts` | Lista + busca + filtros; `/admin/accounts/{id}` é o detalhe |
-| Planos | `/admin/plans` | Catálogo comercial — criar, editar, aposentar |
-| Retenção | `/admin/retention` | Padrão global de limpeza de mensagens, por tipo de canal |
-| Solicitações | `/admin/requests` | Pedidos de troca de plano pendentes de aprovação |
-| Configurações | `/admin/settings` | Interruptores e parâmetros da plataforma inteira |
-| Notificações | `/admin/notifications` | A outbox de avisos do sistema (SPEC 063) — quem foi avisado, por qual canal, e o que falhou |
+| Seção         | Rota                   | O quê                                                                                       |
+| ------------- | ---------------------- | ------------------------------------------------------------------------------------------- |
+| Visão geral   | `/admin`               | Números do deployment inteiro, cada um um link filtrado                                     |
+| Contas        | `/admin/accounts`      | Lista + busca + filtros; `/admin/accounts/{id}` é o detalhe                                 |
+| Planos        | `/admin/plans`         | Catálogo comercial — criar, editar, aposentar                                               |
+| Retenção      | `/admin/retention`     | Padrão global de limpeza de mensagens, por tipo de canal                                    |
+| Solicitações  | `/admin/requests`      | Pedidos de troca de plano pendentes de aprovação                                            |
+| Configurações | `/admin/settings`      | Interruptores e parâmetros da plataforma inteira                                            |
+| Notificações  | `/admin/notifications` | A outbox de avisos do sistema (SPEC 063) — quem foi avisado, por qual canal, e o que falhou |
 
 O cabeçalho mostra seu e-mail, a navegação entre as seções, um link "Back to
 app" (volta para o `(dashboard)` normal) e o botão de sair. O layout **não
@@ -113,14 +119,14 @@ Seis cards, cada um lendo `GET /api/platform/summary` e levando, ao clicar,
 para `/admin/accounts` já com o filtro aplicado — um número que não leva a
 lugar nenhum vira enfeite na segunda semana:
 
-| Card | Link | Como é calculado |
-| --- | --- | --- |
-| Active accounts | `?status=active` | `status ∈ {active, trialing}` **e** não bloqueada |
-| Blocked accounts | `?blocked=true` | `accounts.blocked_at IS NOT NULL` |
-| Expiring in 7 days | `?expiringInDays=7` | `current_period_end` dentro de 7 dias, ainda não vencido (borda inclusiva: vence *exatamente* no dia 7 conta) |
-| Expired | `?expired=true` | `current_period_end` já passou |
-| Open requests | (vai para `/admin/requests`) | `plan_change_requests` com `status='pending'` |
-| Over quota | `?overage=true` | Uso de contatos acima do limite do plano — **ver limitação abaixo** |
+| Card               | Link                         | Como é calculado                                                                                              |
+| ------------------ | ---------------------------- | ------------------------------------------------------------------------------------------------------------- |
+| Active accounts    | `?status=active`             | `status ∈ {active, trialing}` **e** não bloqueada                                                             |
+| Blocked accounts   | `?blocked=true`              | `accounts.blocked_at IS NOT NULL`                                                                             |
+| Expiring in 7 days | `?expiringInDays=7`          | `current_period_end` dentro de 7 dias, ainda não vencido (borda inclusiva: vence _exatamente_ no dia 7 conta) |
+| Expired            | `?expired=true`              | `current_period_end` já passou                                                                                |
+| Open requests      | (vai para `/admin/requests`) | `plan_change_requests` com `status='pending'`                                                                 |
+| Over quota         | `?overage=true`              | Uso de contatos acima do limite do plano — **ver limitação abaixo**                                           |
 
 Um `Alert` aparece no topo quando `quotas_enforced = FALSE`: "Quotas are
 turned off — no limit is being enforced on any account." Sem isso, o
@@ -194,7 +200,7 @@ Seções, nesta ordem:
   continua sendo pelo próprio dashboard da conta (um admin/owner dela
   fazendo isso de dentro), não pelo console.
 - **Não existe botão de "recontar uso"** nesta tela. `SELECT
-  recount_account_usage('<id>')` continua sendo SQL direto — ver
+recount_account_usage('<id>')` continua sendo SQL direto — ver
   [guia de operação §8](./guia-operacao-planos-e-quotas.md#8-recontar-o-uso-de-uma-conta-se-o-contador-divergir).
 
 ### 5.3. Trocar o plano de uma conta
@@ -322,7 +328,7 @@ a data certa não é "uma renovação": cliente negociou um prazo, o vencimento
 foi gravado errado, um teste que precisa ir até o fim do mês. **Não é um
 pagamento** — não aparece no cartão "Pagamentos" e não dispara `plan.renewed`.
 
-- **Data** — um *dia* no calendário de São Paulo, de hoje até hoje + 3 anos.
+- **Data** — um _dia_ no calendário de São Paulo, de hoje até hoje + 3 anos.
   O plano vale até 23:59:59 daquele dia (a conversão é feita no banco, não no
   navegador, então o dia nunca desloca por causa do fuso de quem opera).
   Data passada não é aceita: dispararia `past_due` + carência já vencida na
@@ -353,22 +359,22 @@ Botão **"Registrar pagamento"** no cartão de plano: você recebeu o Pix ou o
 boleto compensou, e quer avançar o vencimento sem `curl`. O CRM **não
 cobra nem concilia** — a forma e o valor são só registro informativo.
 
-| Campo | Regra |
-| --- | --- |
-| Data do pagamento | Hoje ou até 365 dias atrás. Não aceita futuro |
-| Períodos pagos | 1 a 12. Um período = um **ciclo** da conta (mensal = 1 mês, anual = 1 ano) |
-| Forma | Pix, boleto, cartão, transferência, dinheiro, outro |
-| Valor (R$) | Opcional |
-| Identificador | Opcional — ID Pix (E2E), nº do boleto, nota fiscal… |
-| Observação | Opcional, até 500 caracteres |
+| Campo             | Regra                                                                      |
+| ----------------- | -------------------------------------------------------------------------- |
+| Data do pagamento | Hoje ou até 365 dias atrás. Não aceita futuro                              |
+| Períodos pagos    | 1 a 12. Um período = um **ciclo** da conta (mensal = 1 mês, anual = 1 ano) |
+| Forma             | Pix, boleto, cartão, transferência, dinheiro, outro                        |
+| Valor (R$)        | Opcional                                                                   |
+| Identificador     | Opcional — ID Pix (E2E), nº do boleto, nota fiscal…                        |
+| Observação        | Opcional, até 500 caracteres                                               |
 
 O diálogo mostra "vencimento atual → resultante" antes de confirmar. O
 vencimento avança a partir do **vencimento atual**, nunca de hoje (pagar
-atrasado não encurta o que o cliente já tinha). É uma *estimativa*: o
+atrasado não encurta o que o cliente já tinha). É uma _estimativa_: o
 servidor calcula a data final e, em fim de mês, pode diferir em um dia.
 
 **Identificador e duplicidade.** Se você informar um identificador, ele vira
-a chave de idempotência *literal* (sem prefixo): se o sistema de cobrança do
+a chave de idempotência _literal_ (sem prefixo): se o sistema de cobrança do
 cliente também chamar `POST /api/admin/accounts/{id}/billing/renew` com o
 mesmo ID, a segunda aplicação responde `already_applied` e o vencimento
 avança uma vez só. O `already_applied` só vale quando o identificador já é um
@@ -397,11 +403,11 @@ vencimento, status e carência anteriores e **marca** a linha como
 estornada (nunca apaga). Fora dessa regra o botão fica desabilitado com o
 motivo:
 
-| Motivo | O que fazer |
-| --- | --- |
-| Não é o último pagamento | Desfaça os mais novos primeiro, do último para o primeiro |
-| O vencimento mudou depois do pagamento | Não há desfazer limpo; corrija com "Alterar vencimento" (§5.5) |
-| Registrado antes da SPEC 078 | Esses pagamentos não guardam o status anterior — corrija com "Alterar vencimento" |
+| Motivo                                 | O que fazer                                                                       |
+| -------------------------------------- | --------------------------------------------------------------------------------- |
+| Não é o último pagamento               | Desfaça os mais novos primeiro, do último para o primeiro                         |
+| O vencimento mudou depois do pagamento | Não há desfazer limpo; corrija com "Alterar vencimento" (§5.5)                    |
+| Registrado antes da SPEC 078           | Esses pagamentos não guardam o status anterior — corrija com "Alterar vencimento" |
 
 O **identificador continua ocupado** depois do estorno, de propósito, para
 um sistema externo não reaplicar aquele pagamento. Para lançar o mesmo
@@ -439,7 +445,7 @@ de …") — esta **sem** os endereços de e-mail, só quais campos mudaram.
 manda um e-mail curto ao endereço **antigo**: "o e-mail de acesso da sua
 conta no ZAP CRM BR foi alterado pelo suporte em dd/mm/aaaa; se você não
 reconhece, responda a este e-mail". O corpo **não** traz o endereço novo, o
-nome da conta nem link do console, e o *reply-to* é o seu
+nome da conta nem link do console, e o _reply-to_ é o seu
 (`SYSTEM_NOTIFICATION_EMAIL`). Usa o mesmo SMTP do §20 — sem `SMTP_HOST` +
 `SYSTEM_NOTIFICATION_EMAIL` o aviso simplesmente não sai (desfecho `skipped`).
 É melhor esforço: **a troca nunca falha por causa do aviso**. O desfecho
@@ -482,11 +488,11 @@ chaves de API, retenção — sem precisar reescrever nenhuma policy.
 
 Três camadas, e nenhuma sozinha basta:
 
-| Camada | Onde | O que garante |
-| --- | --- | --- |
-| **RLS** | `is_account_member()` | Dado nenhum sai do banco pela sessão do cliente, mesmo por um `insert` direto do navegador |
-| **Sessão do dashboard** | `getCurrentAccount()` + layout `(dashboard)` | A pessoa bloqueada vê a página `/blocked` (§6.4), não um app vazio sem explicação |
-| **Motores (`service_role`)** | Código explícito em 9 pontos (§4.3 da SPEC) | `service_role` não passa por RLS — sem checagem própria, uma conta bloqueada continuaria **enviando** campanha/automação |
+| Camada                       | Onde                                         | O que garante                                                                                                            |
+| ---------------------------- | -------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
+| **RLS**                      | `is_account_member()`                        | Dado nenhum sai do banco pela sessão do cliente, mesmo por um `insert` direto do navegador                               |
+| **Sessão do dashboard**      | `getCurrentAccount()` + layout `(dashboard)` | A pessoa bloqueada vê a página `/blocked` (§6.4), não um app vazio sem explicação                                        |
+| **Motores (`service_role`)** | Código explícito em 9 pontos (§4.3 da SPEC)  | `service_role` não passa por RLS — sem checagem própria, uma conta bloqueada continuaria **enviando** campanha/automação |
 
 Os 9 pontos onde `service_role` checa bloqueio explicitamente: disparo
 agendado (`/api/broadcasts/cron`), motor de automações, motor de flows,
@@ -703,7 +709,7 @@ configurar). Três coisas acontecem, sem nenhuma ação sua:
 1. **Vencendo** (7 e 1 dia antes) — só um aviso, nada muda.
 2. **Vencido** — se o cliente tinha agendado cancelamento, a conta desce
    sozinha para o plano padrão do deployment (`platform_settings.
-   default_plan_code`, normalmente o `unlimited`/Grátis sem vencimento);
+default_plan_code`, normalmente o `unlimited`/Grátis sem vencimento);
    senão, o status vira `past_due` e abre uma carência de
    `platform_settings.grace_days` dias.
 3. **Carência encerrada** — outro aviso. **Nunca bloqueia sozinho** (D-7) —
@@ -757,21 +763,21 @@ também tira a conta de `trialing` (antes só `past_due` voltava a `active`).
 
 ### 12.1. Tabela de campos — o que cada um faz
 
-| Campo | Tipo | Default | Visão | Efeito |
-| --- | --- | --- | --- | --- |
-| **Quotas** (switch) | BOOLEAN | FALSE | Tela | `platform_settings.quotas_enforced`. **Pede confirmação por diálogo, mostrando quantas contas seriam afetadas na hora** — é a ação de maior alcance do console inteiro. Com `FALSE`, nenhuma conta tem limite aplicado (comportamento de antes da SPEC 059). |
-| **Self-service** (switch) | BOOLEAN | TRUE | Tela | `self_service_enabled`. Liga/desliga a troca imediata de plano pelo cliente (§10) — desligado, toda escolha de plano volta a cair na fila de `/admin/requests` (§9), sem diálogo de confirmação (efeito bem mais contido). |
-| Plano padrão | TEXT | `'unlimited'` | Tela | `default_plan_code` — para onde uma conta cai quando o vencimento acaba com cancelamento agendado (§11), e quando `handle_new_user` atribui plano a uma conta nova. **Deve corresponder a um `code` existente em `plans`**, senão conta nova falha ao nascer. |
-| Desconto anual padrão | INTEGER | 17 | Tela | `default_yearly_discount_percent` (0–100) — usado por todo plano cujo próprio `yearly_discount_percent` for `null` (D-5). Cálculo ao vivo embaixo do campo mostra o desconto efetivo. |
-| Carência (dias) | INTEGER | 7 | Tela | `grace_days` — quantos dias depois do vencimento a conta fica `past_due` antes do aviso de "carência encerrada" (§11). Bloqueio automático por inadimplência **não existe** (D-7) — é sempre uma ação sua. |
-| E-mail de suporte | TEXT | NULL | Tela | `support_email` — aparece na tela `/blocked` (§6.5) para quem foi bloqueado escrever. **Sem valor, bloqueado fica sem contato nenhum** — configure logo se você planeja usar bloqueio. |
-| Contato de cobrança | TEXT | NULL | Tela | `billing_contact` — texto livre, uso interno/comercial. Não aparece em tela alguma do cliente. |
-| Instruções de pagamento | TEXT | NULL | Tela | `payment_instructions` — texto livre (ex.: dados de Pix, banco, boleto). Superfície ainda não consumida em nenhuma tela do cliente hoje. |
-| **Host SMTP** | TEXT | — | Leitura | Remetente de e-mail do sistema — vem do `.env` (`SMTP_HOST`), só leitura aqui. |
-| **Porta SMTP** | INTEGER | — | Leitura | Vem do `.env` (`SMTP_PORT`), só leitura. |
-| **Remetente** | TEXT | — | Leitura | Vem do `.env` (`SMTP_FROM`), só leitura. |
-| **Destinatário (avisos)** | TEXT | — | Leitura | Vem do `.env` (`SYSTEM_NOTIFICATION_EMAIL`) — para onde os avisos do console (bloqueio, plano, vencimento) são enviados. Só leitura. |
-| **URL do webhook** | TEXT | — | Leitura | Vem do `.env` (`SYSTEM_EVENT_WEBHOOK_URL`), mascarada. Recebe os mesmos eventos que o e-mail. Só leitura. |
+| Campo                     | Tipo    | Default       | Visão   | Efeito                                                                                                                                                                                                                                                        |
+| ------------------------- | ------- | ------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Quotas** (switch)       | BOOLEAN | FALSE         | Tela    | `platform_settings.quotas_enforced`. **Pede confirmação por diálogo, mostrando quantas contas seriam afetadas na hora** — é a ação de maior alcance do console inteiro. Com `FALSE`, nenhuma conta tem limite aplicado (comportamento de antes da SPEC 059).  |
+| **Self-service** (switch) | BOOLEAN | TRUE          | Tela    | `self_service_enabled`. Liga/desliga a troca imediata de plano pelo cliente (§10) — desligado, toda escolha de plano volta a cair na fila de `/admin/requests` (§9), sem diálogo de confirmação (efeito bem mais contido).                                    |
+| Plano padrão              | TEXT    | `'unlimited'` | Tela    | `default_plan_code` — para onde uma conta cai quando o vencimento acaba com cancelamento agendado (§11), e quando `handle_new_user` atribui plano a uma conta nova. **Deve corresponder a um `code` existente em `plans`**, senão conta nova falha ao nascer. |
+| Desconto anual padrão     | INTEGER | 17            | Tela    | `default_yearly_discount_percent` (0–100) — usado por todo plano cujo próprio `yearly_discount_percent` for `null` (D-5). Cálculo ao vivo embaixo do campo mostra o desconto efetivo.                                                                         |
+| Carência (dias)           | INTEGER | 7             | Tela    | `grace_days` — quantos dias depois do vencimento a conta fica `past_due` antes do aviso de "carência encerrada" (§11). Bloqueio automático por inadimplência **não existe** (D-7) — é sempre uma ação sua.                                                    |
+| E-mail de suporte         | TEXT    | NULL          | Tela    | `support_email` — aparece na tela `/blocked` (§6.5) para quem foi bloqueado escrever. **Sem valor, bloqueado fica sem contato nenhum** — configure logo se você planeja usar bloqueio.                                                                        |
+| Contato de cobrança       | TEXT    | NULL          | Tela    | `billing_contact` — texto livre, uso interno/comercial. Não aparece em tela alguma do cliente.                                                                                                                                                                |
+| Instruções de pagamento   | TEXT    | NULL          | Tela    | `payment_instructions` — texto livre (ex.: dados de Pix, banco, boleto). Superfície ainda não consumida em nenhuma tela do cliente hoje.                                                                                                                      |
+| **Host SMTP**             | TEXT    | —             | Leitura | Remetente de e-mail do sistema — vem do `.env` (`SMTP_HOST`), só leitura aqui.                                                                                                                                                                                |
+| **Porta SMTP**            | INTEGER | —             | Leitura | Vem do `.env` (`SMTP_PORT`), só leitura.                                                                                                                                                                                                                      |
+| **Remetente**             | TEXT    | —             | Leitura | Vem do `.env` (`SMTP_FROM`), só leitura.                                                                                                                                                                                                                      |
+| **Destinatário (avisos)** | TEXT    | —             | Leitura | Vem do `.env` (`SYSTEM_NOTIFICATION_EMAIL`) — para onde os avisos do console (bloqueio, plano, vencimento) são enviados. Só leitura.                                                                                                                          |
+| **URL do webhook**        | TEXT    | —             | Leitura | Vem do `.env` (`SYSTEM_EVENT_WEBHOOK_URL`), mascarada. Recebe os mesmos eventos que o e-mail. Só leitura.                                                                                                                                                     |
 
 ### 12.2. Comportamento ao salvar
 
@@ -786,6 +792,7 @@ A tela de retenção global (`/admin/retention`, §8) é **a mesma interface** u
 ### 12.4. Campos que vêm do `.env` (imutáveis aqui)
 
 Nesta seção há um **card em modo leitura** mostrando:
+
 - `SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM` — configuração de e-mail
 - `SYSTEM_NOTIFICATION_EMAIL` — destinatário dos avisos do sistema
 - `SYSTEM_EVENT_WEBHOOK_URL` — URL do webhook (mascarada, nunca mostra a query string)
@@ -795,14 +802,17 @@ Nesta seção há um **card em modo leitura** mostrando:
 ### 12.5. Impacto de cada campo — o que quebra se configurar errado
 
 **🔴 Crítica (afeta enforcement):**
+
 - `quotas_enforced = FALSE` mas quota está ativa → contas ilimitadas, plano não vale de verdade
 - `default_plan_code` inválido (código que não existe) → conta nova falha ao nascer
 
 **🟠 Alta (experiência degradada):**
+
 - `support_email` vazio + bloqueio ativo → pessoa bloqueada fica sem saber onde reclamar
 - `self_service_enabled = FALSE` + ninguém aprova `/admin/requests` → cliente meses em "pendente" invisível
 
 **🟡 Média:**
+
 - `grace_days` muito grande → conta permanece `past_due` por meses
 - `.env` com `MESSAGE_RETENTION_ENABLED` absent + `retention_defaults` preenchido → limite é ignorado silenciosamente
 
@@ -817,10 +827,10 @@ confirmação que uma ação desse alcance merece.
 
 Duas tabelas, propósitos diferentes:
 
-| Tabela | Quem escreve | Quem lê | Formato do `actor` |
-| --- | --- | --- | --- |
-| `account_plan_events` | Toda troca de plano/status/overrides, por qualquer porta | Console (detalhe da conta) + o próprio cliente (histórico dele, se exposto) | `console:<email>` / `api:<texto livre que o script passou>` / `self-service:<email do cliente>` |
-| `platform_audit_log` | Toda ação do console e do cron automático — bloqueio, catálogo, configurações, retenção, avisos de vencimento, e (SPEC 078) `billing.period_end.set`, `billing.payment.manual`, `billing.payment.reverse` e `user.profile_update` | **Só o console** (RLS ligada, zero policies — nem o dono da conta enxerga) | `console:<email>` / `api:billing-renew` / `cron:lifecycle` |
+| Tabela                | Quem escreve                                                                                                                                                                                                                      | Quem lê                                                                     | Formato do `actor`                                                                              |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `account_plan_events` | Toda troca de plano/status/overrides, por qualquer porta                                                                                                                                                                          | Console (detalhe da conta) + o próprio cliente (histórico dele, se exposto) | `console:<email>` / `api:<texto livre que o script passou>` / `self-service:<email do cliente>` |
+| `platform_audit_log`  | Toda ação do console e do cron automático — bloqueio, catálogo, configurações, retenção, avisos de vencimento, e (SPEC 078) `billing.period_end.set`, `billing.payment.manual`, `billing.payment.reverse` e `user.profile_update` | **Só o console** (RLS ligada, zero policies — nem o dono da conta enxerga)  | `console:<email>` / `api:billing-renew` / `cron:lifecycle`                                      |
 
 A distinção entre `console:` e o `actor` livre da API/automação é o que
 permite responder, meses depois, "isso foi um clique meu ou um script que
@@ -875,108 +885,109 @@ editáveis pelo console sem redeploy (§8, §12).
 
 Registrado aqui para não ser redescoberto por tentativa e erro:
 
-| Falta | Onde fazer hoje |
-| --- | --- |
-| Criar uma conta nova para um cliente sem ele se cadastrar sozinho | Criar o usuário direto no Supabase Auth (painel → Authentication → Users → Add user) — a trigger `handle_new_user()` cria a conta + owner sozinha (§5.4) |
-| Editar o papel de um membro (promover/rebaixar) | Pelo próprio dashboard da conta (um admin/owner dela) |
-| Recontar o uso de uma conta | `SELECT recount_account_usage('<id>')` por SQL |
-| Conceder `limitOverrides` por um formulário | `PUT /api/admin/accounts/{id}/plan` (x-admin-secret) ou chamar `PUT /api/platform/accounts/{id}/plan` direto |
-| Derrubar as sessões abertas de um usuário | Não existe — bloqueie o usuário (§6.3), que corta o acesso na hora pela RLS |
-| Editar o nome da conta (empresa) | Pelo próprio dashboard da conta; o console edita o nome da *pessoa* (§5.7), não o da conta |
-| Estornar um pagamento que não é o último, ou anterior à SPEC 078 | Não existe — corrija com "Alterar vencimento" (§5.5) |
-| Impersonação ("ver como o cliente") | Não existe — deixado para depois na própria SPEC (exige trilha de consentimento) |
-| Enxergar "over quota" por qualquer quota além de contatos, na visão geral/lista | Só no detalhe da conta (`/admin/accounts/{id}`), que calcula o uso real |
-| Bloqueio automático por inadimplência | D-7 — vencimento nunca bloqueia sozinho; bloquear é sempre uma ação sua |
+| Falta                                                                           | Onde fazer hoje                                                                                                                                          |
+| ------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Criar uma conta nova para um cliente sem ele se cadastrar sozinho               | Criar o usuário direto no Supabase Auth (painel → Authentication → Users → Add user) — a trigger `handle_new_user()` cria a conta + owner sozinha (§5.4) |
+| Editar o papel de um membro (promover/rebaixar)                                 | Pelo próprio dashboard da conta (um admin/owner dela)                                                                                                    |
+| Recontar o uso de uma conta                                                     | `SELECT recount_account_usage('<id>')` por SQL                                                                                                           |
+| Conceder `limitOverrides` por um formulário                                     | `PUT /api/admin/accounts/{id}/plan` (x-admin-secret) ou chamar `PUT /api/platform/accounts/{id}/plan` direto                                             |
+| Derrubar as sessões abertas de um usuário                                       | Não existe — bloqueie o usuário (§6.3), que corta o acesso na hora pela RLS                                                                              |
+| Editar o nome da conta (empresa)                                                | Pelo próprio dashboard da conta; o console edita o nome da _pessoa_ (§5.7), não o da conta                                                               |
+| Estornar um pagamento que não é o último, ou anterior à SPEC 078                | Não existe — corrija com "Alterar vencimento" (§5.5)                                                                                                     |
+| Impersonação ("ver como o cliente")                                             | Não existe — deixado para depois na própria SPEC (exige trilha de consentimento)                                                                         |
+| Enxergar "over quota" por qualquer quota além de contatos, na visão geral/lista | Só no detalhe da conta (`/admin/accounts/{id}`), que calcula o uso real                                                                                  |
+| Bloqueio automático por inadimplência                                           | D-7 — vencimento nunca bloqueia sozinho; bloquear é sempre uma ação sua                                                                                  |
 
 ---
 
 ## 16. Armadilhas conhecidas
 
-| Sintoma | Causa provável |
-| --- | --- |
-| `/admin` responde 404 mesmo para o e-mail certo | `PLATFORM_OWNER_EMAILS` não chegou ao host de produção (deploy não propagou a variável), ou o e-mail da sessão tem espaço/maiúscula que a comparação normaliza mas você não reparou que era diferente do que está no `.env` |
-| `/admin` responde 404 e o e-mail está correto na variável | E-mail da conta **não confirmado** (`email_confirmed_at` nulo) — confirme o e-mail primeiro |
-| Bloqueei uma conta e nada mudou pro cliente | Confira se ele já tinha uma sessão/token de longa duração em cache — a checagem é por RLS a cada request, então deveria refletir na próxima consulta; se persistir, confira `accounts.blocked_at` direto por SQL |
-| Cliente reclama que "sumiram meus dados" depois de bloqueado | Ele não viu a página `/blocked` (deveria ter sido redirecionado) — confira se ele está usando uma rota fora do `(dashboard)` ou a API pública direto (que devolve `account_blocked`, não uma página) |
-| Troquei o plano pelo diálogo e o vencimento não mudou | Esperado desde 2026-08-30 (decisão B, §5.3) — o diálogo **herda** o vencimento que já existia; ele só muda se a conta nunca tinha vencimento (calcula um novo) ou se o plano novo não vence (limpa) |
-| Troquei o plano pelo diálogo e o vencimento continua `NULL` para sempre | Bug anterior a 2026-08-30 — antes disso `changeAccountPlan` nunca calculava vencimento nenhum. Se persistir depois dessa data, é regressão: confira se o plano de destino realmente é `billing_period IN ('monthly','yearly')` com preço > 0 |
-| Configurei retenção em `/admin/retention` e nada foi apagado | `MESSAGE_RETENTION_ENABLED` ausente no `.env` — o `Alert` vermelho da tela avisa isso, confira se ele apareceu |
-| Uma solicitação de troca nunca chega em `/admin/requests` | Autosserviço está ligado (padrão) e o plano é público — a troca já aconteceu na hora; confira `account_plan_events` com `actor='self-service:…'`, não a fila |
-| Não encontro onde editar o papel de um membro | Não existe no console (§15) — é pelo dashboard da própria conta |
-| "Alterar vencimento" / "Registrar pagamento" desabilitados | O plano da conta não tem ciclo de cobrança (Grátis, `unlimited`, sob medida): não há vencimento. Troque para um plano mensal/anual (§5.3) |
-| Vencimento aparece com um dia a menos em outro lugar (consulta SQL, API) | `current_period_end` é 23:59:59 de São Paulo, ou seja, já é o dia seguinte em UTC. O console exibe sempre no fuso de São Paulo |
-| Registrei um pagamento num cliente anual e o vencimento avançou 1 mês | O ciclo da conta ainda era `monthly` — mude para anual em "Alterar vencimento" (§5.5), desfaça o pagamento (§5.6) e registre de novo |
-| "Desfazer" desabilitado num pagamento antigo | Esperado: pagamentos anteriores à SPEC 078 não guardam o status anterior (§5.6) |
-| Troquei o e-mail de um usuário e a lista de membros mostra o antigo | A migração 089 (trigger `on_auth_user_email_updated`) não foi aplicada naquele projeto Supabase |
-| Troca de e-mail respondeu `partial_update` | O e-mail mudou e o nome não — confira o usuário e repita só o nome (§5.7) |
-| `email_reserved_for_platform_owner` ao editar um cliente | O e-mail novo está em `PLATFORM_OWNER_EMAILS`. Se você *queria* isso, é a §5.8; se não, é uma tentativa de dar o console a alguém — investigue |
-| Cliente ganhou acesso ao `/admin` | **Incidente de segurança.** Remova o e-mail dele de `PLATFORM_OWNER_EMAILS` e revise `platform_audit_log` (`user.profile_update`) |
-| Estranho descobre que existe um console | Alguma rota `/api/platform/**` respondendo 401/403/503 em vez de 404 — reporte como bug, é exatamente o que a §2.4 existe para impedir |
+| Sintoma                                                                  | Causa provável                                                                                                                                                                                                                               |
+| ------------------------------------------------------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `/admin` responde 404 mesmo para o e-mail certo                          | `PLATFORM_OWNER_EMAILS` não chegou ao host de produção (deploy não propagou a variável), ou o e-mail da sessão tem espaço/maiúscula que a comparação normaliza mas você não reparou que era diferente do que está no `.env`                  |
+| `/admin` responde 404 e o e-mail está correto na variável                | E-mail da conta **não confirmado** (`email_confirmed_at` nulo) — confirme o e-mail primeiro                                                                                                                                                  |
+| Bloqueei uma conta e nada mudou pro cliente                              | Confira se ele já tinha uma sessão/token de longa duração em cache — a checagem é por RLS a cada request, então deveria refletir na próxima consulta; se persistir, confira `accounts.blocked_at` direto por SQL                             |
+| Cliente reclama que "sumiram meus dados" depois de bloqueado             | Ele não viu a página `/blocked` (deveria ter sido redirecionado) — confira se ele está usando uma rota fora do `(dashboard)` ou a API pública direto (que devolve `account_blocked`, não uma página)                                         |
+| Troquei o plano pelo diálogo e o vencimento não mudou                    | Esperado desde 2026-08-30 (decisão B, §5.3) — o diálogo **herda** o vencimento que já existia; ele só muda se a conta nunca tinha vencimento (calcula um novo) ou se o plano novo não vence (limpa)                                          |
+| Troquei o plano pelo diálogo e o vencimento continua `NULL` para sempre  | Bug anterior a 2026-08-30 — antes disso `changeAccountPlan` nunca calculava vencimento nenhum. Se persistir depois dessa data, é regressão: confira se o plano de destino realmente é `billing_period IN ('monthly','yearly')` com preço > 0 |
+| Configurei retenção em `/admin/retention` e nada foi apagado             | `MESSAGE_RETENTION_ENABLED` ausente no `.env` — o `Alert` vermelho da tela avisa isso, confira se ele apareceu                                                                                                                               |
+| Uma solicitação de troca nunca chega em `/admin/requests`                | Autosserviço está ligado (padrão) e o plano é público — a troca já aconteceu na hora; confira `account_plan_events` com `actor='self-service:…'`, não a fila                                                                                 |
+| Não encontro onde editar o papel de um membro                            | Não existe no console (§15) — é pelo dashboard da própria conta                                                                                                                                                                              |
+| "Alterar vencimento" / "Registrar pagamento" desabilitados               | O plano da conta não tem ciclo de cobrança (Grátis, `unlimited`, sob medida): não há vencimento. Troque para um plano mensal/anual (§5.3)                                                                                                    |
+| Vencimento aparece com um dia a menos em outro lugar (consulta SQL, API) | `current_period_end` é 23:59:59 de São Paulo, ou seja, já é o dia seguinte em UTC. O console exibe sempre no fuso de São Paulo                                                                                                               |
+| Registrei um pagamento num cliente anual e o vencimento avançou 1 mês    | O ciclo da conta ainda era `monthly` — mude para anual em "Alterar vencimento" (§5.5), desfaça o pagamento (§5.6) e registre de novo                                                                                                         |
+| "Desfazer" desabilitado num pagamento antigo                             | Esperado: pagamentos anteriores à SPEC 078 não guardam o status anterior (§5.6)                                                                                                                                                              |
+| Troquei o e-mail de um usuário e a lista de membros mostra o antigo      | A migração 089 (trigger `on_auth_user_email_updated`) não foi aplicada naquele projeto Supabase                                                                                                                                              |
+| Troca de e-mail respondeu `partial_update`                               | O e-mail mudou e o nome não — confira o usuário e repita só o nome (§5.7)                                                                                                                                                                    |
+| `email_reserved_for_platform_owner` ao editar um cliente                 | O e-mail novo está em `PLATFORM_OWNER_EMAILS`. Se você _queria_ isso, é a §5.8; se não, é uma tentativa de dar o console a alguém — investigue                                                                                               |
+| Cliente ganhou acesso ao `/admin`                                        | **Incidente de segurança.** Remova o e-mail dele de `PLATFORM_OWNER_EMAILS` e revise `platform_audit_log` (`user.profile_update`)                                                                                                            |
+| Estranho descobre que existe um console                                  | Alguma rota `/api/platform/**` respondendo 401/403/503 em vez de 404 — reporte como bug, é exatamente o que a §2.4 existe para impedir                                                                                                       |
 
 ---
 
 ## 17. Checklist rápido
 
-| Quero... | Faço |
-| --- | --- |
-| Dar acesso de console a alguém | Adicionar o e-mail em `PLATFORM_OWNER_EMAILS` e redeployar |
+| Quero...                                                          | Faço                                                                         |
+| ----------------------------------------------------------------- | ---------------------------------------------------------------------------- |
+| Dar acesso de console a alguém                                    | Adicionar o e-mail em `PLATFORM_OWNER_EMAILS` e redeployar                   |
 | Criar uma conta nova para um cliente (owner) sem ele se cadastrar | Authentication → Users → Add user no Supabase, a trigger cria a conta (§5.4) |
-| Ver os números do deployment inteiro | `/admin` |
-| Encontrar uma conta específica | `/admin/accounts?q=<nome>` |
-| Bloquear uma conta inadimplente | `/admin/accounts/{id}` → switch de bloqueio no cabeçalho |
-| Bloquear só uma pessoa (credencial comprometida) | `/admin/accounts/{id}` → seção Membros → switch daquela linha |
-| Trocar o plano de uma conta na mão | `/admin/accounts/{id}` → "Trocar plano" |
-| Conceder um limite negociado (override) | `PUT /api/admin/accounts/{id}/plan` com `limitOverrides` (sem UI ainda) |
-| Criar/editar um plano do catálogo | `/admin/plans` |
-| Aprovar/rejeitar um pedido de troca | `/admin/requests` |
-| Ligar/desligar quotas | `/admin/settings` → switch "Quotas" |
-| Ligar/desligar autosserviço de plano | `/admin/settings` → switch "Self-service" |
-| Configurar o padrão global de retenção | `/admin/retention` |
-| Registrar um Pix/boleto recebido | `/admin/accounts/{id}` → "Registrar pagamento" (§5.6) |
-| Desfazer um pagamento registrado errado | `/admin/accounts/{id}` → cartão "Pagamentos" → "Desfazer" (§5.6) |
-| Mudar a data de vencimento sem ser um pagamento | `/admin/accounts/{id}` → "Alterar vencimento" (§5.5) |
-| Corrigir nome/e-mail de um usuário (inclusive o dono da conta) | `/admin/accounts/{id}` → Membros → lápis (§5.7) |
-| Trocar o e-mail do próprio proprietário da plataforma | Primeiro `PLATFORM_OWNER_EMAILS`, depois o usuário (§5.8) |
-| Confirmar um pagamento externo (sistema de cobrança) | `POST .../billing/renew` (x-admin-secret) |
-| Saber quem fez o quê numa conta | `/admin/accounts/{id}` → seção Histórico |
-| Ver se um aviso (troca de plano, bloqueio, vencimento…) chegou | `/admin/notifications` (§20) |
-| Reenviar um aviso que falhou | `/admin/notifications` → botão "Reenviar" na linha |
+| Ver os números do deployment inteiro                              | `/admin`                                                                     |
+| Encontrar uma conta específica                                    | `/admin/accounts?q=<nome>`                                                   |
+| Bloquear uma conta inadimplente                                   | `/admin/accounts/{id}` → switch de bloqueio no cabeçalho                     |
+| Bloquear só uma pessoa (credencial comprometida)                  | `/admin/accounts/{id}` → seção Membros → switch daquela linha                |
+| Trocar o plano de uma conta na mão                                | `/admin/accounts/{id}` → "Trocar plano"                                      |
+| Conceder um limite negociado (override)                           | `PUT /api/admin/accounts/{id}/plan` com `limitOverrides` (sem UI ainda)      |
+| Criar/editar um plano do catálogo                                 | `/admin/plans`                                                               |
+| Aprovar/rejeitar um pedido de troca                               | `/admin/requests`                                                            |
+| Ligar/desligar quotas                                             | `/admin/settings` → switch "Quotas"                                          |
+| Ligar/desligar autosserviço de plano                              | `/admin/settings` → switch "Self-service"                                    |
+| Configurar o padrão global de retenção                            | `/admin/retention`                                                           |
+| Registrar um Pix/boleto recebido                                  | `/admin/accounts/{id}` → "Registrar pagamento" (§5.6)                        |
+| Desfazer um pagamento registrado errado                           | `/admin/accounts/{id}` → cartão "Pagamentos" → "Desfazer" (§5.6)             |
+| Mudar a data de vencimento sem ser um pagamento                   | `/admin/accounts/{id}` → "Alterar vencimento" (§5.5)                         |
+| Corrigir nome/e-mail de um usuário (inclusive o dono da conta)    | `/admin/accounts/{id}` → Membros → lápis (§5.7)                              |
+| Trocar o e-mail do próprio proprietário da plataforma             | Primeiro `PLATFORM_OWNER_EMAILS`, depois o usuário (§5.8)                    |
+| Confirmar um pagamento externo (sistema de cobrança)              | `POST .../billing/renew` (x-admin-secret)                                    |
+| Saber quem fez o quê numa conta                                   | `/admin/accounts/{id}` → seção Histórico                                     |
+| Ver se um aviso (troca de plano, bloqueio, vencimento…) chegou    | `/admin/notifications` (§20)                                                 |
+| Reenviar um aviso que falhou                                      | `/admin/notifications` → botão "Reenviar" na linha                           |
 
 ---
 
 ## 18. Mapa de arquivos (para quem for mexer no console)
 
-| O quê | Arquivo(s) |
-| --- | --- |
-| Identidade do proprietário | `src/lib/platform/owner.ts` |
-| Guarda de autobloqueio | `src/lib/platform/guards.ts` |
-| Bloquear/desbloquear (conta e usuário) | `src/lib/platform/block.ts`, rotas em `src/app/api/platform/{accounts,users}/[id]/block/route.ts` |
-| Layout + navegação do console | `src/app/(platform)/admin/layout.tsx`, `src/components/platform/platform-nav.tsx` |
-| Gate duplo no cliente | `src/components/platform/require-platform-owner.tsx` |
-| Visão geral | `src/app/(platform)/admin/page.tsx`, `src/lib/platform/summary.ts` |
-| Lista + detalhe de contas | `src/app/(platform)/admin/accounts/**`, `src/lib/platform/accounts.ts` |
-| Trocar plano (ambas as portas) | `src/lib/platform/plan-actions.ts` (`changeAccountPlan`) |
-| Autosserviço do cliente | `src/lib/plans/self-service.ts` |
-| Catálogo de planos | `src/app/(platform)/admin/plans/page.tsx`, `src/app/api/platform/plans/route.ts` |
-| Configurações da plataforma | `src/app/(platform)/admin/settings/page.tsx`, `src/app/api/platform/settings/route.ts`. **Detalhes técnicos de `platform_settings` (schema, RLS, variáveis `.env`, criticidade):** [§18.1 deste documento](./guia-console-do-proprietario.md#181-referência-técnica-platform_settings-no-supabase) (ou [guia de operação §13](./guia-operacao-planos-e-quotas.md#13-referência-técnica-platform_settings-no-supabase)). |
-| Solicitações de troca | `src/app/(platform)/admin/requests/page.tsx`, `src/app/api/platform/requests/route.ts` |
-| Retenção (global + por conta) | `src/app/(platform)/admin/retention/page.tsx`, `src/components/retention/*.tsx`, `src/lib/retention/global-defaults.ts`, `src/lib/platform/retention-defaults.ts` |
-| Vencimento de plano (cron) | `src/lib/plans/lifecycle.ts`, fase 5 de `src/app/api/automations/cron/route.ts` |
-| Renovação externa | `src/lib/plans/billing-renew.ts`, `src/app/api/admin/accounts/[accountId]/billing/renew/route.ts` |
-| Vencimento e pagamento manual (SPEC 078) | `src/lib/plans/{manual-billing,period-end,payment-reversal,payments}.ts`, `src/lib/platform/billing-console.ts`, rotas `src/app/api/platform/accounts/[accountId]/billing/**`, UI `src/components/platform/{change-period-end-dialog,record-payment-dialog,payments-card}.tsx`, migração `089_console_billing_and_identity.sql` |
-| Editar nome/e-mail de usuário (SPEC 078) | `src/lib/platform/{user-identity,user-identity-actions,user-identity-console}.ts`, rota `src/app/api/platform/users/[userId]/route.ts`, UI `src/components/platform/edit-user-identity-dialog.tsx` |
-| Cálculo de ciclo/preço (compartilhado) | `src/lib/plans/billing.ts` |
-| Auditoria do console | `src/lib/platform/audit.ts` (`platform_audit_log`) |
-| Página do bloqueado | `src/app/blocked/page.tsx` |
-| Notificações do sistema (outbox, SMTP, webhook) | `src/lib/notifications/**`, `src/lib/mailer/**`, `src/app/(platform)/admin/notifications/page.tsx`, `src/app/api/platform/notifications/**` (§20) |
-| Migração de schema | `supabase/migrations/067_plans_and_quotas.sql` (cria `platform_settings` base + quotas), `supabase/migrations/069_platform_console.sql` (estende com ciclo/desconto/retenção/bloqueio), `supabase/migrations/070_system_notifications.sql` (outbox). **Referência técnica completa:** [guia de operação §13](./guia-operacao-planos-e-quotas.md#13-referência-técnica-platform_settings-no-supabase). |
-| Testes | `*.test.ts` co-locados a cada arquivo acima |
+| O quê                                           | Arquivo(s)                                                                                                                                                                                                                                                                                                                                                                                                              |
+| ----------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Identidade do proprietário                      | `src/lib/platform/owner.ts`                                                                                                                                                                                                                                                                                                                                                                                             |
+| Guarda de autobloqueio                          | `src/lib/platform/guards.ts`                                                                                                                                                                                                                                                                                                                                                                                            |
+| Bloquear/desbloquear (conta e usuário)          | `src/lib/platform/block.ts`, rotas em `src/app/api/platform/{accounts,users}/[id]/block/route.ts`                                                                                                                                                                                                                                                                                                                       |
+| Layout + navegação do console                   | `src/app/(platform)/admin/layout.tsx`, `src/components/platform/platform-nav.tsx`                                                                                                                                                                                                                                                                                                                                       |
+| Gate duplo no cliente                           | `src/components/platform/require-platform-owner.tsx`                                                                                                                                                                                                                                                                                                                                                                    |
+| Visão geral                                     | `src/app/(platform)/admin/page.tsx`, `src/lib/platform/summary.ts`                                                                                                                                                                                                                                                                                                                                                      |
+| Lista + detalhe de contas                       | `src/app/(platform)/admin/accounts/**`, `src/lib/platform/accounts.ts`                                                                                                                                                                                                                                                                                                                                                  |
+| Trocar plano (ambas as portas)                  | `src/lib/platform/plan-actions.ts` (`changeAccountPlan`)                                                                                                                                                                                                                                                                                                                                                                |
+| Autosserviço do cliente                         | `src/lib/plans/self-service.ts`                                                                                                                                                                                                                                                                                                                                                                                         |
+| Catálogo de planos                              | `src/app/(platform)/admin/plans/page.tsx`, `src/app/api/platform/plans/route.ts`                                                                                                                                                                                                                                                                                                                                        |
+| Configurações da plataforma                     | `src/app/(platform)/admin/settings/page.tsx`, `src/app/api/platform/settings/route.ts`. **Detalhes técnicos de `platform_settings` (schema, RLS, variáveis `.env`, criticidade):** [§18.1 deste documento](./guia-console-do-proprietario.md#181-referência-técnica-platform_settings-no-supabase) (ou [guia de operação §13](./guia-operacao-planos-e-quotas.md#13-referência-técnica-platform_settings-no-supabase)). |
+| Solicitações de troca                           | `src/app/(platform)/admin/requests/page.tsx`, `src/app/api/platform/requests/route.ts`                                                                                                                                                                                                                                                                                                                                  |
+| Retenção (global + por conta)                   | `src/app/(platform)/admin/retention/page.tsx`, `src/components/retention/*.tsx`, `src/lib/retention/global-defaults.ts`, `src/lib/platform/retention-defaults.ts`                                                                                                                                                                                                                                                       |
+| Vencimento de plano (cron)                      | `src/lib/plans/lifecycle.ts`, fase 5 de `src/app/api/automations/cron/route.ts`                                                                                                                                                                                                                                                                                                                                         |
+| Renovação externa                               | `src/lib/plans/billing-renew.ts`, `src/app/api/admin/accounts/[accountId]/billing/renew/route.ts`                                                                                                                                                                                                                                                                                                                       |
+| Vencimento e pagamento manual (SPEC 078)        | `src/lib/plans/{manual-billing,period-end,payment-reversal,payments}.ts`, `src/lib/platform/billing-console.ts`, rotas `src/app/api/platform/accounts/[accountId]/billing/**`, UI `src/components/platform/{change-period-end-dialog,record-payment-dialog,payments-card}.tsx`, migração `089_console_billing_and_identity.sql`                                                                                         |
+| Editar nome/e-mail de usuário (SPEC 078)        | `src/lib/platform/{user-identity,user-identity-actions,user-identity-console}.ts`, rota `src/app/api/platform/users/[userId]/route.ts`, UI `src/components/platform/edit-user-identity-dialog.tsx`                                                                                                                                                                                                                      |
+| Cálculo de ciclo/preço (compartilhado)          | `src/lib/plans/billing.ts`                                                                                                                                                                                                                                                                                                                                                                                              |
+| Auditoria do console                            | `src/lib/platform/audit.ts` (`platform_audit_log`)                                                                                                                                                                                                                                                                                                                                                                      |
+| Página do bloqueado                             | `src/app/blocked/page.tsx`                                                                                                                                                                                                                                                                                                                                                                                              |
+| Notificações do sistema (outbox, SMTP, webhook) | `src/lib/notifications/**`, `src/lib/mailer/**`, `src/app/(platform)/admin/notifications/page.tsx`, `src/app/api/platform/notifications/**` (§20)                                                                                                                                                                                                                                                                       |
+| Migração de schema                              | `supabase/migrations/067_plans_and_quotas.sql` (cria `platform_settings` base + quotas), `supabase/migrations/069_platform_console.sql` (estende com ciclo/desconto/retenção/bloqueio), `supabase/migrations/070_system_notifications.sql` (outbox). **Referência técnica completa:** [guia de operação §13](./guia-operacao-planos-e-quotas.md#13-referência-técnica-platform_settings-no-supabase).                   |
+| Testes                                          | `*.test.ts` co-locados a cada arquivo acima                                                                                                                                                                                                                                                                                                                                                                             |
 
 ---
 
 ## 18.1. Referência técnica: `platform_settings` no Supabase
 
 Veja [guia de operação §13](./guia-operacao-planos-e-quotas.md#13-referência-técnica-platform_settings-no-supabase) para:
+
 - Schema completo (11 colunas, 1 linha garantida)
 - RLS (leitura pública, escrita só `service_role`)
 - Trigger de `updated_at`
@@ -1040,15 +1051,390 @@ prazo — o bloco fica **comentado** em `supabase/setup/cron-jobs.sql`, no
 mesmo formato da purga de mensagens (SPEC 060), porque agendar é uma
 decisão de operador, não algo que uma migração liga sozinha.
 
-| Sintoma | Causa provável |
-| --- | --- |
-| Aviso nunca chega, sem erro em lugar nenhum | Confira `/admin/notifications` primeiro — se a linha existe com `email_status`/`hook_status` = `skipped`, o canal está desligado por `.env`, não é bug |
-| Mesmo aviso repetido (ex.: "vence em 7 dias" todo dia) | `dedupe_key` mal formado — reporte como bug, a SPEC exige uma chave por período/dia (SPEC 063 §9) |
+| Sintoma                                                            | Causa provável                                                                                                                                                           |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| Aviso nunca chega, sem erro em lugar nenhum                        | Confira `/admin/notifications` primeiro — se a linha existe com `email_status`/`hook_status` = `skipped`, o canal está desligado por `.env`, não é bug                   |
+| Mesmo aviso repetido (ex.: "vence em 7 dias" todo dia)             | `dedupe_key` mal formado — reporte como bug, a SPEC exige uma chave por período/dia (SPEC 063 §9)                                                                        |
 | Workflow n8n do webhook de solicitação de plano parou de funcionar | `plan.requested` mantém o formato legado (`event: 'plan_change_requested'`, campos `accountId`/`planCode` na raiz) — confira `webhook.test.ts` se algo nessa forma mudou |
-| `/admin/notifications` mostra tudo `failed` de repente | SMTP com credencial errada, ou `SYSTEM_EVENT_WEBHOOK_URL` apontando para um host que não resolve mais — o `last_error` da linha diz qual |
+| `/admin/notifications` mostra tudo `failed` de repente             | SMTP com credencial errada, ou `SYSTEM_EVENT_WEBHOOK_URL` apontando para um host que não resolve mais — o `last_error` da linha diz qual                                 |
 
 Mapa de arquivos: `src/lib/notifications/` (tipos, dedupe, emissão,
 despacho, webhook), `src/lib/mailer/` (config, transporte `nodemailer`,
 template do e-mail), `src/app/(platform)/admin/notifications/page.tsx`,
 `src/app/api/platform/notifications/**`, migração
 `supabase/migrations/070_system_notifications.sql`.
+
+---
+
+# Parte 2 — Assistente Virtual, chaves e MCP de plataforma (SPEC 091)
+
+> As seções 21 a 31 cobrem o que a [SPEC 091](./spec-091-assistente-da-plataforma-e-mcp-do-proprietario.md) acrescentou ao console: o **Assistente Virtual** que atende os donos das contas dentro do painel, as **chaves de API de plataforma** e o **MCP `platform`**. Cada tela, campo e número abaixo foi conferido no código (`src/app/(platform)/admin/assistant/`, `src/components/platform/assistant/`, `src/lib/platform/assistant/`, `src/app/api/assistant/`, `src/app/api/platform/`) e em `messages/pt-BR.json` (`Platform.assistant.*`, `Assistant.*`). O que o código não permitiu confirmar está em [Pontos a confirmar](#pontos-a-confirmar-parte-2). O roteiro de teste passo a passo é o [`spec-091-teste-manual.md`](./spec-091-teste-manual.md).
+
+---
+
+## 21. O que é o Assistente Virtual, em uma tela
+
+| Peça                                         | Quem usa                                | Onde fica                                                                                          |
+| -------------------------------------------- | --------------------------------------- | -------------------------------------------------------------------------------------------------- |
+| **Widget "Assistente"** (ícone no cabeçalho) | `owner` e `admin` de uma conta cliente  | Painel do cliente (`src/components/assistant/`), rotas `/api/assistant/**` com a sessão do usuário |
+| **Console do assistente**                    | Você (o proprietário)                   | `/admin/assistant` (item **Assistente** na navegação do console)                                   |
+| **Liberação por plano**                      | Você                                    | `/admin/plans` (recurso `platform_assistant_enabled` e quota `assistant_messages_month`)           |
+| **Chaves de API de plataforma**              | Você, o MCP do Claude Desktop e scripts | `/admin/settings` → "Chaves de API da plataforma"                                                  |
+| **MCP `platform`**                           | Você, no Claude Desktop                 | Servidor `mcp-server/`, ativado por `ZAPCRM_PLATFORM_KEY`                                          |
+
+O que o assistente **faz**: responde em português (ou na língua da interface do usuário) com base na **base de conhecimento do produto** que você mantém e, se você ligar as ferramentas, olha **só a conta de quem perguntou** (plano e uso, canais, templates, envios agendados, falhas de disparo e de automação).
+
+O que ele **não faz**, por desenho:
+
+- **Não altera nada na conta.** As seis ferramentas são de leitura. Ações na conta (A-9, fase F5) não existem.
+- **Não lê contatos nem mensagens** de nenhuma conta, e não enxerga outra conta além da de quem pergunta. Os diagnósticos rodam com o cliente de **sessão** do usuário (RLS), nunca com `service_role`.
+- **Não existe exclusão de conta, usuário ou membro** por assistente, MCP ou API de plataforma (A-19, ratificada em 2026-11-26).
+- **Não liga sozinho.** Sem chave do provedor, sem o interruptor "Assistente ligado" **e** sem o recurso no plano da conta, o botão não aparece em lugar nenhum (A-18).
+
+---
+
+## 22. Pré-requisitos
+
+Confira os sete itens antes de abrir `/admin/assistant`.
+
+| #   | Pré-requisito                                        | Por quê                                                                                                                                                                                                                                                           | Como conferir                                                                                                       |
+| --- | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
+| 1   | **`PLATFORM_OWNER_EMAILS`** com o seu e-mail         | Sem ela, `/admin` e `/api/platform/**` respondem **404** (§2). É a mesma variável que decide quem cria chaves de plataforma; uma chave só vale enquanto quem a criou continua nesta lista                                                                         | Entrar em `/admin` com o e-mail confirmado                                                                          |
+| 2   | **`ENCRYPTION_KEY`** definida no servidor            | A chave do provedor de IA é guardada **cifrada** (AES-256-GCM, a mesma cifra das chaves de conta) e nunca devolvida. A cifra depende dessa variável                                                                                                               | Salvar a chave na aba Configuração; se falhar, é a primeira suspeita                                                |
+| 3   | **Migrações 115, 116 e 117 aplicadas** no `vn`       | 115 = tabelas do assistente e quota; 116 = chaves de plataforma; 117 = escalada, retenção e RPCs do widget. Antes da 116 a API de plataforma responde 404 e o card de chaves dá erro; antes da 117 o widget não consegue gravar o turno e a retenção não roda     | [`docs/context/status.md`](./context/status.md) e `list_migrations` no `vn` (confirmar com o mantenedor antes)      |
+| 4   | **Chave dedicada do provedor**                       | Valor ratificado (SPEC §10): OpenRouter, modelo `anthropic/claude-haiku-5.5`, **chave só do assistente com limite de US$ 5 por mês no início**. É o seu teto real de gasto, por fora do app                                                                       | Painel do provedor (limite de crédito da chave)                                                                     |
+| 5   | **Orçamento diário** de tokens e limites por usuário | Padrão: **1.000.000 de tokens por dia** da plataforma (editável na aba Configuração). Por usuário: **10 mensagens por minuto e 40 por dia** (código, `src/lib/platform/assistant/limits.ts`; não editável no console). A quota mensal é por plano (§24)           | Aba Configuração → "Controle de custo"                                                                              |
+| 6   | **Agendador** chamando `/api/automations/cron`       | O mesmo pinger das demais fases (`AUTOMATION_CRON_SECRET`, §14). Duas fases são do assistente: a **indexação** dos documentos que ficaram `pending` e a **retenção** (fase 10, `purge_platform_assistant`). Sem o agendador não acontece nada disso, **sem erro** | Documento fica em "Aguardando" para sempre; conversas de mais de 90 dias continuam no banco                         |
+| 7   | **Avisos do sistema** (§20): SMTP e/ou webhook       | A escalada ao suporte (§28) é um evento da caixa de saída. Sem `SMTP_HOST` + `SYSTEM_NOTIFICATION_EMAIL` e sem `SYSTEM_EVENT_WEBHOOK_URL`, o pedido é gravado mas **ninguém é avisado**                                                                           | `/admin/notifications` (linha `assistant.escalated` com `email_status`/`hook_status` = `skipped` = canal desligado) |
+
+> **Embeddings (busca semântica).** Com OpenRouter a chave do chat também vale para embeddings; com OpenAI/Anthropic como chat, a busca semântica precisa de chave própria (provedor de embeddings `openai` ou `openrouter`). Sem chave de embeddings a base é consultada **só por palavras**: funciona, mas pior. O teste de recuperação (§23.3) mostra qual busca rodou.
+
+---
+
+## 23. O console `/admin/assistant`, aba por aba
+
+No topo da página há o título **Assistente Virtual** e um selo de estado: **Ligado**, **Desligado** (configurado, mas o interruptor está off) ou **Não configurado** (falta provedor, modelo ou chave). Abaixo, seis abas: **Configuração · Prompt · Conhecimento · Ferramentas · Conversas · Uso**. Tudo é lido de `/api/platform/assistant/**`, atrás de `requirePlatformOwner()`; a chave do provedor **nunca** volta para a tela.
+
+### 23.1. Configuração
+
+| Campo                                                | O que faz                                                                                                                                                                              |
+| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Provedor**                                         | OpenRouter, OpenAI ou Anthropic. Padrão do formulário: OpenRouter                                                                                                                      |
+| **Modelo**                                           | Texto livre, até 200 caracteres. Padrão: `anthropic/claude-haiku-5.5`                                                                                                                  |
+| **Chave de API da plataforma**                       | Cole a chave; ela é **validada no provedor antes de gravar** e fica cifrada. Depois aparece "•••••••• (guardada, deixe vazio para manter)". Para trocar, cole outra                    |
+| **Não deixar os provedores guardarem os prompts**    | Só no OpenRouter: roteia só para provedores que não retêm os dados (`provider.data_collection = deny`). **Ligado por padrão**                                                          |
+| **Provedor de embeddings** e **Chave de embeddings** | `openai` ou `openrouter`. A chave é opcional (ver a nota do §22). **Remover chave** apaga só a de embeddings                                                                           |
+| **Orçamento diário de tokens**                       | Inteiro positivo. Dia em `America/Sao_Paulo`, **todas as contas somadas**. Estourou, o widget avisa o usuário e oferece o suporte (§29)                                                |
+| **Salvar**                                           | Grava só o que mudou ("Nada mudou" se não houver diferença). Grava `platform_audit_log` (`assistant.config.update`) com **nomes** de campo, nunca valores                              |
+| **Testar provedor**                                  | Valida a chave (guardada ou digitada) e, no OpenRouter, faz uma geração mínima com o modelo. **Gasta alguns tokens** da chave da plataforma                                            |
+| **Reindexar todos os documentos**                    | Aparece depois de trocar provedor ou chave de embeddings: os trechos já indexados continuam só por palavras até reindexar                                                              |
+| **Assistente ligado** (interruptor)                  | Só liga se provedor, modelo e chave já estiverem salvos ("Salve antes o provedor, o modelo e a chave"). Desligado = o botão some de todas as contas e as rotas do widget respondem 404 |
+
+Duas armadilhas desta aba:
+
+- **No OpenRouter, "Salvar" confere só a chave, não o modelo.** Um nome de modelo errado é aceito e só falha na primeira pergunta de verdade. Sempre clique em **Testar provedor** depois de mudar o modelo.
+- **Mudar provedor ou modelo reaproveita a chave guardada.** Se a chave guardada não puder ser decifrada (`ENCRYPTION_KEY` mudou, por exemplo) a tela pede para informá-la de novo.
+
+### 23.2. Prompt (com versões)
+
+- **Prompt do sistema**: até **20.000 caracteres**. São as suas instruções (tom, o que priorizar, contatos de suporte). Elas entram **por último** no prompt do turno, depois de um roteiro fixo do produto que você **não** edita: responder na língua da interface, afirmar só o que a base e as ferramentas dizem, nunca pedir senha, não pôr links que não estejam na base, e responder com a sentinela de transferência quando não souber (a conversa então vai ao suporte, §28).
+- **Nota desta versão** (opcional, até 500 caracteres): "o que mudou e por quê".
+- **Salvar prompt** só cria versão se o texto mudou ("O prompt não mudou" caso contrário).
+- **Versões**: as 50 mais recentes, com data e origem (**Console** ou **API**, conforme o ator tenha sido você na tela ou uma chave de plataforma). Abrir uma versão mostra o que mudaria no prompt atual. **Restaurar** grava uma versão **nova** com aquele texto (o histórico só cresce) e avisa se há edição não salva na caixa.
+- A auditoria guarda o tamanho e o id da versão, **nunca o texto** (`assistant.prompt.update` e `assistant.prompt.restore`).
+
+O prompt é conteúdo seu, mas **não é lugar de segredo**: ele vai ao provedor de IA a cada pergunta.
+
+### 23.3. Conhecimento (base do produto)
+
+A base é o **único** material que o assistente pode afirmar. Cada documento entra por um destes caminhos: **Adicionar texto**, **Adicionar perguntas e respostas**, **Importar página** (uma URL; endereços internos e privados são recusados) ou **Enviar arquivo** (PDF, DOCX, TXT, MD ou CSV, até **10 MB**; só o texto é guardado, até 500.000 caracteres).
+
+| Estado do documento | Significado                                                                                       |
+| ------------------- | ------------------------------------------------------------------------------------------------- |
+| **Aguardando**      | Na fila; o cron indexa (§22, item 6)                                                              |
+| **Indexando**       | Em processamento. Editar ou reindexar nesse momento responde "está sendo indexado, tente de novo" |
+| **Pronto**          | Indexado, com N trechos                                                                           |
+| **Erro**            | A indexação falhou; o motivo aparece no documento. **Reindexar** tenta de novo                    |
+
+**Público (`audience`).** Cada documento tem um público: **Todos os planos** ou uma lista de planos (até 50, por código). Um documento restrito só entra na resposta para contas **daquele plano**. Use para política comercial que muda por plano (o que o plano Grátis não inclui, por exemplo). Plano desconhecido é recusado ("Plano desconhecido: …"). O interruptor **Documento ligado** tira o documento das respostas na hora, sem apagá-lo.
+
+Outras regras: documento idêntico a um existente é recusado; **Excluir** apaga o documento e seus trechos **da base do assistente**, sem desfazer; a lista mostra até 500 documentos.
+
+**O que nunca entra na base** (SPEC A-7): documento interno, segredo, qualquer coisa de `docs/deploy/`, dado de cliente, e o conjunto `platform` do MCP. Os guias públicos em `docs/` são de operador e de desenvolvedor, não de cliente final: **revise antes de carregar**. A carga inicial planejada são os guias G-1 a G-9 (conectar o número, templates, agendamentos, funis, disparos, automações e Flows, planos e cotas, equipe e papéis, conta bloqueada), mais o conteúdo comercial que só você tem (preço, política de reembolso, horário do suporte). Só **pt-BR** na versão 1. A ordem sugerida de escrita e revisão é G-1, G-3, G-2, G-7, G-5, G-6, G-8, G-4, G-9 ([`spec-091-f0-estimativa-e-base.md`](./spec-091-f0-estimativa-e-base.md) §2).
+
+**Testar recuperação.** Dentro da aba há uma caixa "Testar recuperação": digite uma pergunta, escolha o **plano da conta** que a faria (ou "Sem plano", que só vê documentos de todos os planos) e clique **Buscar**. A tela mostra os trechos que o assistente **receberia**, com a origem (semântica, palavras ou ambas) e a pontuação ou distância, **sem chamar o modelo** (não gasta token de conversa). Avisos possíveis: "A base ainda não tem trecho indexado", "Sem chave de embeddings: só a busca por palavras rodou", "Nenhum trecho correspondeu". É a ferramenta para a avaliação das 30 perguntas (§31, passo 7). O limiar de distância em uso é **0,55**; ele foi calibrado numa base sintética e ainda precisa ser reconferido com uma conta real.
+
+### 23.4. Ferramentas
+
+Seis **ferramentas de diagnóstico**, todas **desligadas por padrão**. Cada uma tem um interruptor. A busca na base (`search_knowledge`) é separada: está **sempre ligada** e não aparece na lista.
+
+| Ferramenta                       | Rótulo na tela               | O que devolve ao modelo                                                                                                                                                             | O que **nunca** devolve                                                        |
+| -------------------------------- | ---------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------ |
+| `get_plan_and_usage`             | Plano e uso                  | Plano, estado da assinatura e datas (vencimento, carência, cancelamento), recursos ligados, uso × teto de cada quota                                                                | Preço, referência de pagamento, nota interna do console                        |
+| `get_channels_status`            | Canais                       | Até 20 canais numerados: tipo, estado, se é o padrão, conectado, minutos desde o último sinal, detalhe do estado (mascarado, até 120 caracteres)                                    | Telefone, nome do canal                                                        |
+| `get_templates_status`           | Templates                    | Contagem por estado e por categoria e até 10 modelos não aprovados (nome na Meta, estado, categoria, idioma, motivo de rejeição mascarado e cortado)                                | Corpo, cabeçalho, rodapé, botões, variáveis                                    |
+| `get_scheduler_status`           | Agendador                    | Disparos agendados vencidos há mais de 10 min, disparos em envio parados há mais de 30 min, próximos agendados, automações por tempo ativas e um veredito (`ok` ou `overdue_items`) | A saúde do **cron em si** (a sessão do usuário não lê as tabelas do agendador) |
+| `get_recent_broadcast_failures`  | Falhas recentes de disparo   | Até 10 disparos dos últimos 30 dias com falha: contadores e até 5 mensagens de erro agregadas (mascaradas e cortadas)                                                               | Contato, telefone, id de contato, corpo da mensagem                            |
+| `get_recent_automation_failures` | Falhas recentes de automação | Até 10 execuções `failed` ou `partial` dos últimos 30 dias: nome da automação, gatilho (código), data, erro mascarado e cortado                                                     | Contato, passos executados, payload                                            |
+
+Garantias que valem para as seis: rodam com a **sessão do usuário** (RLS); o modelo **não escolhe** conta, usuário ou canal (qualquer `account_id` que apareça num documento ou mensagem é ignorado); todo resultado é **mascarado** antes de voltar ao modelo; falha ao ler quais ferramentas estão ligadas = nenhuma ligada (o assistente responde só pela base).
+
+Cada linha tem também **Configuração (JSON)** (objeto JSON, até 2.000 caracteres). Hoje nenhuma das seis ferramentas lê essa configuração (veja Pontos a confirmar): deixe em `{}`.
+
+Recomendação: ligue **uma a uma** na conta interna (§31), peça ao assistente um diagnóstico real e confira, na aba Conversas, o que ele recebeu.
+
+### 23.5. Conversas e escaladas
+
+Lista **somente leitura**, para você melhorar a base e o prompt. Cada linha mostra a **conta**, o **usuário**, o estado (**Aberta**, **Escalada**, **Encerrada**) e as datas. O filtro **Só as escaladas** mostra os fios que foram para o suporte. A lista traz 25 por página, com **Carregar mais**. Abrir uma conversa mostra as mensagens com o papel (**Usuário**, **Assistente**, **Ferramenta**), as **fontes** (títulos dos guias usados) e as **ferramentas** chamadas. Conta excluída aparece como "(conta excluída)".
+
+Três coisas para saber:
+
+1. **Só o texto mascarado é guardado.** O que você lê aqui já tem `[e-mail]`, `[telefone]`, `[cpf]`, `[cnpj]` no lugar dos dados pessoais reconhecidos. Isso é de propósito (§27).
+2. **Se o usuário apagou a conversa, ela some desta lista.** O pedido de suporte, não (§27 e §28).
+3. **O resumo da escalada ainda não tem tela.** Ele é gravado em `platform_assistant_escalations` (mascarado), mas nenhuma tela do console o lê hoje, embora o e-mail da escalada diga que "o resumo está no console". Até isso mudar, leia por SQL (consulta no fim do §28).
+
+### 23.6. Uso
+
+| Bloco                 | O que mostra                                                                      |
+| --------------------- | --------------------------------------------------------------------------------- |
+| **Orçamento de hoje** | "X de Y tokens usados hoje" contra o orçamento diário                             |
+| **Custo em {mês}**    | Respostas e tokens do mês corrente                                                |
+| **Por conta**         | Respostas, tokens e custo por conta (conta excluída aparece sem nome)             |
+| **Por dia**           | Os últimos **30 dias** por padrão (a tela deixa escolher o período, no máximo 90) |
+
+Os dias seguem `America/Sao_Paulo`, o mesmo relógio do orçamento diário. O **custo** é o que o **provedor informou** em cada resposta: quando ele não informa, a linha entra como "custo não informado" e o total ganha um asterisco ("cobre só as que informou"). Se houver mais de 50.000 linhas no período, a tela avisa que os totais estão incompletos. Compare sempre com o painel do próprio provedor: ele é a fonte do que você vai pagar.
+
+---
+
+## 24. Ligar o recurso por plano (editor de planos)
+
+O assistente é um recurso **pago por você** (cada mensagem custa no provedor), por isso o padrão é fechado: **plano que não declara o recurso não tem assistente**.
+
+**Onde:** `/admin/plans` → editar o plano.
+
+| Campo no editor                         | Tipo                     | Regra                                                                                                                                                                                                                                        |
+| --------------------------------------- | ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `platform_assistant_enabled` (Recursos) | caixa de seleção         | **Estrito**: só `true` liga; ausente = desligado. Não depende do interruptor global de quotas                                                                                                                                                |
+| `assistant_messages_month` (Quotas)     | número, **vazio vale 0** | Mensagens do usuário por mês, por conta. **Ausente = 0** (falha fechada), ao contrário das outras quotas, onde vazio é "ilimitado". O texto da tela avisa: "Vazio vale 0 … A quota do assistente é estrita e ignora o interruptor de quotas" |
+
+Para um plano ter assistente, ele precisa dos **dois**: a caixa marcada e a quota maior que zero. Marcar o recurso e deixar a quota vazia faz toda mensagem ser recusada por `quota_exceeded`.
+
+**Valores sugeridos e ratificados** (SPEC 091 §10, 2026-12-09):
+
+| Plano                        | `assistant_messages_month` |
+| ---------------------------- | -------------------------: |
+| Grátis                       |                         20 |
+| Essencial                    |                        100 |
+| Profissional                 |                        300 |
+| Empresarial                  |                      1.000 |
+| Planos privados (sob medida) |                        300 |
+
+> O catálogo comercial **não** entra em migração (regra 3 de [`planos-quotas-admin.md`](./context/planos-quotas-admin.md)). Hoje os arquivos `supabase/setup/plans-seed*.sql` **não** declaram o assistente: aplique estes valores pelo editor de planos (ou acrescente-os ao seed do seu deployment, se preferir versioná-los).
+
+**Exceção por conta.** A exceção (`limitOverrides`) da conta vale sobre os limites e recursos do plano e dá para dar assistente a uma conta de um plano que não o tem (conta interna, piloto) ou tirar de uma que o tem, com `platform_assistant_enabled` e `assistant_messages_month` na exceção. **A tela de troca de plano (§5.3) não tem campo para isso**: use `PUT /api/admin/accounts/{id}/plan` com `limitOverrides` ([guia de operação, §6.3](./guia-operacao-planos-e-quotas.md#63-conceder-uma-exceção-por-conta-override)) ou, com uma chave de plataforma com `platform:accounts:write`, `PUT /api/platform/v1/accounts/{id}/plan` (ferramenta `change_account_plan` do MCP).
+
+**O que o cliente vê.**
+
+- O botão no cabeçalho só aparece com: assistente **ligado** na plataforma, **papel owner ou admin**, conta **não bloqueada** e plano com o recurso. Outros papéis (agente, visualizador) nunca veem o botão.
+- No catálogo "Plano e uso" do cliente, o recurso e a quota do assistente **só aparecem quando o assistente está disponível** (ligado e configurado). Antes disso nenhum plano o anuncia. A barra de uso do assistente também só aparece nesse caso.
+- O contador é mensal (`assistant_messages:AAAA-MM` em `account_usage_counters`, mês em `America/Sao_Paulo`). **Provedor que falha devolve a vaga**: a mensagem não conta se o assistente não conseguiu responder.
+- Esgotou: o widget diz "As mensagens do Assistente do seu plano acabaram neste mês. Fale com o suporte ou troque de plano."
+
+---
+
+## 25. Chaves de API de plataforma (`/admin/settings`)
+
+Servem ao **MCP do proprietário** e a scripts que chamam `/api/platform/v1`. Contrato completo: [`platform-api.md`](./platform-api.md). Não confundir com as chaves de **conta** (`wacrm_live_…`, em Configurações → API, no painel do cliente) nem com `PLATFORM_ADMIN_SECRET` (§14): são três portas diferentes.
+
+**Criar.** `/admin/settings` → card **Chaves de API da plataforma** → **Nova chave** → dê um **nome** (1 a 80 caracteres; use o nome da máquina) → marque os **escopos** → **Criar chave**. A tela mostra o segredo **uma única vez** ("Copie sua chave agora") com botão **Copiar**. Fechou sem copiar, revogue e crie outra: o banco guarda só o **SHA-256** e um prefixo de exibição.
+
+- Formato: `zapcrm_platform_` + 43 caracteres.
+- Teto de **10 chaves ativas** ao mesmo tempo.
+- Limite de uso: **60 chamadas por minuto** por chave (`429` com `Retry-After`).
+
+**Escopos que o console oferece hoje:**
+
+| Escopo                    | Dá acesso a                                                                                                        |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------ |
+| `platform:read`           | Visão geral, contas (metadados, plano, uso, estado), planos, solicitações de plano e auditoria                     |
+| `platform:accounts:write` | Bloquear e desbloquear contas, trocar plano, alterar vencimento, registrar pagamento manual, resolver solicitações |
+
+Os escopos `platform:assistant:read` e `platform:assistant:write` existem no banco (a tabela os aceita), mas a tela **ainda não os oferece**: dependem dos endpoints do assistente da fase F4b (veja Pontos a confirmar). **Não existe escopo de exclusão** de conta, usuário ou membro, nem como ligar um (A-19).
+
+**Revogar.** Na lista, **Revogar** → confirmação ("O que usa esta chave … para de funcionar na hora. Não dá para desfazer"). A chave deixa de valer **na próxima chamada**. A lista mostra quem criou, quando, o **último uso** ("nunca usada" também aparece) e a data de revogação.
+
+**Regras que costumam surpreender:**
+
+- A chave só vale **enquanto quem a criou continuar em `PLATFORM_OWNER_EMAILS`**. Tirar o e-mail da lista desliga as chaves dele sem revogar uma a uma.
+- **Nenhuma chave cria ou revoga chave**: só você, na tela, com a sessão.
+- Todo erro de autenticação é um **`404` igual**: sem `PLATFORM_OWNER_EMAILS`, sem cabeçalho, chave de outro formato (inclui chave de conta), desconhecida, revogada, ou tabela ausente. Só chave **válida sem o escopo** recebe `403`. O inverso também vale: chave de plataforma em `/api/v1` responde `401`.
+- Toda escrita por chave grava `platform_audit_log` com `actor = api:<prefixo da chave>` (o console grava `console:<e-mail>`). Criar e revogar chave gravam `platform_api_key.create` e `platform_api_key.revoke`, sem segredo nem hash.
+- O proprietário **não age sobre a própria conta** pela API (A-17): bloquear, trocar plano, alterar vencimento, registrar pagamento ou aprovar solicitação em conta que tenha **qualquer** membro em `PLATFORM_OWNER_EMAILS` responde `400 self_account`.
+
+> **R-7 — o `vn` não tem backup.** O card exibe este aviso ao criar chave. Crie `platform:accounts:write` só se precisar de verdade e, enquanto não houver backup do banco, deixe `ZAPCRM_PLATFORM_ENABLE_WRITES` **desligado** (§26).
+
+---
+
+## 26. O MCP `platform` no Claude Desktop
+
+Mesmo pacote do MCP de conta (`mcp-server/`), com um conjunto de ferramentas a mais. Passo a passo de instalação, as duas formas de configurar o JSON e a lista completa de ferramentas: [`mcp-platform.md`](./mcp-platform.md).
+
+| Variável                        | Efeito                                                                                                                                                               |
+| ------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ZAPCRM_BASE_URL`               | URL da instância (a mesma do MCP de conta)                                                                                                                           |
+| `ZAPCRM_PLATFORM_KEY`           | Chave `zapcrm_platform_…` criada em `/admin/settings`. **Só com ela** o conjunto `platform` é registrado. Chave com prefixo errado faz o servidor recusar ao iniciar |
+| `ZAPCRM_PLATFORM_ENABLE_WRITES` | `true` registra as **escritas**. Desligada (padrão), o conjunto só lê. **Independe** de `ZAPCRM_ENABLE_WRITES` (o opt-in do MCP de conta não liga este)              |
+
+- **Recomendado: duas entradas** no `claude_desktop_config.json`: uma com a chave de **conta** (`ZAPCRM_API_KEY`) e outra só com a de **plataforma**. Fica claro qual chave cada conversa usa.
+- **Duas travas nas escritas**: a variável no servidor **e** o escopo da chave. Chave só com `platform:read` faz toda escrita responder `403`, mesmo com a variável ligada.
+- **Confirmação (A-16).** Toda escrita em conta exige `confirm: true` **e** `expected_account_name` igual ao nome atual da conta. Sem `confirm`, a ferramenta **não muda nada** e devolve um resumo do que faria. Com `confirm` e nome errado, recusa sem revelar o nome certo. O Claude Desktop também pede aprovação, porque as ferramentas de escrita são marcadas como destrutivas.
+- **Leitura** (sempre, com a chave): `platform_summary`, `list_accounts`, `get_account` (membros só por id, papel e bloqueio, **sem e-mail nem nome**), `list_plans`, `list_plan_requests`, `list_platform_audit` (e-mails mascarados).
+- **Escrita em contas** (só com `ZAPCRM_PLATFORM_ENABLE_WRITES=true`): `block_account`, `unblock_account`, `change_account_plan`, `set_account_period_end`, `record_manual_payment`, `resolve_plan_request`.
+- **Assistente** (SPEC §5.6: `get_assistant`, `update_assistant_prompt`, `list_assistant_prompt_versions`, `restore_assistant_prompt_version`, `test_assistant`, documentos da base, `search_assistant_knowledge`, `get_assistant_usage`, `list_assistant_threads`): são a fase **F4b**, em construção quando este guia foi escrito. Confira `mcp-platform.md` para saber se já estão no seu pacote.
+- **Nada de exclusão**: o servidor se recusa a registrar qualquer ferramenta de plataforma com nome de exclusão e um teste falha se aparecer uma.
+- Enquanto o pacote com o conjunto `platform` não for publicado no npm, troque `npx -y zap-crm-br-mcp` por `node <repositório>/mcp-server/dist/index.js` (depois de `npm --prefix mcp-server run build`). O pacote `.mcpb` (clique duplo) ainda não traz os campos de plataforma.
+
+**Uso típico** (o pedido que originou a SPEC): no Claude Desktop, com a chave de leitura, "liste as contas com vencimento nos próximos 7 dias" ou, já com as ferramentas do assistente, "leia as 20 últimas conversas escaladas, proponha três documentos novos para a base e uma revisão do prompt". Você revê e aprova cada mudança. O MCP de plataforma **não lê o conteúdo das contas** (contatos, conversas, mensagens).
+
+---
+
+## 27. Privacidade e retenção
+
+**O que é guardado e por quanto tempo** (valores ratificados em 2026-12-09, SPEC §10; função `purge_platform_assistant`, migração 117):
+
+| Dado                                                               | Prazo                                                                          | Quem apaga                                                                                              |
+| ------------------------------------------------------------------ | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------- |
+| Conversas e mensagens (`platform_assistant_threads` e `_messages`) | **90 dias** contados da **última mensagem** do fio                             | Fase 10 do cron; o **usuário**, quando apaga a própria conversa; a **conta**, ao ser excluída (cascata) |
+| Pedido de suporte (`platform_assistant_escalations`)               | **90 dias depois de resolvido**; escalada ainda **aberta** nunca sai por idade | Fase 10 do cron. **Sobrevive** à conversa apagada pelo usuário; sai com a conta excluída                |
+| Uso (`platform_assistant_usage`: tokens, custo, passos, sem texto) | **13 meses**                                                                   | Fase 10 do cron. Ao excluir a conta a linha fica, sem a conta (`account_id` nulo)                       |
+
+A fase 10 roda **no máximo uma vez por hora por processo** e apaga até **1.000 linhas por tabela por passada**, as mais antigas primeiro.
+
+**Mascaramento.** O assistente grava e envia ao provedor **só texto mascarado**: pergunta, histórico, resultado de cada ferramenta, resposta do modelo, título do fio e resumo da escalada. São mascarados e-mail, telefone (qualquer sequência de 8 ou mais dígitos), CPF, CNPJ, RG, cartão, CEP, endereço de rua, placa, links `wa.me` e `api.whatsapp.com`, o **nome do usuário logado** e frases do tipo "meu nome é …". **Limite conhecido**: nome de terceiro digitado em texto livre e dado sensível descrito em palavras não são reconhecíveis. Efeito colateral aceito: o histórico que o usuário revê mostra `[telefone]` no lugar do número, e um identificador longo qualquer (15 dígitos) também vira `[telefone]`.
+
+**Aviso ao usuário.** O widget mostra, na primeira abertura (e sempre pelo link "Privacidade"), um aviso informativo, sem caixa de aceite: as conversas ficam 90 dias para a equipe melhorar as respostas, dados pessoais reconhecidos são ocultados antes de irem ao provedor, não digite senhas nem dados de clientes finais, e a conversa pode ser apagada quando quiser.
+
+**O usuário pode apagar a própria conversa** (botão **Apagar esta conversa**, com confirmação). Funciona mesmo com o assistente desligado, o plano sem o recurso ou o papel rebaixado: é o direito de eliminação. Se a conversa já foi escalada, o aviso diz que **o resumo já enviado ao suporte não é apagado**. A exclusão grava `assistant.thread_delete` na auditoria, só com ids.
+
+**No provedor.** No OpenRouter, com "Não deixar os provedores guardarem os prompts" ligado (padrão), a requisição vai com `data_collection: deny`. O seu prompt, a base e os trechos recuperados **não são mascarados** (são conteúdo seu): por isso a base não pode ter dado de cliente.
+
+> Nada disto é parecer jurídico. O texto da política de privacidade do seu SaaS precisa mencionar o assistente e este prazo: peça revisão de quem responde por ele (F0 §3).
+
+---
+
+## 28. Escalada ao suporte e o evento `assistant.escalated`
+
+**Duas portas, a mesma função:**
+
+1. O usuário clica **Falar com o suporte** no widget, confirma ("Enviar um resumo desta conversa para a equipe de suporte? Os dados pessoais são ocultados.") e a conversa vira **Escalada**. Limite de **5 por hora** por usuário.
+2. O **assistente escala sozinho** quando a base não cobre a pergunta (ou o pedido é de pessoa: cobrança, estorno, recuperação de conta, bug). O usuário vê o texto fixo "Não encontrei isso nos guias … encaminhei sua pergunta à equipe de suporte. A resposta chega por e-mail."
+
+**Uma escalada aberta por conversa.** O segundo clique no mesmo fio devolve a mesma escalada ("Esta conversa já foi enviada ao suporte") e **não reenvia** e-mail nem webhook.
+
+**O que chega a você** (evento `assistant.escalated` da caixa de saída da SPEC 063, §20):
+
+| Canal       | Conteúdo                                                                                                                                                                                                                                                                                    |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **E-mail**  | Para `SYSTEM_NOTIFICATION_EMAIL`. Assunto `[ZAP CRM BR] <conta> — pediu ajuda ao suporte pelo assistente`. Corpo: origem (o assistente não encontrou a resposta, ou o usuário pediu), **e-mail de quem pediu** (para você responder), idioma, id da escalada e link para a conta no console |
+| **Webhook** | O mesmo objeto em JSON, em `SYSTEM_EVENT_WEBHOOK_URL`: `type: "assistant.escalated"` e `escalation: { id, source, locale, threadId, requesterUserId, requesterEmail }`. Assinado com `X-ZapCRM-Signature` quando `SYSTEM_EVENT_WEBHOOK_SECRET` existe                                       |
+
+**O texto da conversa e o resumo não vão no e-mail nem no webhook** (regra do e-mail do sistema: sem dado de conversa no corpo). O **resumo mascarado** (primeira pergunta e últimas trocas, até 2.000 caracteres) fica só em `platform_assistant_escalations`. Cada escalada tem uma chave de deduplicação própria (`assistant.escalated:<id>`): uma entrega por escalada. As linhas aparecem em `/admin/notifications`, com **Reenviar** para as que falharam.
+
+**Como atender.**
+
+1. Abra o e-mail, responda **ao solicitante** (o e-mail dele está no corpo).
+2. Para ver o contexto, `/admin/assistant` → **Conversas** → **Só as escaladas** (se o usuário ainda não apagou).
+3. Para ler o resumo (ou quando o usuário apagou a conversa), a consulta somente leitura abaixo, no SQL Editor do `vn`:
+
+```sql
+select e.id, e.created_at, e.source, e.locale, e.resolved_at,
+       a.name as conta, e.summary
+  from platform_assistant_escalations e
+  left join accounts a on a.id = e.account_id
+ order by e.created_at desc
+ limit 20;
+```
+
+Não há tela nem rota para **marcar uma escalada como resolvida** (veja Pontos a confirmar): `resolved_at` fica nulo e, por isso, a escalada não é limpa pela retenção.
+
+---
+
+## 29. Incidentes: o que fazer
+
+| Situação                                                    | Ação                                                                                                                                                                                                                                                                                                   | Efeito e como confirmar                                                                                                                                                                                                                                                                                                        |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| **Desligar o assistente para todo mundo**                   | `/admin/assistant` → **Configuração** → interruptor **Assistente ligado** → desligado                                                                                                                                                                                                                  | **Imediato no servidor**: `POST /messages`, `GET /threads`, `POST /escalate` passam a responder **404** e `GET /availability` passa a responder `200 {"available":false}`. O botão some das telas abertas na **próxima carga do painel** (o widget pergunta uma vez por carga). Apagar a própria conversa continua funcionando |
+| **Desligar só para um plano**                               | `/admin/plans` → desmarcar `platform_assistant_enabled`                                                                                                                                                                                                                                                | Mesmo efeito, só para as contas daquele plano (a exceção por conta ainda vale)                                                                                                                                                                                                                                                 |
+| **Uma conta abusando da quota ou do assistente**            | `/admin/assistant` → **Uso** → "Por conta" para ver o volume. Depois: reduzir `assistant_messages_month` ou pôr `platform_assistant_enabled: false` na **exceção por conta** (`limitOverrides`, §24: não há campo na tela, use a API). Bloquear a conta (§6) é o último recurso: tira o acesso inteiro | O teto de **40 mensagens por dia por usuário** e de **10 por minuto** já contém o pior caso. Confirme em Uso e no contador `assistant_messages:AAAA-MM`                                                                                                                                                                        |
+| **Orçamento diário estourando**                             | Veja **Uso** antes de subir: foi uso legítimo ou laço/abuso? Se legítimo, aumente o orçamento na Configuração; se abuso, ver a linha acima                                                                                                                                                             | Estourou: o usuário vê "O Assistente atingiu a capacidade de hoje" e é levado ao suporte. Volta sozinho na virada do dia (São Paulo)                                                                                                                                                                                           |
+| **Chave do provedor vazada, ou gasto estranho no provedor** | **1) Revogue no painel do provedor** (é o que para o gasto). **2)** Crie outra chave com limite baixo e cole em Configuração → **Chave de API da plataforma**. **3)** **Testar provedor**                                                                                                              | Enquanto a chave nova não entra, as perguntas respondem "O Assistente não conseguiu responder … Sua mensagem não foi contada" e a vaga da quota é **devolvida**                                                                                                                                                                |
+| **Chave de plataforma vazada ou máquina perdida**           | `/admin/settings` → **Revogar** a chave. Depois, confira o que ela fez (consulta abaixo)                                                                                                                                                                                                               | Para de valer na próxima chamada. O "último uso" mostra se alguém a usou depois do vazamento                                                                                                                                                                                                                                   |
+| **O assistente deu resposta errada ou perigosa**            | Aba **Prompt** → restaurar a versão anterior; aba **Conhecimento** → desligar o documento suspeito (imediato) ou excluí-lo                                                                                                                                                                             | Vale na próxima pergunta                                                                                                                                                                                                                                                                                                       |
+| **Dado pessoal ou segredo entrou na base**                  | **Excluir** o documento (apaga também os trechos). Troque a credencial exposta, se houver                                                                                                                                                                                                              | O que já foi enviado ao provedor numa pergunta anterior não volta; por isso o `data_collection: deny`                                                                                                                                                                                                                          |
+| **O interruptor do console está inacessível**               | Último recurso, **por SQL e só com a confirmação do mantenedor**: `update platform_assistant_config set is_active = false;` (linha única). É escrita no banco único `vn`                                                                                                                               | Mesmo efeito do interruptor. Registre o motivo                                                                                                                                                                                                                                                                                 |
+
+Consulta somente leitura para ver o que uma chave de plataforma fez (troque o prefixo pelo que aparece na lista de chaves):
+
+```sql
+select created_at, actor, action, account_id, payload
+  from platform_audit_log
+ where actor like 'api:zapcrm_platform_AbCd1234%'
+ order by created_at desc
+ limit 50;
+```
+
+---
+
+## 30. Riscos conhecidos, em linguagem de operação
+
+As pendências R-1 a R-7 estão no §9 da SPEC (que as chama de "Pendências"; o §8 é o de testes). O que cada uma significa no dia a dia, mais os limites que o próprio código declara:
+
+| Risco                                                     | Onde está          | Em palavras de operação                                                                                                                                                                                                                                                                                 | Estado                                                |
+| --------------------------------------------------------- | ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------- |
+| **Quem paga e quanto** (R-1)                              | SPEC §9, §10       | O custo é seu. A estimativa da F0 usou Haiku 5.5 e as quotas do §24; **meça o primeiro mês** antes de abrir para planos pagos. O teto de verdade é o limite de US$ 5 da chave no provedor                                                                                                               | Ratificada; falta medir com uso real                  |
+| **Só owner e admin usam** (R-2)                           | SPEC §9, A-4       | Agentes e visualizadores não veem o botão. Ampliar é barato, mas custa mais mensagens                                                                                                                                                                                                                   | Ratificada para a versão 1; reavaliar depois de medir |
+| **Ações na conta** (R-3, F5)                              | SPEC §9, A-9       | O assistente só **lê**. Não corrige configuração por você nem pelo usuário. Se alguém pedir "o assistente podia consertar isso", a resposta hoje é não                                                                                                                                                  | Não implementada; decidir só depois da F3 em uso real |
+| **Conteúdo da base** (R-4)                                | SPEC §9, A-7       | O assistente é tão bom quanto a base. Se faltar guia, ele escala (custa tempo seu); se o guia estiver errado, ele afirma o erro com confiança. **Revise cada guia** e re-teste com as 30 perguntas                                                                                                      | Guias G-1 a G-9 a escrever e revisar; só pt-BR        |
+| **Transcrições** (R-5)                                    | SPEC §9, A-11, §10 | Conversas guardadas 90 dias, só mascaradas. O mascaramento **não pega tudo** (nome de terceiro, dado descrito em palavras). O aviso pede para não digitar dado de cliente final                                                                                                                         | Ratificada; revise sua política de privacidade        |
+| **Aposentar `/api/admin/**`** (R-6)                       | SPEC §9            | Continuam existindo duas portas por script: `x-admin-secret` (segredo único, sem escopo nem revogação individual) e as chaves de plataforma (com escopo, revogação e ator na auditoria). Prefira as chaves em tudo que for novo                                                                         | Fica para uma SPEC à parte                            |
+| **Backup do `vn`** (R-7)                                  | SPEC §9            | Escrita errada por MCP ou API **não tem volta**. Por isso as escritas vêm desligadas e há a confirmação com o nome da conta. **Não ligue `ZAPCRM_PLATFORM_ENABLE_WRITES` sem backup**                                                                                                                   | **Aberta** (o `vn` ainda não tem backup)              |
+| O limite de 10 mensagens por minuto é **por instância**   | `limits.ts`        | O freio de minuto vive em memória: com N réplicas do app o teto efetivo vira 10 × N. O teto que protege o custo é o **diário** (40 por usuário, no banco)                                                                                                                                               | Aceito e documentado                                  |
+| O orçamento diário pode ser **ultrapassado por um turno** | `quota.ts`         | O orçamento é conferido **antes** da chamada ao provedor. Uma mensagem que começa abaixo do teto pode terminar acima, e mensagens simultâneas passam juntas. O excesso é de um turno por mensagem em voo                                                                                                | Aceito pela SPEC (A-6)                                |
+| O assistente **pode errar mesmo com a base**              | SPEC §6            | Texto de usuário, documento e resultado de ferramenta são tratados como **dado não confiável**, e as ferramentas são de leitura e presas à sessão: uma "injeção de prompt" não amplia o que o assistente alcança. Ainda assim a **resposta** pode estar errada: por isso há fontes e o botão de suporte | Mitigado por desenho; há teste de injeção no roteiro  |
+| Falta a **revisão de segurança dedicada** da F6           | SPEC §6, §10       | O widget **não liga em plano nenhum** antes da avaliação das 30 perguntas **e** da revisão de segurança da F6                                                                                                                                                                                           | Critério de saída ratificado                          |
+
+---
+
+## 31. Checklist de go-live (na ordem)
+
+Não pule etapas e não inverta: cada uma protege a seguinte. Antes de **qualquer** escrita no `vn` (migração, DML), confirme o projeto com `get_project_url` e peça a confirmação do mantenedor.
+
+- [ ] **1. Pré-requisitos** do §22 conferidos (`PLATFORM_OWNER_EMAILS`, `ENCRYPTION_KEY`, agendador, avisos do sistema).
+- [ ] **2. Backup do `vn`** decidido (R-7). Sem ele, o assistente pode ir ao ar (ele só **lê** a conta), mas as **escritas** de plataforma (`platform:accounts:write` e `ZAPCRM_PLATFORM_ENABLE_WRITES`) ficam desligadas.
+- [ ] **3. Aplicar as migrações no `vn`, nesta ordem**: **115** → `scripts/verify-115-platform-assistant.sql`; **116** → `scripts/verify-116-platform-api-keys.sql`; **117** → `scripts/verify-117-platform-assistant-f3.sql`. Cada `verify` termina de propósito num erro `…_TESTE_REVERTIDO` com "falhas: 0" (ou "nenhuma") e desfaz tudo. Depois de cada uma, `get_advisors` (security). **Nunca reaplique a 115 depois da 117** (a asserção 12.4 da 115 passa a falhar; o cabeçalho da 117 explica). Atualize `docs/context/status.md`.
+- [ ] **4. Deploy do código**, depois da validação local completa (`typecheck`, `i18n:check`, `lint`, `test`, `mcp-server test`, `format:check`, `build`).
+- [ ] **5. Configurar o provedor** (§23.1): chave dedicada com limite de US$ 5/mês, modelo `anthropic/claude-haiku-5.5`, `deny_data_collection` ligado, orçamento diário. **Salvar → Testar provedor.** **Não ligue ainda.**
+- [ ] **6. Carregar a base G-1 a G-9** e o conteúdo comercial (§23.3), na ordem sugerida, **com revisão sua de cada guia**. Todos em **Pronto**. Defina o **Público** dos que dependem de plano.
+- [ ] **7. Avaliação das 30 perguntas.** Pegue as 30 perguntas reais da F0 (§2.3 de [`spec-091-f0-estimativa-e-base.md`](./spec-091-f0-estimativa-e-base.md)), rode **cada uma** em "Testar recuperação" escolhendo o plano que a faria e anote se o trecho certo veio. Reconfira o limiar de distância 0,55. Corrija a base e repita até todas passarem. **Só avance com as 30 aprovadas.**
+- [ ] **8. Revisão de segurança da F6** concluída e sem pendência aberta (critério de saída ratificado).
+- [ ] **9. Roteiro manual completo** ([`spec-091-teste-manual.md`](./spec-091-teste-manual.md)) executado numa conta de teste, com chave real.
+- [ ] **10. Ligar num plano interno primeiro**: crie um plano **privado** (ou use a exceção por conta, §24, que exige a API) com `platform_assistant_enabled` e uma quota (300 sugerida), ponha **só a sua conta interna** nele e ligue o interruptor **Assistente ligado**. Ligue as ferramentas de diagnóstico **uma a uma** (§23.4).
+- [ ] **11. Observar o uso** por uma ou duas semanas: aba Uso (custo contra orçamento), aba Conversas (perguntas sem resposta, respostas ruins), escaladas (chegaram? o e-mail veio?), painel do provedor. Ajuste base e prompt. Confira se o custo real bate com a estimativa da F0.
+- [ ] **12. Só então os planos pagos**, **um plano por vez**, com a quota ratificada do §24 e uma semana de observação entre eles (sugestão: o prazo não vem da SPEC).
+- [ ] **13. Plano de saída ensaiado**: você sabe, de cabeça, desligar o assistente (§29) e revogar uma chave.
+
+---
+
+## Pontos a confirmar (parte 2)
+
+O código foi lido, mas estes itens não puderam ser confirmados só por leitura; confirme antes de tomar como regra.
+
+1. **"Configuração (JSON)" das ferramentas não tem efeito hoje.** `src/lib/platform/assistant/tools.ts` e os diagnósticos não leem `platform_assistant_tools.config`. O campo existe na tela e no banco (objeto JSON, até 2.000 caracteres), mas nenhuma ferramenta o consulta.
+2. **O resumo da escalada não aparece no console.** O e-mail diz "o resumo, com dados pessoais ocultados, está no console", mas nenhuma tela ou rota lê `platform_assistant_escalations` (só o widget, ao criar, e os testes). O §28 manda ler por SQL.
+3. **Nada marca uma escalada como resolvida.** Não há escrita de `resolved_at` em `platform_assistant_escalations` no código. A retenção só apaga escalada com `resolved_at` preenchido: na prática as escaladas **ficam no banco** até a conta ser excluída (a conversa, não). Decidir se vai haver botão "resolvida" no console e se a regra dos 90 dias deve contar da criação.
+4. **Escopos `platform:assistant:read` e `platform:assistant:write`.** A tela de chaves só oferece os dois escopos de contas. As rotas `/api/platform/v1/assistant/**` já existem na árvore de trabalho (F4b em construção) e as ferramentas MCP do assistente ainda não estão em `mcp-server/src/tools/platform.ts`. Confirme em `docs/platform-api.md` e `docs/mcp-platform.md` quando a F4b fechar.
+5. **Valores de quota por plano.** Os valores 20/100/300/1.000 estão ratificados na SPEC, mas **não estão** em `supabase/setup/plans-seed*.sql`. Não consultei o `vn`, então não sei o estado real dos planos lá.
+6. **As 30 perguntas.** Este guia remete ao §2.3 da F0 para as 30 perguntas reais; o conjunto com as respostas esperadas depende do que você tiver coletado.
+7. **Chave inválida de propósito.** O console valida a chave **antes** de gravar, então não dá para salvar uma chave inválida. A simulação de falha do provedor está no roteiro de teste (modelo inexistente no OpenRouter, ou chave revogada no provedor).
+8. **Interruptor depois de desligar.** Que o botão some "na próxima carga do painel" vem do comentário da rota `/availability` ("uma vez por carga do painel"); não rodei o widget no navegador para medir se há re-checagem periódica.
+9. **Cache do prompt do Haiku** (SPEC §10) segue sem medição: só com chave paga real.

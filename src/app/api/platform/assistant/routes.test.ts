@@ -65,6 +65,17 @@ const ROUTES: RouteCase[] = [
   },
   { label: '/usage', load: () => import('./usage/route'), method: 'GET' },
   {
+    label: '/escalations',
+    load: () => import('./escalations/route'),
+    method: 'GET',
+  },
+  {
+    label: '/escalations/[id]',
+    load: () => import('./escalations/[id]/route'),
+    method: 'PATCH',
+    ctx: idParams,
+  },
+  {
     label: '/knowledge/documents',
     load: () => import('./knowledge/documents/route'),
     method: 'GET',

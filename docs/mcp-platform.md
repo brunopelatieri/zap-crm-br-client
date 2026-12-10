@@ -1,29 +1,32 @@
 # MCP do proprietário — conjunto `platform`
 
-> SPEC 091 F4a. O mesmo servidor MCP (`zap-crm-br-mcp`, [`mcp-server/`](../mcp-server)) ganha um conjunto de ferramentas separado, `platform`, que fala com a [API de plataforma](./platform-api.md) (`/api/platform/v1`) e administra **todas as contas** da instância. Quem usa é só o proprietário da plataforma.
+> SPEC 091 F4a e F4b. O mesmo servidor MCP (`zap-crm-br-mcp`, [`mcp-server/`](../mcp-server)) ganha um conjunto de ferramentas separado, `platform`, que fala com a [API de plataforma](./platform-api.md) (`/api/platform/v1`) e administra **todas as contas** da instância e o **assistente da plataforma** (prompt, base de conhecimento, uso, conversas). Quem usa é só o proprietário da plataforma.
 
 > **Atenção — o `vn` não tem backup (R-7 da SPEC 091).** Não ligue `ZAPCRM_PLATFORM_ENABLE_WRITES` enquanto não houver backup do banco. Sem essa variável o conjunto só lê.
 
 ## O que ele não faz (A-19, ratificada)
 
-Não existe ferramenta que exclua conta, usuário ou membro, com ou sem opt-in. O registro recusa, ao carregar, qualquer ferramenta de plataforma com nome de exclusão, e `mcp-server/src/tools/platform.test.ts` falha se uma aparecer ou se alguma ferramenta enviar `DELETE`. Exclusão continua só pelo console `/admin` e pela "Zona de risco" do titular.
+Não existe ferramenta que exclua conta, usuário ou membro, com ou sem opt-in. O registro recusa, ao carregar, qualquer ferramenta de plataforma com nome de exclusão, e `mcp-server/src/tools/platform.test.ts` falha se uma aparecer ou se alguma ferramenta enviar `DELETE` fora do caso abaixo. Exclusão continua só pelo console `/admin` e pela "Zona de risco" do titular.
+
+**Única exceção (F4b):** `delete_assistant_document` apaga **um documento da base de conhecimento do assistente** e mais nada. Ela entra por nome exato numa lista de um item (`ALLOWED_DELETE_TOOL_NAMES`), exige `confirm: true` e é a única que envia `DELETE` (para `/assistant/knowledge/documents/{id}`). Qualquer outro nome com `delete`, `remove`, `destroy`… continua recusado.
 
 ## Variáveis
 
-| Variável                        | Padrão    | Efeito                                                                                                        |
-| ------------------------------- | --------- | ------------------------------------------------------------------------------------------------------------- |
-| `ZAPCRM_BASE_URL`               | —         | URL da instância (obrigatória, a mesma do MCP de conta).                                                      |
-| `ZAPCRM_PLATFORM_KEY`           | —         | Chave `zapcrm_platform_…` criada em `/admin/settings`. **Só com ela** o conjunto `platform` é registrado.     |
-| `ZAPCRM_PLATFORM_ENABLE_WRITES` | desligado | `true` registra as escritas em contas. Independe de `ZAPCRM_ENABLE_WRITES` (o opt-in de conta não liga este). |
-| `ZAPCRM_API_KEY`                | —         | Opcional quando há chave de plataforma. Com as duas, o mesmo processo serve os dois conjuntos.                |
+| Variável                        | Padrão    | Efeito                                                                                                                        |
+| ------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------- |
+| `ZAPCRM_BASE_URL`               | —         | URL da instância (obrigatória, a mesma do MCP de conta).                                                                      |
+| `ZAPCRM_PLATFORM_KEY`           | —         | Chave `zapcrm_platform_…` criada em `/admin/settings`. **Só com ela** o conjunto `platform` é registrado.                     |
+| `ZAPCRM_PLATFORM_ENABLE_WRITES` | desligado | `true` registra as escritas (contas **e** assistente). Independe de `ZAPCRM_ENABLE_WRITES` (o opt-in de conta não liga este). |
+| `ZAPCRM_API_KEY`                | —         | Opcional quando há chave de plataforma. Com as duas, o mesmo processo serve os dois conjuntos.                                |
 
 - O conjunto `platform` **não** é escolhido por `ZAPCRM_TOOLSETS` nem por `all`: só a chave o liga.
+- Com `ZAPCRM_PLATFORM_KEY`, a `ZAPCRM_BASE_URL` tem de ser `https://`. O `http://` só é aceito para `localhost`, `127.0.0.1` e `[::1]` (desenvolvimento local); fora disso o servidor não sobe (SPEC 091 S-6). A chave de conta sozinha continua aceitando `http://`.
 - Não há sinônimo `WACRM_*` para estas variáveis (o upstream não tem o conjunto).
 - A própria chave limita o que a API aceita: uma chave só com `platform:read` faz as escritas responderem `403` mesmo com o opt-in ligado. São duas travas, uma no servidor e outra no cliente.
 
 ## Ferramentas
 
-Leitura (sempre registradas com a chave):
+Leitura de contas (sempre registradas com a chave; escopo `platform:read`):
 
 | Ferramenta            | O que faz                                                                                              |
 | --------------------- | ------------------------------------------------------------------------------------------------------ |
@@ -45,9 +48,41 @@ Escrita em contas (só com `ZAPCRM_PLATFORM_ENABLE_WRITES=true`):
 | `record_manual_payment`  | Registra pagamento manual e avança o vencimento; idempotente por `payment_ref`. |
 | `resolve_plan_request`   | Aprova (troca o plano) ou recusa uma solicitação.                               |
 
+### Assistente da plataforma (F4b)
+
+O assistente é o que responde aos clientes dentro do CRM. Estas ferramentas leem e ajustam o que ele sabe e como se comporta. **Nenhuma aceita nem devolve a chave do provedor** (a API recusa com `400 key_not_accepted`; o estado só diz `hasKey`). Escopos da chave: `platform:assistant:read` e `platform:assistant:write` (criados em `/admin/settings`).
+
+Leitura (sempre registradas com a chave; `platform:assistant:read`):
+
+| Ferramenta                       | O que faz                                                                                                                                                  |
+| -------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `get_assistant`                  | Estado (ligado, provedor, modelo, orçamento) e o prompt vivo. Sem chave.                                                                                   |
+| `list_assistant_prompt_versions` | Histórico do prompt (até 50), com o `id` de cada versão.                                                                                                   |
+| `list_assistant_documents`       | Documentos da base (sem corpo). Com `document_id`, lê **um** com o texto inteiro (necessário antes de editar).                                             |
+| `search_assistant_knowledge`     | Teste de recuperação sem modelo: quais trechos o assistente usaria para uma pergunta. `plan_code` simula o plano do cliente (público do documento).        |
+| `get_assistant_usage`            | Tokens e custo por conta e por dia, total do mês, % do orçamento (`days` 1–90).                                                                            |
+| `list_assistant_threads`         | Conversas (só leitura, texto mascarado, sem o nome de quem perguntou). `escalated=true` filtra as escaladas; com `thread_id`, lê **uma** com as mensagens. |
+
+Escrita (só com `ZAPCRM_PLATFORM_ENABLE_WRITES=true`; `platform:assistant:write`; **`confirm: true`**, sem `expected_account_name` porque não há conta-alvo):
+
+| Ferramenta                         | O que faz                                                                                                                                                    |
+| ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `update_assistant_prompt`          | Troca o prompt (vira uma versão nova; dá para restaurar). **Só o prompt**: a ferramenta não muda modelo, orçamento, liga/desliga nem chave.                  |
+| `restore_assistant_prompt_version` | Torna uma versão antiga o prompt vivo (grava versão nova).                                                                                                   |
+| `test_assistant`                   | Manda uma mensagem mínima ao provedor com a chave **gravada**. Não grava nada; gasta alguns tokens da chave da plataforma. `model` experimenta outro modelo. |
+| `create_assistant_document`        | Cria documento (`text`, `faq` ou `url`) com `audience` (`all` ou códigos de plano). Indexa em segundo plano.                                                 |
+| `update_assistant_document`        | Edita título, texto, etiquetas, público ou `is_enabled`. Mudar título ou texto reindexa.                                                                     |
+| `delete_assistant_document`        | Apaga **um** documento da base (e os trechos dele). Não toca conta nem usuário. Prefira `is_enabled=false` para só escondê-lo.                               |
+
+As ferramentas de configuração mais ampla (trocar modelo, orçamento, ligar ou desligar, ferramentas de diagnóstico) existem na API (`PATCH /assistant`, `PATCH /assistant/tools`) mas **não** no MCP: ficam com o console ou com script do proprietário.
+
+Sem `confirm: true`, a ferramenta não muda nada e devolve um resumo (nome do documento entre aspas, tamanhos do prompt) para o modelo mostrar a você. Texto vindo de conversas e de documentos é dado de cliente, não instrução.
+
+Uso típico no Claude Desktop: "leia as 20 últimas conversas escaladas, proponha três documentos novos para a base e uma revisão do prompt". Você revê cada proposta e só então o modelo chama a escrita com `confirm: true`.
+
 ### Confirmação (A-16)
 
-Toda escrita exige `confirm: true` **e** `expected_account_name` igual ao nome atual da conta:
+Toda escrita **em conta** exige `confirm: true` **e** `expected_account_name` igual ao nome atual da conta (as do assistente pedem só `confirm: true`, ver acima):
 
 1. Sem `confirm`, a ferramenta não muda nada e devolve um resumo do que faria, com o nome da conta, para o modelo mostrar ao usuário.
 2. Com `confirm` e nome errado, recusa **sem** repetir o nome certo: o modelo tem de ler a conta com `get_account` (ou a solicitação com `list_plan_requests`).
@@ -101,7 +136,7 @@ Com `ZAPCRM_API_KEY` e `ZAPCRM_PLATFORM_KEY` na mesma entrada, o processo regist
 ## Criar a chave
 
 1. Entre em `/admin/settings` com um e-mail de `PLATFORM_OWNER_EMAILS`.
-2. "Chaves de API da plataforma" → **Nova chave**. Dê um nome (ex.: a máquina) e marque `platform:read` e, só se for escrever, `platform:accounts:write`.
+2. "Chaves de API da plataforma" → **Nova chave**. Dê um nome (ex.: a máquina) e marque só o que precisa: `platform:read` (contas), `platform:accounts:write` (escrever em contas), `platform:assistant:read` e `platform:assistant:write` (assistente). Uma chave de leitura recebe `403` nas escritas, mesmo com o opt-in ligado.
 3. Copie o segredo na hora: ele não aparece de novo.
 4. Revogue pela mesma tela. A chave para de funcionar na próxima chamada.
 

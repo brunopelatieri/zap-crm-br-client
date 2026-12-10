@@ -33,6 +33,7 @@ import { supabaseAdmin } from '@/lib/supabase/admin';
 import { AccountBlockedError } from '@/lib/platform/blocked';
 import { emitSystemEvent } from '@/lib/notifications/emit';
 import { hasMinRole, isAccountRole, type AccountRole } from './roles';
+import { verifiedEmailOf } from './verified-email';
 
 // Reexport so dashboard call sites read exactly as SPEC 062 §4.1
 // writes it (`import { AccountBlockedError } from '@/lib/auth/account'`).
@@ -109,6 +110,13 @@ export interface AccountContext {
   role: AccountRole;
   /** Lightweight account meta — id + name. */
   account: { id: string; name: string };
+  /**
+   * E-mail do `auth.users` (o do login), só quando CONFIRMADO; senão null.
+   * Diferente de `profiles.email`, que o próprio usuário edita pelo
+   * supabase-js (SPEC 091 S-3). Opcional para não quebrar quem monta o
+   * contexto à mão (testes): ausente = desconhecido.
+   */
+  verifiedEmail?: string | null;
 }
 
 /**
@@ -246,6 +254,7 @@ export async function getCurrentAccount(): Promise<AccountContext> {
     accountId: data.account_id,
     role: data.account_role,
     account: { id: account.id, name: account.name },
+    verifiedEmail: verifiedEmailOf(user),
   };
 }
 

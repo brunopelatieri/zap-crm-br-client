@@ -100,6 +100,17 @@ function truthy(value: string | undefined): boolean {
   return v === '1' || v === 'true' || v === 'yes' || v === 'on';
 }
 
+const LOOPBACK_HOSTS = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+/** True when the URL points at this machine (the only place plain http is safe). */
+export function isLoopbackUrl(url: string): boolean {
+  try {
+    return LOOPBACK_HOSTS.has(new URL(url).hostname.toLowerCase());
+  } catch {
+    return false;
+  }
+}
+
 export function loadConfig(env: Env = process.env): Config {
   const baseUrlRaw = readVar(env, 'BASE_URL');
   const apiKey = readVar(env, 'API_KEY');
@@ -134,6 +145,16 @@ export function loadConfig(env: Env = process.env): Config {
   if (!/^https?:\/\//.test(baseUrl)) {
     throw new Error(
       `ZAPCRM_BASE_URL must start with http:// or https:// (got "${baseUrl}").`
+    );
+  }
+
+  // SPEC 091 S-6: the platform key is the most privileged credential of the
+  // instance. Over plain http it would travel in clear text, so it is only
+  // accepted with https, or with http to this machine (local development).
+  if (platformKey && /^http:\/\//i.test(baseUrl) && !isLoopbackUrl(baseUrl)) {
+    throw new Error(
+      'ZAPCRM_PLATFORM_KEY requires an https:// ZAPCRM_BASE_URL ' +
+        '(plain http is accepted only for localhost, 127.0.0.1 and [::1]).'
     );
   }
 

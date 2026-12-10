@@ -302,6 +302,50 @@ describe('testAssistantProvider', () => {
     expect(JSON.stringify(r)).not.toContain(SECRET_CHAT);
   });
 
+  it('S-2: o ping conta no orçamento diário (uso sem conta e sem usuário)', async () => {
+    generateReply.mockResolvedValue({
+      text: 'OK',
+      usage: { promptTokens: 20, completionTokens: 2, totalTokens: 22 },
+    });
+    const { ctx, writes } = setup();
+    const r = await testAssistantProvider(ctx, {});
+    expect(r.ok).toBe(true);
+    const [usage] = writes();
+    expect(usage).toMatchObject({
+      table: 'platform_assistant_usage',
+      op: 'insert',
+      payload: {
+        account_id: null,
+        user_id: null,
+        thread_id: null,
+        provider: 'openrouter',
+        model: 'anthropic/claude-haiku-5.5',
+        total_tokens: 22,
+        steps: 1,
+      },
+    });
+    expect(writes()).toHaveLength(1);
+    expect(JSON.stringify(usage)).not.toContain(SECRET_CHAT);
+  });
+
+  it('S-2: falha do provedor com uso parcial também conta', async () => {
+    const err = new AiError('boom', { code: 'provider_error' });
+    err.partial = {
+      usage: { promptTokens: 5, completionTokens: 0, totalTokens: 5 },
+      steps: 1,
+      toolCalls: [],
+    };
+    generateReply.mockRejectedValue(err);
+    const { ctx, writes } = setup();
+    await testAssistantProvider(ctx, {});
+    expect(writes()).toEqual([
+      expect.objectContaining({
+        table: 'platform_assistant_usage',
+        payload: expect.objectContaining({ total_tokens: 5, account_id: null }),
+      }),
+    ]);
+  });
+
   it('modelo inexistente (falha na geração) vira 400 sem vazar a chave', async () => {
     generateReply.mockRejectedValue(
       new AiError('No such model.', { code: 'model_not_found' })

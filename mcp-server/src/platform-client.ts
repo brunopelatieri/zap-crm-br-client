@@ -11,6 +11,12 @@
 // Only the methods below exist. There is no delete of an account, a
 // user or a member, and there never will be (SPEC 091 A-19): the API
 // has no such route and registration.test.ts fails if a tool appears.
+// The one DELETE is `deleteAssistantDocument`: it removes a document of
+// the assistant's knowledge base and nothing else (SPEC 091 F4b).
+//
+// The assistant group (`/assistant/**`, scopes platform:assistant:*)
+// never carries a provider key: the API refuses one and answers with
+// `hasKey` only, so neither direction exists here.
 // ============================================================
 
 import {
@@ -152,5 +158,114 @@ export class PlatformClient {
       body,
       retry: false,
     });
+  }
+
+  // --- Assistant reads (platform:assistant:read) ---------------------
+
+  getAssistant(): Promise<{ data: unknown }> {
+    return this.http.call('GET', '/assistant');
+  }
+
+  listAssistantPromptVersions(): Promise<{ data: unknown }> {
+    return this.http.call('GET', '/assistant/prompt-versions');
+  }
+
+  listAssistantDocuments(): Promise<{ data: unknown }> {
+    return this.http.call('GET', '/assistant/knowledge/documents');
+  }
+
+  getAssistantDocument(id: string): Promise<{ data: unknown }> {
+    return this.http.call(
+      'GET',
+      `/assistant/knowledge/documents/${pathSegment(id)}`
+    );
+  }
+
+  searchAssistantKnowledge(body: {
+    query: string;
+    plan_code?: string;
+  }): Promise<{ data: unknown }> {
+    return this.http.call('POST', '/assistant/knowledge/search', {
+      body,
+      retry: false,
+    });
+  }
+
+  getAssistantUsage(days?: number): Promise<{ data: unknown }> {
+    return this.http.call('GET', '/assistant/usage', { query: { days } });
+  }
+
+  listAssistantThreads(query: {
+    escalated?: boolean;
+    status?: string;
+    limit?: number;
+    offset?: number;
+  }): Promise<{ data: unknown }> {
+    return this.http.call('GET', '/assistant/threads', {
+      query: {
+        escalated:
+          query.escalated === undefined ? undefined : String(query.escalated),
+        status: query.status,
+        limit: query.limit,
+        offset: query.offset,
+      },
+    });
+  }
+
+  getAssistantThread(id: string): Promise<{ data: unknown }> {
+    return this.http.call('GET', `/assistant/threads/${pathSegment(id)}`);
+  }
+
+  // --- Assistant writes (platform:assistant:write) -------------------
+  // None is repeated on a network error: a created document or a restored
+  // version would be doubled, and the API does not dedupe by key.
+
+  updateAssistantPrompt(body: {
+    system_prompt: string;
+    prompt_note?: string;
+  }): Promise<{ data: unknown }> {
+    return this.http.call('PATCH', '/assistant', { body, retry: false });
+  }
+
+  restoreAssistantPromptVersion(id: string): Promise<{ data: unknown }> {
+    return this.http.call(
+      'POST',
+      `/assistant/prompt-versions/${pathSegment(id)}/restore`,
+      { body: {}, retry: false }
+    );
+  }
+
+  testAssistant(model?: string): Promise<{ data: unknown }> {
+    return this.http.call('POST', '/assistant/test', {
+      body: model ? { model } : {},
+      retry: false,
+    });
+  }
+
+  createAssistantDocument(body: unknown): Promise<{ data: unknown }> {
+    return this.http.call('POST', '/assistant/knowledge/documents', {
+      body,
+      retry: false,
+    });
+  }
+
+  updateAssistantDocument(
+    id: string,
+    body: unknown
+  ): Promise<{ data: unknown }> {
+    return this.http.call(
+      'PATCH',
+      `/assistant/knowledge/documents/${pathSegment(id)}`,
+      { body, retry: false }
+    );
+  }
+
+  /** The only DELETE of this client: one document of the knowledge base. */
+  deleteAssistantDocument(id: string): Promise<{ data: unknown }> {
+    return this.http.call(
+      'DELETE',
+      `/assistant/knowledge/documents/${pathSegment(id)}`,
+      { retry: false }
+    );
   }
 }

@@ -52,6 +52,35 @@ export const PLATFORM_ASSISTANT_REASONING = 'off' as const;
 export const DEFAULT_PLATFORM_DAILY_TOKEN_BUDGET = 1_000_000;
 
 /**
+ * Teto diário de tokens POR CONTA, em % do orçamento diário da plataforma
+ * (SPEC 091 S-2, A-6: "uma conta não consome o orçamento de todas").
+ * Decidido NO BANCO (`claim_platform_assistant_message`, migração 118, que
+ * espelha este valor como `v_account_pct`): a conta que gastou isso hoje
+ * recebe `account_budget_exhausted`, e as outras seguem. Teto mínimo de 1
+ * token; o 429 não expõe tokens (revelariam o orçamento global). Uso sem conta
+ * (teste do provedor, conta excluída) conta só no teto global.
+ */
+export const ASSISTANT_ACCOUNT_DAILY_BUDGET_PERCENT = 15;
+
+// ---------- Custo de um turno (SPEC 091 S-2) -------------------------------
+//
+// O assistente reenvia o contexto inteiro (prompt do console, trechos,
+// histórico, resultados de ferramenta) a cada chamada ao modelo. Os limites
+// padrão do agente das contas (4 passos, 8 ferramentas) davam um pior caso
+// de 60–120 mil tokens por turno. Para o assistente: busca + até 2
+// diagnósticos num passo e a resposta no seguinte cabem em 3 e 3. Turno que
+// esgota os passos vira escalada (aceito pelo controle).
+
+/** Chamadas ao modelo por turno do assistente (o agente das contas usa 4). */
+export const PLATFORM_TURN_MAX_STEPS = 3;
+
+/** Ferramentas executadas por turno do assistente (o agente das contas usa 8). */
+export const PLATFORM_TURN_MAX_TOOL_CALLS = 3;
+
+/** Mensagens do fio reenviadas ao modelo como histórico (antes 12). */
+export const ASSISTANT_HISTORY_MESSAGES = 8;
+
+/**
  * Quota mensal quando o plano NÃO declara `assistant_messages_month`:
  * zero (falha fechada). Diferente de `knowledge_documents` e
  * `ai_tool_calls_month` (ausente = ilimitado): o custo é do SaaS, então o
@@ -85,6 +114,14 @@ export const ASSISTANT_RATE_LIMIT = Object.freeze({
 
 /** Conteúdo das conversas e escaladas resolvidas: 90 dias. */
 export const ASSISTANT_CONTENT_RETENTION_DAYS = 90;
+
+/**
+ * Escalada ABERTA esquecida sai com 180 dias (SPEC 091 S-1, rede de
+ * segurança da purga). Espelho de `v_open_days` em
+ * `purge_platform_assistant` (118): a RPC não recebe este valor, para não
+ * mudar a assinatura.
+ */
+export const ASSISTANT_OPEN_ESCALATION_MAX_DAYS = 180;
 
 /** Linhas de `platform_assistant_usage`: 13 meses (compara ano a ano). */
 export const ASSISTANT_USAGE_RETENTION_MONTHS = 13;

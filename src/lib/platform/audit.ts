@@ -70,7 +70,10 @@ export type PlatformAuditAction =
   | 'assistant.tool.update'
   // SPEC 091 F3 — o usuário apagou uma conversa sua com o assistente da
   // plataforma. Payload só com ids (fio e se havia escalada), nunca texto.
-  | 'assistant.thread_delete';
+  | 'assistant.thread_delete'
+  // SPEC 091 S-1 — o proprietário resolveu uma escalada (console ou API).
+  // Payload só com ids (escalada, fio e se o fio foi fechado), nunca o resumo.
+  | 'assistant.escalation.resolve';
 
 export function consoleActorTag(ownerEmail: string): string {
   return `console:${ownerEmail}`;
