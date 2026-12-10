@@ -27,6 +27,12 @@ export const SYSTEM_EVENT_TYPES = [
   // `system_notifications.account_id` vai a NULL de qualquer forma
   // (a conta já foi apagada quando a linha é gravada).
   'account.deleted',
+  // SPEC 091 A-10 — o assistente da plataforma encaminhou uma conversa ao
+  // suporte (botão "Falar com o suporte" ou pergunta que a base não cobriu).
+  // `data.escalation`: id, source, locale, threadId e quem pediu
+  // (requesterUserId, requesterEmail). Nunca o resumo: e-mail sem conversa
+  // (o resumo mascarado fica só na tabela). Dedupe pelo id da escalada.
+  'assistant.escalated',
 ] as const;
 
 export type SystemEventType = (typeof SYSTEM_EVENT_TYPES)[number];

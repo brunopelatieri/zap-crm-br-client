@@ -52,7 +52,10 @@ export type PlatformAuditAction =
   | 'billing.period_end.set'
   | 'billing.payment.manual'
   | 'billing.payment.reverse'
-  | 'user.profile_update';
+  | 'user.profile_update'
+  // SPEC 091 F3 — o usuário apagou uma conversa sua com o assistente da
+  // plataforma. Payload só com ids (fio e se havia escalada), nunca texto.
+  | 'assistant.thread_delete';
 
 export function consoleActorTag(ownerEmail: string): string {
   return `console:${ownerEmail}`;

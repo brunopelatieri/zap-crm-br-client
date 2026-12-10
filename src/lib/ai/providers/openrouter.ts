@@ -55,6 +55,8 @@ interface OpenRouterResponse {
  *
  * Reasoning is left at the model's default on purpose (F0 §1.7): forcing
  * `reasoning.enabled = false` is rejected by models that require it.
+ * Only `providerOptions.disableReasoning` (the platform assistant, SPEC 091
+ * F3) asks for it, with one retry without it on such a 400.
  */
 export async function generateOpenRouter(
   args: ProviderArgs
@@ -83,21 +85,43 @@ export async function generateOpenRouter(
     body.tools = toOpenAiTools(tools);
     body.tool_choice = 'auto';
   }
-
-  let res: Response;
-  try {
-    res = await fetch(OPENROUTER_CHAT_URL, {
-      method: 'POST',
-      headers: openRouterHeaders(apiKey),
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-  } catch (err) {
-    throw toNetworkError(err);
+  // SPEC 091 F3: the platform assistant turns reasoning off explicitly.
+  if (providerOptions?.disableReasoning) {
+    body.reasoning = { enabled: false };
   }
 
+  const post = async (): Promise<Response> => {
+    try {
+      return await fetch(OPENROUTER_CHAT_URL, {
+        method: 'POST',
+        headers: openRouterHeaders(apiKey),
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch (err) {
+      throw toNetworkError(err);
+    }
+  };
+
+  let res = await post();
   if (!res.ok) {
-    throw await providerHttpError('OpenRouter', res);
+    const err = await providerHttpError('OpenRouter', res);
+    // A model that requires reasoning rejects `enabled: false` with a 400
+    // naming it (F0 §1.7): one retry with the model's default.
+    if (
+      body.reasoning !== undefined &&
+      err.upstreamStatus === 400 &&
+      /reasoning/i.test(err.message)
+    ) {
+      console.warn(
+        '[openrouter] model rejected reasoning.enabled=false; retrying with its default'
+      );
+      delete body.reasoning;
+      res = await post();
+      if (!res.ok) throw await providerHttpError('OpenRouter', res);
+    } else {
+      throw err;
+    }
   }
 
   const data = (await res

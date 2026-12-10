@@ -5985,5 +5985,45 @@
         "error": "Could not delete the responses. Try again."
       }
     }
+  },
+  "Assistant": {
+    "open": "Assistant",
+    "title": "ZAP CRM BR Assistant",
+    "description": "Ask how the product works or what is wrong with your account.",
+    "privacyNotice": "The Assistant answers from the ZAP CRM BR guides and the state of your account. Conversations are kept for 90 days so the product team can improve the answers, and recognised personal data (e-mail, phone, CPF, CNPJ) is hidden before it reaches the AI provider. Do not type passwords or your customers' personal data. You can delete this conversation at any time.",
+    "privacyLink": "Privacy",
+    "privacyDismiss": "Got it",
+    "empty": "Ask anything about ZAP CRM BR: connecting channels, templates, broadcasts, automations, your plan and usage.",
+    "placeholder": "Type your question…",
+    "send": "Send",
+    "thinking": "Thinking…",
+    "loading": "Loading…",
+    "you": "You",
+    "assistant": "Assistant",
+    "sources": "Sources",
+    "remaining": "{remaining} of {limit} messages left this month",
+    "newThread": "New conversation",
+    "deleteThread": "Delete this conversation",
+    "deleteConfirm": "Delete this conversation? This cannot be undone.",
+    "deleteConfirmEscalated": "Delete this conversation? The summary already sent to support is kept.",
+    "deleted": "Conversation deleted.",
+    "talkToSupport": "Talk to support",
+    "escalateConfirm": "Send a summary of this conversation to the support team? Personal data is hidden.",
+    "escalated": "Sent to support. The team will reply by e-mail.",
+    "alreadyEscalated": "This conversation was already sent to support.",
+    "notCovered": "I could not find this in the ZAP CRM BR guides, so I sent your question to the support team. They will reply by e-mail.",
+    "confirm": "Confirm",
+    "cancel": "Cancel",
+    "errors": {
+      "generic": "Something went wrong. Try again.",
+      "not_found": "The Assistant is not available right now.",
+      "provider_failed": "The Assistant could not answer. Your message was not counted; try again.",
+      "unavailable": "The Assistant is temporarily unavailable. Try again in a few minutes.",
+      "thread_full": "This conversation is full. Start a new one.",
+      "rate_limited": "Too many messages in a short time. Wait a moment and try again.",
+      "user_daily_limit": "You reached today's message limit for the Assistant. Try again tomorrow or talk to support.",
+      "budget_exhausted": "The Assistant reached its daily capacity. Try again tomorrow or talk to support.",
+      "quota_exceeded": "Your plan's monthly Assistant messages are used up. Talk to support or upgrade your plan."
+    }
   }
 }

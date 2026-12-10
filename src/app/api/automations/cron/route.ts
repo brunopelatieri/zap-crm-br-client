@@ -10,6 +10,7 @@ import { deliverPending } from '@/lib/notifications/dispatch';
 import { runFormsSweep, shouldLogFormsSweep } from '@/lib/forms/sweep';
 import { sweepKnowledgeIndexing } from '@/lib/ai/ingest/indexer';
 import { sweepAiTuningRetention } from '@/lib/ai/tuning/retention';
+import { sweepPlatformAssistantRetention } from '@/lib/platform/assistant/retention';
 
 /**
  * Oito fases, um único agendamento:
@@ -44,6 +45,10 @@ import { sweepAiTuningRetention } from '@/lib/ai/tuning/retention';
  *      migração 110), expurga a auditoria `ai_tool_calls` com mais de 90
  *      dias, até 1.000 linhas por passada, pela RPC `purge_ai_tool_calls`;
  *      isto não depende de `AI_TUNING_RETENTION`.
+ *  10. **Reter o assistente da plataforma** (SPEC 091 F3): conversas sem
+ *      mensagem há 90 dias e escaladas resolvidas há 90 dias, uso com mais
+ *      de 13 meses, pela RPC `purge_platform_assistant` (117). Uma vez por
+ *      hora por processo, até 1.000 linhas por tabela por passada.
  *
  * Por que a varredura mora AQUI e não numa rota nova (§5.5.1, e o mesmo
  * argumento vale para a fase 3 — SPEC 046 §6.1 —, para a fase 4 —
@@ -276,6 +281,25 @@ export async function GET(request: Request) {
       console.log(
         '[automations-cron] ai tuning retention:',
         JSON.stringify(tuningResult)
+      );
+    }
+
+    // Fase 10 (SPEC 091 F3) — retenção do assistente da plataforma:
+    // conversas e escaladas resolvidas (90 dias), uso (13 meses). Uma vez
+    // por hora por processo, até 1.000 linhas por tabela. Não lança.
+    const assistantResult = await sweepPlatformAssistantRetention(
+      admin,
+      new Date()
+    );
+    if (
+      assistantResult.threads +
+        assistantResult.escalations +
+        assistantResult.usage >
+      0
+    ) {
+      console.log(
+        '[automations-cron] platform assistant retention:',
+        JSON.stringify(assistantResult)
       );
     }
   });

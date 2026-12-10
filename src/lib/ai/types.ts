@@ -65,6 +65,14 @@ export interface EmbeddingsTarget {
  */
 export interface AiProviderOptions {
   denyDataCollection: boolean;
+  /**
+   * SPEC 091 F3: ask OpenRouter for `reasoning: { enabled: false }`. Set
+   * only by the platform assistant's turn (never parsed from an account's
+   * `provider_options`); absent = the model's default. A model that
+   * requires reasoning rejects it with a 400: the adapter then retries once
+   * without it. The OpenAI and Anthropic adapters ignore it.
+   */
+  disableReasoning?: boolean;
 }
 
 /**

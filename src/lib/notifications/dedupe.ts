@@ -73,6 +73,17 @@ export function dedupeKeyFor(
       return `quota.exceeded:${accountId}:${metric ?? ''}:${isoDate(now)}`;
     }
 
+    case 'assistant.escalated': {
+      // SPEC 091 A-10: uma entrega por escalada (a RPC já devolve a mesma
+      // escalada aberta para um segundo clique; isto trava o reenvio).
+      const escalation = (input.data?.escalation ?? {}) as Record<
+        string,
+        unknown
+      >;
+      const id = escalation.id as string | undefined;
+      return id ? `assistant.escalated:${id}` : null;
+    }
+
     // plan.changed, plan.requested, plan.canceled, plan.cancel_reverted,
     // account.blocked/unblocked, member.blocked/unblocked: todo evento
     // pontual, sempre entrega (§3.1: dedupe_key = null).
