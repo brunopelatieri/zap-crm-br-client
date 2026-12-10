@@ -17,6 +17,7 @@ const ITEMS = [
     labelKey: 'navNotifications' as const,
     exact: false,
   },
+  { href: '/admin/assistant', labelKey: 'navAssistant' as const, exact: false },
   { href: '/admin/settings', labelKey: 'navSettings' as const, exact: false },
 ];
 

@@ -1,0 +1,161 @@
+import { describe, expect, it } from 'vitest';
+
+import { consoleAdminCtx } from './context';
+import { makeFakeDb, type RecordedOp } from './test-support';
+import {
+  getAssistantThread,
+  listAssistantThreads,
+  parseThreadListQuery,
+} from './threads-service';
+
+const OWNER = { email: 'dono@zap.com', userId: 'u1' };
+const TID = '22222222-2222-4222-8222-222222222222';
+
+describe('parseThreadListQuery', () => {
+  it('padrões e filtros válidos', () => {
+    expect(parseThreadListQuery(new URLSearchParams())).toEqual({
+      ok: true,
+      data: { limit: 25, offset: 0 },
+    });
+    expect(
+      parseThreadListQuery(
+        new URLSearchParams('escalated=true&limit=50&offset=10')
+      )
+    ).toEqual({ ok: true, data: { escalated: true, limit: 50, offset: 10 } });
+    expect(
+      parseThreadListQuery(new URLSearchParams('status=closed'))
+    ).toMatchObject({ ok: true, data: { status: 'closed' } });
+  });
+
+  it('valor inválido é erro, não padrão silencioso', () => {
+    for (const q of [
+      'escalated=talvez',
+      'status=other',
+      'limit=0',
+      'limit=101',
+      'offset=-1',
+      'limit=abc',
+    ]) {
+      expect(parseThreadListQuery(new URLSearchParams(q))).toMatchObject({
+        ok: false,
+        status: 400,
+      });
+    }
+  });
+});
+
+describe('listAssistantThreads', () => {
+  it('traz nome da conta e do usuário, e sinaliza hasMore', async () => {
+    const mk = (n: number) => ({
+      id: `${n}`,
+      account_id: 'acc',
+      user_id: 'usr',
+      status: 'open',
+      escalated_at: null,
+      last_message_at: null,
+      created_at: 't',
+      accounts: { name: 'Loja X' },
+    });
+    const fake = makeFakeDb((op: RecordedOp) => {
+      if (op.table === 'platform_assistant_threads') {
+        return { data: [mk(1), mk(2), mk(3)] };
+      }
+      if (op.table === 'profiles') {
+        return { data: [{ user_id: 'usr', full_name: 'Maria' }] };
+      }
+      return { data: null };
+    });
+    const r = await listAssistantThreads(consoleAdminCtx(fake.db, OWNER), {
+      limit: 2,
+      offset: 0,
+    });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.data.threads).toHaveLength(2);
+    expect(r.data.hasMore).toBe(true);
+    expect(r.data.threads[0]).toMatchObject({
+      account_name: 'Loja X',
+      user_name: 'Maria',
+    });
+  });
+
+  it('filtra escaladas por status', async () => {
+    const fake = makeFakeDb(() => ({ data: [] }));
+    await listAssistantThreads(consoleAdminCtx(fake.db, OWNER), {
+      escalated: true,
+      limit: 10,
+      offset: 0,
+    });
+    expect(fake.ops[0].filters).toContainEqual(['status', 'eq', 'escalated']);
+  });
+});
+
+describe('getAssistantThread', () => {
+  it('id inválido e inexistente são 404', async () => {
+    const fake = makeFakeDb(() => ({ data: null }));
+    const ctx = consoleAdminCtx(fake.db, OWNER);
+    expect(await getAssistantThread(ctx, { id: 'x' })).toMatchObject({
+      status: 404,
+    });
+    expect(await getAssistantThread(ctx, { id: TID })).toMatchObject({
+      status: 404,
+    });
+  });
+
+  it('mensagens saem como texto puro; conteúdo não-string vira vazio', async () => {
+    const html = '<img src=x onerror=alert(1)>';
+    const fake = makeFakeDb((op) => {
+      if (op.table === 'platform_assistant_threads') {
+        return {
+          data: {
+            id: TID,
+            account_id: 'a',
+            user_id: 'u',
+            status: 'escalated',
+            escalated_at: 't',
+            last_message_at: 't',
+            created_at: 't',
+            accounts: [{ name: 'Conta' }],
+          },
+        };
+      }
+      if (op.table === 'platform_assistant_messages') {
+        return {
+          data: [
+            {
+              id: 'm1',
+              role: 'user',
+              content: html,
+              sources: null,
+              tool_calls: null,
+              created_at: 't',
+            },
+            {
+              id: 'm2',
+              role: 'assistant',
+              content: { evil: true },
+              sources: [1],
+              tool_calls: [],
+              created_at: 't',
+            },
+          ],
+        };
+      }
+      return { data: { full_name: 'Maria' } };
+    });
+    const r = await getAssistantThread(consoleAdminCtx(fake.db, OWNER), {
+      id: TID,
+    });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.data.thread).toMatchObject({
+      account_name: 'Conta',
+      user_name: 'Maria',
+      status: 'escalated',
+    });
+    expect(r.data.messages[0].content).toBe(html); // texto cru: quem exibe escapa
+    expect(typeof r.data.messages[0].content).toBe('string');
+    expect(r.data.messages[0].sources).toEqual([]);
+    expect(r.data.messages[1].content).toBe('');
+  });
+});

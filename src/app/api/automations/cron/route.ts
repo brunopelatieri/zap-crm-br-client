@@ -9,6 +9,7 @@ import { runPlanLifecycle } from '@/lib/plans/lifecycle';
 import { deliverPending } from '@/lib/notifications/dispatch';
 import { runFormsSweep, shouldLogFormsSweep } from '@/lib/forms/sweep';
 import { sweepKnowledgeIndexing } from '@/lib/ai/ingest/indexer';
+import { sweepPlatformKnowledgeIndexing } from '@/lib/platform/assistant/knowledge-indexing';
 import { sweepAiTuningRetention } from '@/lib/ai/tuning/retention';
 
 /**
@@ -258,6 +259,20 @@ export async function GET(request: Request) {
       console.log(
         '[automations-cron] knowledge indexing:',
         JSON.stringify(knowledgeResult)
+      );
+    }
+
+    // Fase 8b (SPEC 091 F2) — a mesma varredura para a base de conhecimento
+    // do PRODUTO (`platform_kb_documents`). Sem documento `pending` custa uma
+    // consulta indexada; usa a chave de embeddings da plataforma. Não lança.
+    const platformKnowledgeResult = await sweepPlatformKnowledgeIndexing(
+      admin,
+      new Date()
+    );
+    if (platformKnowledgeResult.candidates > 0) {
+      console.log(
+        '[automations-cron] platform knowledge indexing:',
+        JSON.stringify(platformKnowledgeResult)
       );
     }
 

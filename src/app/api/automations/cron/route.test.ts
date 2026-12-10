@@ -10,11 +10,14 @@ const h = vi.hoisted(() => ({
   due: [] as Record<string, unknown>[],
   claimed: null as Record<string, unknown> | null,
   claimFilters: [] as [string, unknown][],
+  afterFns: [] as (() => unknown)[],
 }));
 
 vi.mock('next/server', async (orig) => ({
   ...(await orig<typeof import('next/server')>()),
-  after: () => {},
+  after: (fn: () => unknown) => {
+    h.afterFns.push(fn);
+  },
 }));
 
 vi.mock('@/lib/automations/admin-client', () => ({
@@ -43,19 +46,50 @@ vi.mock('@/lib/automations/engine', () => ({
   resumePendingExecution: (...args: unknown[]) => resume(...args),
 }));
 vi.mock('@/lib/automations/window-scan', () => ({
-  scanSessionWindows: vi.fn(),
+  scanSessionWindows: async () => ({ dispatched: 0, failed: 0 }),
 }));
-vi.mock('@/lib/automations/schedule-scan', () => ({ scanSchedules: vi.fn() }));
-vi.mock('@/lib/retention/sweep', () => ({ runMessageRetention: vi.fn() }));
-vi.mock('@/lib/plans/lifecycle', () => ({ runPlanLifecycle: vi.fn() }));
-vi.mock('@/lib/notifications/dispatch', () => ({ deliverPending: vi.fn() }));
+vi.mock('@/lib/automations/schedule-scan', () => ({
+  scanSchedules: async () => ({ dispatched: 0, failed: 0, truncated: false }),
+}));
+vi.mock('@/lib/retention/sweep', () => ({
+  runMessageRetention: async () => ({
+    ran: false,
+    activityLog: { enabled: false },
+  }),
+}));
+vi.mock('@/lib/plans/lifecycle', () => ({
+  runPlanLifecycle: async () => ({
+    expiringNotices: 0,
+    expired: 0,
+    canceledApplied: 0,
+    graceEnded: 0,
+    errors: 0,
+  }),
+}));
+vi.mock('@/lib/notifications/dispatch', () => ({
+  deliverPending: async () => ({ claimed: 0 }),
+}));
 vi.mock('@/lib/forms/sweep', () => ({
-  runFormsSweep: vi.fn(),
-  shouldLogFormsSweep: vi.fn(),
+  runFormsSweep: async () => ({}),
+  shouldLogFormsSweep: () => false,
 }));
-vi.mock('@/lib/ai/ingest/indexer', () => ({ sweepKnowledgeIndexing: vi.fn() }));
+const sweepKnowledge = vi.fn<
+  (...a: unknown[]) => Promise<{ candidates: number }>
+>(async () => ({ candidates: 0 }));
+const sweepPlatformKnowledge = vi.fn<
+  (...a: unknown[]) => Promise<{ candidates: number }>
+>(async () => ({
+  candidates: 0,
+}));
+vi.mock('@/lib/ai/ingest/indexer', () => ({
+  sweepKnowledgeIndexing: (...a: unknown[]) => sweepKnowledge(...a),
+}));
+vi.mock('@/lib/platform/assistant/knowledge-indexing', () => ({
+  sweepPlatformKnowledgeIndexing: (...a: unknown[]) =>
+    sweepPlatformKnowledge(...a),
+}));
 vi.mock('@/lib/ai/tuning/retention', () => ({
-  sweepAiTuningRetention: vi.fn(),
+  sweepAiTuningRetention: async () => ({}),
 }));
 
 import { GET } from './route';
@@ -89,6 +123,9 @@ beforeEach(() => {
   h.claimed = null;
   h.claimFilters = [];
   resume.mockClear();
+  h.afterFns = [];
+  sweepKnowledge.mockClear();
+  sweepPlatformKnowledge.mockClear();
 });
 
 describe('GET /api/automations/cron — fase 1 (Q-24)', () => {
@@ -126,5 +163,21 @@ describe('GET /api/automations/cron — fase 1 (Q-24)', () => {
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({ processed: 0 });
     expect(resume).not.toHaveBeenCalled();
+  });
+});
+
+describe('GET /api/automations/cron — fase 8b (SPEC 091 F2)', () => {
+  it('varre também a base de conhecimento do produto, no mesmo cron', async () => {
+    const res = await call();
+    expect(res.status).toBe(200);
+    await Promise.all(h.afterFns.map((fn) => fn()));
+    expect(sweepKnowledge).toHaveBeenCalledTimes(1);
+    expect(sweepPlatformKnowledge).toHaveBeenCalledTimes(1);
+  });
+
+  it('sem o segredo do cron nada roda', async () => {
+    const res = await GET(new Request('http://x/api/automations/cron'));
+    expect(res.status).not.toBe(200);
+    expect(sweepPlatformKnowledge).not.toHaveBeenCalled();
   });
 });

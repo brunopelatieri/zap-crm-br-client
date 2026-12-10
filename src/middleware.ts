@@ -219,10 +219,14 @@ export const config = {
     // middleware o entregaria TRUNCADO, sem erro. A rota confere a sessão
     // sozinha (`requireRole`), então não perde o gate.
     //
+    // `api/platform/assistant/knowledge/documents/upload` (SPEC 091 F2): o mesmo envio
+    // multipart de até 10 MB, agora para a base do produto no console. A rota
+    // confere `requirePlatformOwner()` sozinha, antes de ler o corpo.
+    //
     // `opus`: mesmo raciocínio para o worker do encoder Opus em
     // public/opus/ (opus-recorder, gravação de voz) — vendorizado do
     // mesmo jeito que a Emojibase, mas tinha ficado fora dessa exclusão
     // até este achado de code review na SPEC 066.
-    '/((?!_next/static|_next/image|favicon.ico|emojibase(?:/|$)|opus(?:/|$)|api/whatsapp/webhook(?:/|$)|api/channels/evolution/webhook(?:/|$)|api/ai/knowledge/upload(?:/|$)|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
+    '/((?!_next/static|_next/image|favicon.ico|emojibase(?:/|$)|opus(?:/|$)|api/whatsapp/webhook(?:/|$)|api/channels/evolution/webhook(?:/|$)|api/ai/knowledge/upload(?:/|$)|api/platform/assistant/knowledge/documents/upload(?:/|$)|.*\\.(?:svg|png|jpg|jpeg|gif|webp)$).*)',
   ],
 };
