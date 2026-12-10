@@ -38,9 +38,21 @@ import {
 import { emitSystemEvent } from '@/lib/notifications/emit';
 import type { SystemEventType } from '@/lib/notifications/types';
 
-export interface BlockActorContext {
-  /** E-mail normalizado do proprietário — vira `console:<email>`. */
-  ownerEmail: string;
+/**
+ * Quem age: o proprietário pelo console (`ownerEmail` → `console:<email>`)
+ * ou uma chave de API de plataforma (`actor` = `api:<prefixo>`, SPEC 091
+ * A-14). Nunca os dois.
+ */
+export type BlockActorContext =
+  | {
+      /** E-mail normalizado do proprietário — vira `console:<email>`. */
+      ownerEmail: string;
+      actor?: undefined;
+    }
+  | { actor: string; ownerEmail?: undefined };
+
+function actorOf(ctx: BlockActorContext): string {
+  return ctx.actor !== undefined ? ctx.actor : consoleActorTag(ctx.ownerEmail);
 }
 
 export interface BlockResult {
@@ -91,7 +103,7 @@ async function setBlocked(
   blocking: boolean,
   reason: string | null
 ): Promise<BlockResult> {
-  const actor = consoleActorTag(ctx.ownerEmail);
+  const actor = actorOf(ctx);
   const update = blocking
     ? {
         blocked_at: new Date().toISOString(),

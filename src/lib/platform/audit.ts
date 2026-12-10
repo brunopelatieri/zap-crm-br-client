@@ -52,10 +52,23 @@ export type PlatformAuditAction =
   | 'billing.period_end.set'
   | 'billing.payment.manual'
   | 'billing.payment.reverse'
-  | 'user.profile_update';
+  | 'user.profile_update'
+  // SPEC 091 F4a — chaves de API de plataforma, criadas e revogadas só
+  // pelo console (`/admin/settings`).
+  | 'platform_api_key.create'
+  | 'platform_api_key.revoke';
 
 export function consoleActorTag(ownerEmail: string): string {
   return `console:${ownerEmail}`;
+}
+
+/**
+ * Ator de uma escrita feita por chave de API de plataforma (SPEC 091
+ * A-14): `api:<prefixo de exibição da chave>`. O prefixo não é segredo
+ * e identifica a chave na tela `/admin/settings`.
+ */
+export function platformApiActorTag(keyPrefix: string): string {
+  return `api:${keyPrefix}`;
 }
 
 export async function writePlatformAudit(

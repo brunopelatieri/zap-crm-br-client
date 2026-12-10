@@ -10,6 +10,13 @@
 // own scopes are still enforced server-side on top of this — this is
 // a second, client-side guard, not a replacement.
 //
+// Platform toolset (SPEC 091 F4a): ZAPCRM_PLATFORM_KEY, a key created
+// by the platform owner in /admin/settings, turns on the separate
+// `platform` toolset (/api/platform/v1). It is never selected by
+// ZAPCRM_TOOLSETS nor by `all`, and its writes need their own opt-in,
+// ZAPCRM_PLATFORM_ENABLE_WRITES. With a platform key, ZAPCRM_API_KEY
+// becomes optional: one process can serve only the platform.
+//
 // Every ZAPCRM_* variable also accepts the upstream WACRM_* name as a
 // synonym, so an installation configured for wacrm-mcp keeps working.
 // When both are set, ZAPCRM_* wins.
@@ -21,9 +28,20 @@ import {
   type ResourceToolset,
 } from './toolsets.js';
 
+/** The owner's platform toolset (SPEC 091 F4a). */
+export interface PlatformConfig {
+  /** A `zapcrm_platform_` key (ZAPCRM_PLATFORM_KEY). */
+  key: string;
+  /** ZAPCRM_PLATFORM_ENABLE_WRITES: account writes; off by default. */
+  enableWrites: boolean;
+}
+
 export interface Config {
   baseUrl: string;
-  apiKey: string;
+  /** Absent only when a platform key is set (platform-only process). */
+  apiKey?: string;
+  /** Present only when ZAPCRM_PLATFORM_KEY is set. */
+  platform?: PlatformConfig;
   toolsets: Set<ResourceToolset>;
   optIns: OptIns;
   /** Per-attempt timeout of an API call, in ms (ZAPCRM_TIMEOUT_MS). */
@@ -69,6 +87,13 @@ export function readVar(env: Env, suffix: string): string | undefined {
   return value;
 }
 
+/** Like readVar, without the WACRM_* fallback. */
+function readZapcrmOnly(env: Env, suffix: string): string | undefined {
+  const value = env[`ZAPCRM_${suffix}`]?.trim();
+  if (!value || /^\$\{[^}]*\}$/.test(value)) return undefined;
+  return value;
+}
+
 function truthy(value: string | undefined): boolean {
   if (!value) return false;
   const v = value.toLowerCase();
@@ -78,16 +103,29 @@ function truthy(value: string | undefined): boolean {
 export function loadConfig(env: Env = process.env): Config {
   const baseUrlRaw = readVar(env, 'BASE_URL');
   const apiKey = readVar(env, 'API_KEY');
+  // Only the ZAPCRM_ name: the platform toolset has no upstream WACRM_*.
+  const platformKey = readZapcrmOnly(env, 'PLATFORM_KEY');
 
   const missing: string[] = [];
   if (!baseUrlRaw) missing.push('ZAPCRM_BASE_URL');
-  if (!apiKey) missing.push('ZAPCRM_API_KEY');
+  if (!apiKey && !platformKey) missing.push('ZAPCRM_API_KEY');
   if (missing.length > 0) {
     throw new Error(
       `Missing required environment variable(s): ${missing.join(', ')} ` +
         `(the WACRM_* names are accepted too). ` +
         `Set ZAPCRM_BASE_URL to your instance URL (e.g. https://crm.example.com) ` +
         `and ZAPCRM_API_KEY to a key from Settings → API keys.`
+    );
+  }
+
+  // The platform API answers a uniform 404 to any bad key, so a key of
+  // the wrong kind would only surface as "Not found" on every tool.
+  // The secret itself is never echoed.
+  if (platformKey && !platformKey.startsWith('zapcrm_platform_')) {
+    throw new Error(
+      'ZAPCRM_PLATFORM_KEY must be a platform key (it starts with ' +
+        '"zapcrm_platform_"), created in /admin/settings → Platform API keys. ' +
+        'An account key (wacrm_live_…) goes in ZAPCRM_API_KEY.'
     );
   }
 
@@ -101,7 +139,15 @@ export function loadConfig(env: Env = process.env): Config {
 
   return {
     baseUrl,
-    apiKey: apiKey!,
+    ...(apiKey ? { apiKey } : {}),
+    ...(platformKey
+      ? {
+          platform: {
+            key: platformKey,
+            enableWrites: truthy(readZapcrmOnly(env, 'PLATFORM_ENABLE_WRITES')),
+          },
+        }
+      : {}),
     toolsets: parseToolsets(readVar(env, 'TOOLSETS')),
     timeoutMs: parseTimeout(readVar(env, 'TIMEOUT_MS')),
     optIns: {

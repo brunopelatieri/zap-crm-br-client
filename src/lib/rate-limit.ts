@@ -166,6 +166,12 @@ export const RATE_LIMITS = {
    *  loop is cut at 20 resources a minute instead of 120. A brake, not a
    *  guarantee: in-memory and per process like every bucket here. */
   publicApiConfig: { limit: 20, windowMs: 60_000 },
+  /** Platform API (`/api/platform/v1/*`, SPEC 091 F4a), per platform
+   *  key. 60/min: the caller is the owner's MCP or a script reading the
+   *  console, not an integration polling events; half of `publicApi`
+   *  keeps a runaway assistant loop from sweeping every account's
+   *  detail in seconds. Per process, like every bucket here. */
+  platformApi: { limit: 60, windowMs: 60_000 },
   /** AI draft-reply generation, per user. 20/min is generous for an
    *  agent clicking "Draft with AI" while working a thread, and bounds
    *  spend on the account's own LLM key against an accidental

@@ -17,15 +17,31 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { loadConfig } from './config.js';
 import { WacrmClient } from './client.js';
+import { PlatformClient } from './platform-client.js';
 import { registerTools } from './tools/index.js';
+import { registerPlatformTools } from './tools/platform.js';
 import { PACKAGE, VERSION } from './version.js';
 
 async function main(): Promise<void> {
   const config = loadConfig();
-  const client = new WacrmClient(config);
 
   const server = new McpServer({ name: PACKAGE.name, version: VERSION });
-  const tools = registerTools(server, client, config);
+  // Account tools only with an account key; the platform toolset (SPEC
+  // 091 F4a) only with a platform key. Either may be absent, not both.
+  const tools = config.apiKey
+    ? registerTools(
+        server,
+        new WacrmClient({ ...config, apiKey: config.apiKey }),
+        config
+      )
+    : [];
+  const platformTools = config.platform
+    ? registerPlatformTools(
+        server,
+        new PlatformClient({ ...config, platformKey: config.platform.key }),
+        config.platform
+      )
+    : [];
 
   const transport = new StdioServerTransport();
   await server.connect(transport);
@@ -39,7 +55,11 @@ async function main(): Promise<void> {
     `ZAP CRM BR MCP server v${VERSION} ready — instance ${config.baseUrl}, ` +
       `toolsets: ${[...config.toolsets].join(', ')}, ` +
       `opt-ins: ${optIns.length > 0 ? optIns.join(', ') : 'none (read-only)'}, ` +
-      `${tools.length} tool(s)`
+      `${tools.length} tool(s)` +
+      (config.platform
+        ? `; platform toolset: ${platformTools.length} tool(s), writes ` +
+          (config.platform.enableWrites ? 'ON' : 'off')
+        : '')
   );
 }
 

@@ -17,6 +17,7 @@ import { NextResponse } from 'next/server';
 
 import { requirePlatformOwner } from '@/lib/platform/owner';
 import { consoleActorTag, writePlatformAudit } from '@/lib/platform/audit';
+import { listPlansCatalog } from '@/lib/platform/catalog-read';
 import { validateCatalog } from '@/lib/plans/catalog';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 
@@ -29,20 +30,17 @@ export async function GET() {
     return NOT_FOUND;
   }
 
-  const { data, error } = await supabaseAdmin()
-    .from('plans')
-    .select('*')
-    .order('sort_order', { ascending: true });
-
-  if (error) {
-    console.error('[GET /api/platform/plans] fetch error:', error);
+  // SPEC 091 F4a: a leitura mora em `listPlansCatalog`, que
+  // `GET /api/platform/v1/plans` também chama. Resposta inalterada.
+  const result = await listPlansCatalog(supabaseAdmin());
+  if (!result.ok) {
     return NextResponse.json(
       { error: 'Failed to load plans' },
       { status: 500 }
     );
   }
 
-  return NextResponse.json({ plans: data ?? [] });
+  return NextResponse.json({ plans: result.plans });
 }
 
 interface PlanUpsertBody {

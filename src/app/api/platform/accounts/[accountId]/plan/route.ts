@@ -11,25 +11,24 @@
 //   `console:<email do proprietário>` (nunca lido do corpo — o
 //   navegador não pode alegar ser outra pessoa), e toda troca também
 //   grava `platform_audit_log` (§2.5), além de `account_plan_events`.
+//
+//   SPEC 091 F4a: leitura do corpo, troca e auditoria moram em
+//   `changeAccountPlanFromBody` (`src/lib/platform/plan-console.ts`),
+//   que `PUT /api/platform/v1/accounts/{id}/plan` também chama. As
+//   respostas desta rota não mudaram.
 // ============================================================
 
 import { NextResponse } from 'next/server';
 
 import { requirePlatformOwner } from '@/lib/platform/owner';
-import { changeAccountPlan } from '@/lib/platform/plan-actions';
-import { consoleActorTag, writePlatformAudit } from '@/lib/platform/audit';
-import type { AccountPlanStatus } from '@/lib/plans/types';
+import { consoleActorTag } from '@/lib/platform/audit';
+import {
+  changeAccountPlanFromBody,
+  type PlanPutBody,
+} from '@/lib/platform/plan-console';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 
 const NOT_FOUND = NextResponse.json({ error: 'Not found' }, { status: 404 });
-
-interface PlanPutBody {
-  planCode?: unknown;
-  status?: unknown;
-  limitOverrides?: unknown;
-  note?: unknown;
-  reason?: unknown;
-}
 
 export async function PUT(
   request: Request,
@@ -52,63 +51,20 @@ export async function PUT(
     );
   }
 
-  const overrides =
-    body.limitOverrides && typeof body.limitOverrides === 'object'
-      ? (body.limitOverrides as Record<string, unknown>)
-      : undefined;
-  const actor = consoleActorTag(ownerEmail);
-  const reason = typeof body.reason === 'string' ? body.reason : null;
-
-  const db = supabaseAdmin();
-  const result = await changeAccountPlan(db, {
+  const result = await changeAccountPlanFromBody(supabaseAdmin(), {
     accountId,
-    planCode: typeof body.planCode === 'string' ? body.planCode : undefined,
-    status:
-      typeof body.status === 'string'
-        ? (body.status as AccountPlanStatus)
-        : undefined,
-    limitOverrides: overrides,
-    note: typeof body.note === 'string' ? body.note : undefined,
-    actor,
-    reason,
+    actor: consoleActorTag(ownerEmail),
+    body,
   });
 
   if (!result.ok) {
-    if (result.error === 'invalid_status') {
-      return NextResponse.json({ error: 'Invalid status' }, { status: 400 });
-    }
-    if (result.error === 'invalid_overrides') {
-      return NextResponse.json(
-        { error: 'Invalid limitOverrides', details: result.details },
-        { status: 400 }
-      );
-    }
-    if (result.error === 'account_not_found') {
-      return NextResponse.json(
-        { error: 'Account has no plan assigned' },
-        { status: 404 }
-      );
-    }
-    if (result.error === 'plan_not_found') {
-      return NextResponse.json({ error: 'Plan not found' }, { status: 404 });
-    }
     return NextResponse.json(
-      { error: 'Failed to update account plan' },
-      { status: 500 }
+      result.details !== undefined
+        ? { error: result.error, details: result.details }
+        : { error: result.error },
+      { status: result.status }
     );
   }
-
-  await writePlatformAudit(db, {
-    actor,
-    action: 'plan.change',
-    accountId,
-    payload: {
-      planCode: body.planCode ?? null,
-      status: body.status ?? null,
-      limitOverridesChanged: overrides !== undefined,
-      reason,
-    },
-  });
 
   return NextResponse.json({ accountPlan: result.accountPlan });
 }
