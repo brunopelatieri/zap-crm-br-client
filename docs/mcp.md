@@ -85,6 +85,13 @@ O passo a passo de cada um está no
 - **Claude Code:** `claude mcp add --scope user --env … --transport stdio zap-crm-br -- npx -y zap-crm-br-mcp`
   (no PowerShell, `'--'` entre aspas). O escopo `user` deixa a chave
   fora do repositório.
+- **Cursor:** bloco `mcpServers` em `~/.cursor/mcp.json` (todos os
+  projetos, recomendado) ou `.cursor/mcp.json` (um projeto); confira em
+  **Cursor Settings → MCP** e use o chat em modo Agent.
+- **VS Code + Copilot:** **MCP: Add Server → Command (stdio)** na
+  Paleta de Comandos, ou `.vscode/mcp.json` / **MCP: Open User
+  Configuration**, com `servers` e `"type": "stdio"`; o chat precisa
+  estar em modo Agent.
 - **ChatGPT desktop e Codex:** **Settings → MCP servers → STDIO** no
   app, ou `[mcp_servers.zap-crm-br]` em `~/.codex/config.toml`
   (compartilhado entre o app, o Codex CLI e a extensão de IDE).

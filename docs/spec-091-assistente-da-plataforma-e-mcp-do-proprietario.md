@@ -1,14 +1,14 @@
 # SPEC 091 — Assistente da plataforma no console `/admin` e MCP do proprietário
 
-| Campo            | Valor                                                                                                                                                                                                                                                                               |
-| ---------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Status           | **Proposta, com A-19 ratificada** — excluir conta ou usuário fica fora do MCP do proprietário e da API de plataforma, por decisão do mantenedor em 2026-11-26. A-1…A-18 aguardam ratificação. Nada implementado.                                                                    |
-| Data             | 2026-11-26                                                                                                                                                                                                                                                                          |
-| Escopo           | `src/app/(platform)/admin/assistant/`, `src/app/api/platform/**`, `src/lib/platform/`, `src/lib/ai/` (abstração de escopo), widget no `(dashboard)`, `mcp-server/` (conjunto `platform`)                                                                                            |
-| Depende de       | [SPEC 089](./spec-089-agentes-de-ia-openrouter-rag-ferramentas.md) (motor: provedores, base de conhecimento, ferramentas) e [SPEC 090](./spec-090-api-publica-e-mcp-gestao-de-recursos.md) F1 (camada de serviço e MCP com conjuntos). PRD 061 e SPEC 062 (console do proprietário) |
-| Migração         | Provisórias **106** (assistente da plataforma) e **107** (chaves de API de plataforma). Conferir `ls supabase/migrations/` e [`status.md`](./context/status.md) antes de criar                                                                                                      |
-| Dependências npm | Nenhuma além das da SPEC 089                                                                                                                                                                                                                                                        |
-| i18n             | Namespaces novos `Assistant.*` (widget do cliente) e `Platform.assistant.*` (console), nos dois dicionários                                                                                                                                                                         |
+| Campo            | Valor                                                                                                                                                                                                                                                                                 |
+| ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Status           | **Em implementação (2026-12-09).** A-19 ratificada em 2026-11-26 (sem exclusão de conta ou usuário por MCP ou API de plataforma). Propostas da F0 ratificadas em 2026-12-09 (§10). A-1…A-18 seguem como propostas, em implementação sob a ordem do mantenedor. F1 e F4a em andamento. |
+| Data             | 2026-11-26                                                                                                                                                                                                                                                                            |
+| Escopo           | `src/app/(platform)/admin/assistant/`, `src/app/api/platform/**`, `src/lib/platform/`, `src/lib/ai/` (abstração de escopo), widget no `(dashboard)`, `mcp-server/` (conjunto `platform`)                                                                                              |
+| Depende de       | [SPEC 089](./spec-089-agentes-de-ia-openrouter-rag-ferramentas.md) (motor: provedores, base de conhecimento, ferramentas) e [SPEC 090](./spec-090-api-publica-e-mcp-gestao-de-recursos.md) F1 (camada de serviço e MCP com conjuntos). PRD 061 e SPEC 062 (console do proprietário)   |
+| Migração         | **115** (assistente da plataforma, F1) e **116** (chaves de API de plataforma, F4a). As provisórias 106 e 107 já estavam tomadas pela SPEC 089. Conferir `ls supabase/migrations/` e [`status.md`](./context/status.md) antes de criar                                                |
+| Dependências npm | Nenhuma além das da SPEC 089                                                                                                                                                                                                                                                          |
+| i18n             | Namespaces novos `Assistant.*` (widget do cliente) e `Platform.assistant.*` (console), nos dois dicionários                                                                                                                                                                           |
 
 ---
 
@@ -210,3 +210,17 @@ Ordem entre as três SPECs: **089 F1–F3 → 090 F1 → 089 F4–F6 e 090 F2–
 | R-5 | **Transcrições**: confirmar o prazo de 90 dias e o texto do aviso; avaliar opção de o usuário apagar a própria conversa.                                              |
 | R-6 | **Aposentar `/api/admin/**`** (`x-admin-secret`) em favor das chaves de plataforma, numa SPEC à parte, depois de migrar os scripts que a usam.                        |
 | R-7 | **Backup do `vn`** antes de expor qualquer escrita de plataforma por API. Hoje não há; a recomendação desta SPEC é não ligar `ZAPCRM_PLATFORM_ENABLE_WRITES` sem ele. |
+
+---
+
+## 10. Registro de ratificações (2026-12-09)
+
+Estimativa e contas em [`spec-091-f0-estimativa-e-base.md`](./spec-091-f0-estimativa-e-base.md). O mantenedor ratificou tudo o que a F0 propôs:
+
+- **Modelo padrão (R-1):** `anthropic/claude-haiku-5.5` via OpenRouter, raciocínio desligado, `provider: { data_collection: 'deny' }`. Chave do provedor dedicada ao assistente, com limite de US$ 5 por mês no início.
+- **Quota mensal por plano (A-5):** Grátis 20, Essencial 100, Profissional 300, Empresarial 1.000, planos privados 300. **`assistant_messages_month` ausente vale 0** (falha fechada).
+- **Teto (A-6):** 1.000.000 de tokens por dia da plataforma (3 vezes a soma diária das quotas, a revisar), 10 mensagens por minuto e 40 por dia por usuário.
+- **Retenção (A-11, R-5):** 90 dias para conteúdo e escalada resolvida, 13 meses para uso. Só o texto mascarado é armazenado. O usuário pode apagar a própria conversa. Aviso informativo na primeira abertura, sem caixa de aceite.
+- **Base (A-7, R-4):** só pt-BR na versão 1, guias G-1 a G-9 com rascunho por modelo e revisão do mantenedor, e o conjunto `platform` do MCP fora da base para sempre.
+- **Critério de saída (pergunta 15):** o widget não liga em plano nenhum antes de a base passar nas 30 perguntas reais da F0 §2.3 **e** da revisão de segurança da F6. Vale como critério de saída da F3.
+- **Cache de prompt do Haiku:** medir só com chave paga real, fora das F1 a F4.

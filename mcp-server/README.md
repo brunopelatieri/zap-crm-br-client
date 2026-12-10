@@ -549,6 +549,12 @@ chave é remover e adicionar de novo.
 selecione **MCP Logs** no menu suspenso para ver erros de
 inicialização.
 
+> ⚠️ **Escopo de projeto:** o `.cursor/mcp.json` costuma ir para o
+> repositório. Nele, não cole a chave: use
+> `"ZAPCRM_API_KEY": "${env:ZAPCRM_API_KEY}"` e defina a variável no seu
+> ambiente. O mesmo arquivo global (`~/.cursor/mcp.json`) também é lido
+> pelo [Grok Build](#grok-xai).
+
 ### VS Code (via extensão GitHub Copilot)
 
 O VS Code **não tem**, por padrão, um gerenciador de MCP nativo como
