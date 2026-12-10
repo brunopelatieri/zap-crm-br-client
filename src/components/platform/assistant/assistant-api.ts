@@ -1,0 +1,81 @@
+'use client';
+
+// Chamadas do console do assistente (SPEC 091 F2). As rotas falam inglês com
+// `code` estável; a tela traduz pelo `code` (`Platform.assistant.errors.*`),
+// nunca mostra o texto em inglês do servidor.
+
+import { useTranslations } from 'next-intl';
+
+export const ASSISTANT_API = '/api/platform/assistant';
+
+export type ApiResult<T> =
+  | { ok: true; data: T }
+  | {
+      ok: false;
+      status: number;
+      code: string;
+      extra: Record<string, unknown>;
+    };
+
+export async function assistantFetch<T>(
+  path: string,
+  init?: Omit<RequestInit, 'body'> & { json?: unknown; body?: BodyInit }
+): Promise<ApiResult<T>> {
+  const { json, ...rest } = init ?? {};
+  try {
+    const res = await fetch(`${ASSISTANT_API}${path}`, {
+      cache: 'no-store',
+      ...rest,
+      ...(json !== undefined
+        ? {
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(json),
+          }
+        : {}),
+    });
+    const payload = (await res.json().catch(() => ({}))) as Record<
+      string,
+      unknown
+    >;
+    if (!res.ok) {
+      const { code, error: _error, ...extra } = payload;
+      void _error;
+      return {
+        ok: false,
+        status: res.status,
+        code: typeof code === 'string' ? code : 'generic',
+        extra,
+      };
+    }
+    return { ok: true, data: payload as T };
+  } catch {
+    return { ok: false, status: 0, code: 'network', extra: {} };
+  }
+}
+
+/** Mensagem traduzida de um `code` de erro; desconhecido cai em `generic`. */
+export function useAssistantError() {
+  const t = useTranslations('Platform.assistant.errors');
+  return (code: string | undefined): string =>
+    code && t.has(code) ? t(code) : t('generic');
+}
+
+/** Estado mascarado devolvido por `GET /api/platform/assistant` (sem segredo). */
+export interface AssistantState {
+  configured: boolean;
+  active: boolean;
+  hasKey: boolean;
+  hasEmbeddingsKey: boolean;
+  provider: 'openai' | 'anthropic' | 'openrouter' | null;
+  model: string | null;
+  embeddingsProvider: 'openai' | 'openrouter';
+  systemPrompt: string | null;
+  dailyTokenBudget: number;
+  providerOptions: { denyDataCollection: boolean };
+  updatedAt: string | null;
+  defaults: {
+    provider: 'openai' | 'anthropic' | 'openrouter';
+    model: string;
+    dailyTokenBudget: number;
+  };
+}

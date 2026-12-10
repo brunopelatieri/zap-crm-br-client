@@ -56,7 +56,18 @@ export type PlatformAuditAction =
   // SPEC 091 F4a — chaves de API de plataforma, criadas e revogadas só
   // pelo console (`/admin/settings`).
   | 'platform_api_key.create'
-  | 'platform_api_key.revoke';
+  | 'platform_api_key.revoke'
+  // SPEC 091 F2 — o console do assistente da plataforma. O `payload` guarda
+  // só nomes de campo e indicadores (nunca chave, prompt ou texto de
+  // documento): o conteúdo vive nas próprias tabelas `platform_*`.
+  | 'assistant.config.update'
+  | 'assistant.prompt.update'
+  | 'assistant.prompt.restore'
+  | 'assistant.document.create'
+  | 'assistant.document.update'
+  | 'assistant.document.delete'
+  | 'assistant.document.reindex'
+  | 'assistant.tool.update';
 
 export function consoleActorTag(ownerEmail: string): string {
   return `console:${ownerEmail}`;

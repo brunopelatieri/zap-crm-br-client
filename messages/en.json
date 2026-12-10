@@ -4761,7 +4761,8 @@
       "navRetention": "Retention",
       "navSettings": "Settings",
       "navRequests": "Requests",
-      "navNotifications": "Notifications"
+      "navNotifications": "Notifications",
+      "navAssistant": "Assistant"
     },
     "overview": {
       "title": "Overview",
@@ -4902,7 +4903,286 @@
       "badgePublic": "Public",
       "badgePrivate": "Private",
       "badgeInactive": "Inactive",
-      "cancel": "Cancel"
+      "cancel": "Cancel",
+      "assistantQuotaHint": "Empty means 0: the plan does not include assistant messages. The assistant quota is strict and ignores the quotas switch."
+    },
+    "assistant": {
+      "title": "Virtual Assistant",
+      "description": "The assistant that answers account owners inside the dashboard. Provider, prompt, product knowledge base, tools, conversations and cost are managed here.",
+      "status": {
+        "on": "On",
+        "off": "Off",
+        "notConfigured": "Not configured"
+      },
+      "tabs": {
+        "config": "Configuration",
+        "prompt": "Prompt",
+        "knowledge": "Knowledge",
+        "tools": "Tools",
+        "threads": "Conversations",
+        "usage": "Usage"
+      },
+      "errors": {
+        "generic": "The request could not be completed.",
+        "network": "Could not reach the server. Try again.",
+        "bad_request": "The request was malformed.",
+        "invalid_provider": "Pick a valid provider.",
+        "invalid_model": "Enter a valid model.",
+        "invalid_key": "The API key is missing or was rejected by the provider.",
+        "invalid_embeddings_provider": "Pick a valid embeddings provider.",
+        "invalid_budget": "The daily budget must be a positive whole number.",
+        "not_configured": "Set the provider, the model and the API key before turning the assistant on.",
+        "stored_key_unreadable": "The stored key could not be read. Enter it again.",
+        "provider_check_failed": "The provider did not accept the key.",
+        "rate_limited": "The provider is rate limiting this key. Try again in a moment.",
+        "timeout": "The provider took too long to answer.",
+        "prompt_too_long": "The prompt is too long.",
+        "not_found": "Not found.",
+        "invalid_audience": "Pick all plans or at least one plan.",
+        "unknown_plan": "One of the selected plans does not exist.",
+        "invalid_plan_code": "The plan is not valid.",
+        "unknown_tool": "That tool does not exist.",
+        "duplicate_content": "An identical document already exists.",
+        "unsafe_url": "That address is internal, private or not allowed.",
+        "invalid_state": "The document is being indexed. Try again in a moment.",
+        "file_too_large": "The file is larger than 10 MB.",
+        "unsupported_type": "File type not supported. Use PDF, DOCX, TXT, MD or CSV.",
+        "file_corrupt": "The file could not be read.",
+        "pdf_encrypted": "The PDF is password protected.",
+        "file_too_complex": "The file is too complex to read.",
+        "empty_text": "No text was found.",
+        "text_too_long": "The text is over 500,000 characters.",
+        "invalid_url": "Enter a valid address.",
+        "url_blocked": "That address is internal, private or not allowed.",
+        "url_unreachable": "Could not reach that address.",
+        "url_timeout": "That address took too long to answer.",
+        "url_bad_status": "That address answered with an error.",
+        "url_unsupported_content_type": "That address is not a text or HTML page.",
+        "url_too_large": "That page is larger than 2 MB.",
+        "url_too_many_redirects": "That address redirects too many times.",
+        "invalid_input": "The content is not valid.",
+        "internal_error": "The server could not complete the request."
+      },
+      "config": {
+        "notConfigured": "The assistant is not configured",
+        "notConfiguredHint": "Without a provider key the feature does not exist: the assistant button does not appear in any account. Enter the key and save, then turn it on.",
+        "reindexRecommended": "The embeddings provider or key changed. Reindex the knowledge base so the semantic search uses the new one.",
+        "reindexAll": "Reindex all documents",
+        "reindexQueued": "Reindexing started.",
+        "providerTitle": "Provider and model",
+        "provider": "Provider",
+        "providers": {
+          "openrouter": "OpenRouter",
+          "openai": "OpenAI",
+          "anthropic": "Anthropic"
+        },
+        "model": "Model",
+        "modelHint": "Free text. The default is the cheap, reliable model ratified for the assistant.",
+        "apiKey": "Platform API key",
+        "keyPlaceholder": "Paste the key",
+        "keyStored": "•••••••• (stored, leave empty to keep)",
+        "keyHint": "Use a key dedicated to the assistant, with a monthly credit limit at the provider. It is encrypted and never shown again.",
+        "keyStoredHint": "A key is stored. It is never shown; paste a new one only to replace it.",
+        "denyData": "Do not let providers keep the prompts",
+        "denyDataHint": "OpenRouter only: routes to providers that do not retain the data.",
+        "embeddingsTitle": "Embeddings (semantic search)",
+        "embeddingsProvider": "Embeddings provider",
+        "embeddingsKey": "Embeddings key (optional)",
+        "embeddingsHint": "Without it, OpenRouter reuses the chat key and the other providers search by words only.",
+        "clearKey": "Remove key",
+        "embeddingsKeyCleared": "Embeddings key removed.",
+        "budgetTitle": "Cost control",
+        "dailyBudget": "Daily token budget",
+        "dailyBudgetHint": "Tokens per day (America/Sao_Paulo), all accounts together. When it runs out the widget tells users and offers support.",
+        "budgetInvalid": "Enter a positive whole number.",
+        "save": "Save",
+        "saved": "Configuration saved.",
+        "nothingToSave": "Nothing changed.",
+        "test": "Test provider",
+        "testOk": "The provider answered.",
+        "activeTitle": "Assistant on",
+        "activeHint": "When on, the assistant button appears for owners and admins of accounts whose plan includes it.",
+        "activeBlocked": "Save the provider, the model and the key first.",
+        "turnedOn": "Assistant turned on.",
+        "turnedOff": "Assistant turned off."
+      },
+      "prompt": {
+        "title": "System prompt",
+        "hint": "Instructions from the owner. The assistant also receives a fixed scaffold (answer in the user's language, only state what the knowledge base says, escalate when unsure). Every change creates a version.",
+        "counter": "{count} / {max}",
+        "note": "Note for this version (optional)",
+        "notePlaceholder": "What changed and why",
+        "save": "Save prompt",
+        "saved": "Prompt saved as a new version.",
+        "unchanged": "The prompt did not change.",
+        "versionsTitle": "Versions",
+        "noVersions": "No versions yet.",
+        "source": {
+          "console": "Console",
+          "api": "API"
+        },
+        "versionTitle": "Version of {date}",
+        "versionCompare": "What would change in the current prompt if you restore this version.",
+        "noDifference": "Identical to the current prompt.",
+        "dirtyWarning": "You have unsaved edits; restoring replaces them.",
+        "close": "Close",
+        "restore": "Restore",
+        "restored": "Version restored as a new version."
+      },
+      "knowledge": {
+        "title": "Product knowledge base",
+        "hint": "The assistant only states what is here. Never add internal documents, secrets or customer data.",
+        "empty": "No documents yet.",
+        "add": {
+          "text": "Add text",
+          "faq": "Add Q&A",
+          "url": "Import page",
+          "file": "Upload file"
+        },
+        "source": {
+          "text": "Text",
+          "faq": "Q&A",
+          "url": "Page",
+          "file": "File"
+        },
+        "status": {
+          "pending": "Waiting",
+          "indexing": "Indexing",
+          "ready": "Ready",
+          "error": "Error"
+        },
+        "chunks": "{count, plural, one {# excerpt} other {# excerpts}}",
+        "audienceLine": "Audience: {audience}",
+        "audienceAllShort": "all plans",
+        "enabled": "Document on",
+        "edit": "Edit",
+        "reindex": "Reindex",
+        "delete": "Delete",
+        "reindexQueued": "Reindexing queued.",
+        "deleted": "Document deleted.",
+        "deleteTitle": "Delete document?",
+        "deleteBody": "“{title}” and its excerpts are removed from the knowledge base. This cannot be undone.",
+        "cancel": "Cancel",
+        "save": "Save",
+        "saved": "Document saved.",
+        "duplicate": "An identical document already exists: “{title}”.",
+        "unknownPlan": "Unknown plan: {plans}.",
+        "editTitle": "Edit document",
+        "fieldTitle": "Title",
+        "fieldTitleOptional": "Title (optional)",
+        "fieldUrl": "Page address",
+        "urlHint": "One page. Internal and private addresses are refused.",
+        "fieldFile": "File",
+        "fileHint": "PDF, DOCX, TXT, MD or CSV, up to 10 MB. Only the text is stored.",
+        "fieldContent": "Text",
+        "fieldPairs": "Questions and answers",
+        "question": "Question",
+        "answer": "Answer",
+        "addPair": "Add pair",
+        "removePair": "Remove pair",
+        "fieldTags": "Tags (comma separated)",
+        "fieldAudience": "Audience",
+        "audienceAll": "All plans",
+        "audienceEmpty": "Pick at least one plan.",
+        "audienceHint": "A document restricted to some plans is only used for accounts on those plans.",
+        "test": {
+          "title": "Test retrieval",
+          "hint": "Type a question and pick the plan of the account that would ask. Shows the excerpts the assistant would receive, without calling the model.",
+          "placeholder": "e.g. Why is my scheduled broadcast not going out?",
+          "plan": "Plan of the account",
+          "planNone": "No plan (all-plans documents only)",
+          "run": "Search",
+          "searchFailed": "The search failed.",
+          "empty": "The knowledge base has no indexed excerpt yet.",
+          "noHits": "No excerpt matched.",
+          "keyUnreadable": "The stored embeddings key could not be read.",
+          "embeddingFailed": "The query embedding failed: only the word search ran.",
+          "lexicalOnly": "No embeddings key: only the word search ran.",
+          "untitled": "Untitled",
+          "origin": {
+            "semantic": "semantic",
+            "lexical": "words",
+            "both": "both"
+          },
+          "score": "score {score}",
+          "distance": "distance {distance}"
+        }
+      },
+      "tools": {
+        "title": "Diagnostic tools",
+        "hint": "Read-only tools the assistant can call to look at the user's own account. They run with the user's session (RLS), never with platform privileges. Off by default.",
+        "saved": "Tool saved.",
+        "configSummary": "Configuration (JSON)",
+        "saveConfig": "Save configuration",
+        "configInvalid": "The configuration must be a valid JSON object.",
+        "items": {
+          "get_plan_and_usage": {
+            "label": "Plan and usage",
+            "description": "The account's plan, limits and how much of each quota is used."
+          },
+          "get_channels_status": {
+            "label": "Channels",
+            "description": "WhatsApp channels and their connection state."
+          },
+          "get_templates_status": {
+            "label": "Templates",
+            "description": "Message templates and their approval status."
+          },
+          "get_scheduler_status": {
+            "label": "Scheduler",
+            "description": "What the account sees about scheduled sends and automations."
+          },
+          "get_recent_broadcast_failures": {
+            "label": "Recent broadcast failures",
+            "description": "Counts and error codes of the latest broadcast failures."
+          },
+          "get_recent_automation_failures": {
+            "label": "Recent automation failures",
+            "description": "Counts and error codes of the latest automation failures."
+          }
+        }
+      },
+      "threads": {
+        "title": "Conversations",
+        "hint": "Read only. Use it to improve the knowledge base and the prompt. Conversations are kept for 90 days.",
+        "onlyEscalated": "Only escalated",
+        "empty": "No conversations.",
+        "loadMore": "Load more",
+        "deletedAccount": "(deleted account)",
+        "unknownUser": "(unknown user)",
+        "noMessages": "This conversation has no messages.",
+        "sources": "Sources: {list}",
+        "toolCalls": "Tools: {list}",
+        "status": {
+          "open": "Open",
+          "escalated": "Escalated",
+          "closed": "Closed"
+        },
+        "role": {
+          "user": "User",
+          "assistant": "Assistant",
+          "tool": "Tool"
+        }
+      },
+      "usage": {
+        "todayTitle": "Today's budget",
+        "todayDetail": "{tokens} of {budget} tokens used today",
+        "monthTitle": "Cost in {month}",
+        "monthDetail": "{turns} replies, {tokens} tokens",
+        "byAccountTitle": "By account",
+        "byDayTitle": "By day",
+        "lastDays": "Last {count} days",
+        "empty": "No usage in this period.",
+        "colAccount": "Account",
+        "colDay": "Day",
+        "colTurns": "Replies",
+        "colTokens": "Tokens",
+        "colCost": "Cost",
+        "deletedAccount": "(deleted account)",
+        "truncated": "There is more usage than the screen can add up: the totals are incomplete.",
+        "partialCost": "* The provider did not report the cost of some replies; the value covers only the ones it did.",
+        "timezoneNote": "Days follow America/Sao_Paulo, the same as the daily budget."
+      }
     },
     "settings": {
       "title": "Platform settings",

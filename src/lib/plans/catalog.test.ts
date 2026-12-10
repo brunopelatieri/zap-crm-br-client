@@ -21,6 +21,17 @@ describe('validateCatalog', () => {
     expect(validateCatalog(plans)).toEqual([]);
   });
 
+  it('aceita as chaves do assistente da plataforma (SPEC 091 F2: o editor do console as salva)', () => {
+    const plans: CatalogPlanInput[] = [
+      {
+        code: 'pro',
+        limits: { assistant_messages_month: 500 },
+        features: { platform_assistant_enabled: true },
+      },
+    ];
+    expect(validateCatalog(plans)).toEqual([]);
+  });
+
   it('chave desconhecida em limits é erro', () => {
     const plans: CatalogPlanInput[] = [
       { code: 'free', limits: { contatcs: 250 }, features: {} },

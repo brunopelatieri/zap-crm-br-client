@@ -39,6 +39,7 @@ import { RequirePlatformOwner } from '@/components/platform/require-platform-own
 import { yearlyPriceCents } from '@/lib/plans/billing';
 import { formatPlanPrice } from '@/lib/plans/format';
 import { FEATURE_KEYS, USAGE_QUOTA_KEYS } from '@/lib/plans/types';
+import { ASSISTANT_QUOTA_KEY } from '@/lib/platform/assistant/plan';
 
 interface PlanRow {
   id: string;
@@ -282,8 +283,14 @@ function PlanEditDialog({
                   type="number"
                   min={0}
                   value={form.limits[key] ?? ''}
+                  placeholder={key === ASSISTANT_QUOTA_KEY ? '0' : undefined}
                   onChange={(e) => setLimit(key, e.target.value)}
                 />
+                {key === ASSISTANT_QUOTA_KEY ? (
+                  <p className="text-muted-foreground text-xs">
+                    {t('assistantQuotaHint')}
+                  </p>
+                ) : null}
               </div>
             ))}
           </div>

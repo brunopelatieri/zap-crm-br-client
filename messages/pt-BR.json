@@ -4761,7 +4761,8 @@
       "navRetention": "Retenção",
       "navSettings": "Configurações",
       "navRequests": "Solicitações",
-      "navNotifications": "Notificações"
+      "navNotifications": "Notificações",
+      "navAssistant": "Assistente"
     },
     "overview": {
       "title": "Visão geral",
@@ -4902,7 +4903,286 @@
       "badgePublic": "Público",
       "badgePrivate": "Privado",
       "badgeInactive": "Inativo",
-      "cancel": "Cancelar"
+      "cancel": "Cancelar",
+      "assistantQuotaHint": "Vazio vale 0: o plano não inclui mensagens do assistente. A quota do assistente é estrita e ignora o interruptor de quotas."
+    },
+    "assistant": {
+      "title": "Assistente Virtual",
+      "description": "O assistente que atende os donos de conta dentro do painel. Provedor, prompt, base de conhecimento do produto, ferramentas, conversas e custo são geridos aqui.",
+      "status": {
+        "on": "Ligado",
+        "off": "Desligado",
+        "notConfigured": "Não configurado"
+      },
+      "tabs": {
+        "config": "Configuração",
+        "prompt": "Prompt",
+        "knowledge": "Conhecimento",
+        "tools": "Ferramentas",
+        "threads": "Conversas",
+        "usage": "Uso"
+      },
+      "errors": {
+        "generic": "Não foi possível concluir a solicitação.",
+        "network": "Não foi possível falar com o servidor. Tente de novo.",
+        "bad_request": "A solicitação está malformada.",
+        "invalid_provider": "Escolha um provedor válido.",
+        "invalid_model": "Informe um modelo válido.",
+        "invalid_key": "A chave de API está ausente ou foi recusada pelo provedor.",
+        "invalid_embeddings_provider": "Escolha um provedor de embeddings válido.",
+        "invalid_budget": "O orçamento diário deve ser um número inteiro positivo.",
+        "not_configured": "Informe o provedor, o modelo e a chave de API antes de ligar o assistente.",
+        "stored_key_unreadable": "Não foi possível ler a chave guardada. Informe-a de novo.",
+        "provider_check_failed": "O provedor não aceitou a chave.",
+        "rate_limited": "O provedor está limitando esta chave. Tente de novo daqui a pouco.",
+        "timeout": "O provedor demorou demais para responder.",
+        "prompt_too_long": "O prompt é longo demais.",
+        "not_found": "Não encontrado.",
+        "invalid_audience": "Escolha todos os planos ou pelo menos um plano.",
+        "unknown_plan": "Um dos planos escolhidos não existe.",
+        "invalid_plan_code": "O plano não é válido.",
+        "unknown_tool": "Essa ferramenta não existe.",
+        "duplicate_content": "Já existe um documento idêntico.",
+        "unsafe_url": "Esse endereço é interno, privado ou não é permitido.",
+        "invalid_state": "O documento está sendo indexado. Tente de novo daqui a pouco.",
+        "file_too_large": "O arquivo tem mais de 10 MB.",
+        "unsupported_type": "Tipo de arquivo não suportado. Use PDF, DOCX, TXT, MD ou CSV.",
+        "file_corrupt": "Não foi possível ler o arquivo.",
+        "pdf_encrypted": "O PDF está protegido por senha.",
+        "file_too_complex": "O arquivo é complexo demais para ser lido.",
+        "empty_text": "Nenhum texto foi encontrado.",
+        "text_too_long": "O texto passa de 500.000 caracteres.",
+        "invalid_url": "Informe um endereço válido.",
+        "url_blocked": "Esse endereço é interno, privado ou não é permitido.",
+        "url_unreachable": "Não foi possível acessar esse endereço.",
+        "url_timeout": "Esse endereço demorou demais para responder.",
+        "url_bad_status": "Esse endereço respondeu com erro.",
+        "url_unsupported_content_type": "Esse endereço não é uma página de texto ou HTML.",
+        "url_too_large": "Essa página tem mais de 2 MB.",
+        "url_too_many_redirects": "Esse endereço redireciona vezes demais.",
+        "invalid_input": "O conteúdo não é válido.",
+        "internal_error": "O servidor não conseguiu concluir a solicitação."
+      },
+      "config": {
+        "notConfigured": "O assistente não está configurado",
+        "notConfiguredHint": "Sem a chave do provedor o recurso não existe: o botão do assistente não aparece em conta nenhuma. Informe a chave, salve e depois ligue.",
+        "reindexRecommended": "O provedor ou a chave de embeddings mudou. Reindexe a base de conhecimento para a busca semântica usar o novo.",
+        "reindexAll": "Reindexar todos os documentos",
+        "reindexQueued": "Reindexação iniciada.",
+        "providerTitle": "Provedor e modelo",
+        "provider": "Provedor",
+        "providers": {
+          "openrouter": "OpenRouter",
+          "openai": "OpenAI",
+          "anthropic": "Anthropic"
+        },
+        "model": "Modelo",
+        "modelHint": "Texto livre. O padrão é o modelo barato e confiável ratificado para o assistente.",
+        "apiKey": "Chave de API da plataforma",
+        "keyPlaceholder": "Cole a chave",
+        "keyStored": "•••••••• (guardada, deixe vazio para manter)",
+        "keyHint": "Use uma chave dedicada ao assistente, com limite mensal de crédito no provedor. Ela é cifrada e nunca é exibida de novo.",
+        "keyStoredHint": "Há uma chave guardada. Ela nunca é exibida; cole uma nova só para trocá-la.",
+        "denyData": "Não deixar os provedores guardarem os prompts",
+        "denyDataHint": "Só no OpenRouter: roteia para provedores que não retêm os dados.",
+        "embeddingsTitle": "Embeddings (busca semântica)",
+        "embeddingsProvider": "Provedor de embeddings",
+        "embeddingsKey": "Chave de embeddings (opcional)",
+        "embeddingsHint": "Sem ela, o OpenRouter reaproveita a chave do chat e os outros provedores buscam só por palavras.",
+        "clearKey": "Remover chave",
+        "embeddingsKeyCleared": "Chave de embeddings removida.",
+        "budgetTitle": "Controle de custo",
+        "dailyBudget": "Orçamento diário de tokens",
+        "dailyBudgetHint": "Tokens por dia (America/Sao_Paulo), todas as contas somadas. Quando acaba, o widget avisa o usuário e oferece o suporte.",
+        "budgetInvalid": "Informe um número inteiro positivo.",
+        "save": "Salvar",
+        "saved": "Configuração salva.",
+        "nothingToSave": "Nada mudou.",
+        "test": "Testar provedor",
+        "testOk": "O provedor respondeu.",
+        "activeTitle": "Assistente ligado",
+        "activeHint": "Ligado, o botão do assistente aparece para owners e admins das contas cujo plano o inclui.",
+        "activeBlocked": "Salve antes o provedor, o modelo e a chave.",
+        "turnedOn": "Assistente ligado.",
+        "turnedOff": "Assistente desligado."
+      },
+      "prompt": {
+        "title": "Prompt do sistema",
+        "hint": "Instruções do proprietário. O assistente também recebe um roteiro fixo (responder na língua do usuário, afirmar só o que a base diz, escalar na dúvida). Cada mudança cria uma versão.",
+        "counter": "{count} / {max}",
+        "note": "Nota desta versão (opcional)",
+        "notePlaceholder": "O que mudou e por quê",
+        "save": "Salvar prompt",
+        "saved": "Prompt salvo como uma nova versão.",
+        "unchanged": "O prompt não mudou.",
+        "versionsTitle": "Versões",
+        "noVersions": "Nenhuma versão ainda.",
+        "source": {
+          "console": "Console",
+          "api": "API"
+        },
+        "versionTitle": "Versão de {date}",
+        "versionCompare": "O que mudaria no prompt atual se você restaurar esta versão.",
+        "noDifference": "Idêntica ao prompt atual.",
+        "dirtyWarning": "Há edições não salvas; restaurar as substitui.",
+        "close": "Fechar",
+        "restore": "Restaurar",
+        "restored": "Versão restaurada como uma nova versão."
+      },
+      "knowledge": {
+        "title": "Base de conhecimento do produto",
+        "hint": "O assistente só afirma o que está aqui. Nunca inclua documento interno, segredo ou dado de cliente.",
+        "empty": "Nenhum documento ainda.",
+        "add": {
+          "text": "Adicionar texto",
+          "faq": "Adicionar perguntas e respostas",
+          "url": "Importar página",
+          "file": "Enviar arquivo"
+        },
+        "source": {
+          "text": "Texto",
+          "faq": "Perguntas e respostas",
+          "url": "Página",
+          "file": "Arquivo"
+        },
+        "status": {
+          "pending": "Aguardando",
+          "indexing": "Indexando",
+          "ready": "Pronto",
+          "error": "Erro"
+        },
+        "chunks": "{count, plural, one {# trecho} other {# trechos}}",
+        "audienceLine": "Público: {audience}",
+        "audienceAllShort": "todos os planos",
+        "enabled": "Documento ligado",
+        "edit": "Editar",
+        "reindex": "Reindexar",
+        "delete": "Excluir",
+        "reindexQueued": "Reindexação na fila.",
+        "deleted": "Documento excluído.",
+        "deleteTitle": "Excluir documento?",
+        "deleteBody": "“{title}” e seus trechos saem da base de conhecimento. Isso não pode ser desfeito.",
+        "cancel": "Cancelar",
+        "save": "Salvar",
+        "saved": "Documento salvo.",
+        "duplicate": "Já existe um documento idêntico: “{title}”.",
+        "unknownPlan": "Plano desconhecido: {plans}.",
+        "editTitle": "Editar documento",
+        "fieldTitle": "Título",
+        "fieldTitleOptional": "Título (opcional)",
+        "fieldUrl": "Endereço da página",
+        "urlHint": "Uma página. Endereços internos e privados são recusados.",
+        "fieldFile": "Arquivo",
+        "fileHint": "PDF, DOCX, TXT, MD ou CSV, até 10 MB. Só o texto é guardado.",
+        "fieldContent": "Texto",
+        "fieldPairs": "Perguntas e respostas",
+        "question": "Pergunta",
+        "answer": "Resposta",
+        "addPair": "Adicionar par",
+        "removePair": "Remover par",
+        "fieldTags": "Etiquetas (separadas por vírgula)",
+        "fieldAudience": "Público",
+        "audienceAll": "Todos os planos",
+        "audienceEmpty": "Escolha pelo menos um plano.",
+        "audienceHint": "Um documento restrito a alguns planos só é usado para contas desses planos.",
+        "test": {
+          "title": "Testar recuperação",
+          "hint": "Digite uma pergunta e escolha o plano da conta que perguntaria. Mostra os trechos que o assistente receberia, sem chamar o modelo.",
+          "placeholder": "ex.: Por que meu disparo agendado não saiu?",
+          "plan": "Plano da conta",
+          "planNone": "Sem plano (só documentos de todos os planos)",
+          "run": "Buscar",
+          "searchFailed": "A busca falhou.",
+          "empty": "A base ainda não tem trecho indexado.",
+          "noHits": "Nenhum trecho correspondeu.",
+          "keyUnreadable": "Não foi possível ler a chave de embeddings guardada.",
+          "embeddingFailed": "O embedding da pergunta falhou: só a busca por palavras rodou.",
+          "lexicalOnly": "Sem chave de embeddings: só a busca por palavras rodou.",
+          "untitled": "Sem título",
+          "origin": {
+            "semantic": "semântica",
+            "lexical": "palavras",
+            "both": "ambas"
+          },
+          "score": "pontuação {score}",
+          "distance": "distância {distance}"
+        }
+      },
+      "tools": {
+        "title": "Ferramentas de diagnóstico",
+        "hint": "Ferramentas somente leitura que o assistente pode chamar para olhar a conta do próprio usuário. Rodam com a sessão do usuário (RLS), nunca com privilégio da plataforma. Desligadas por padrão.",
+        "saved": "Ferramenta salva.",
+        "configSummary": "Configuração (JSON)",
+        "saveConfig": "Salvar configuração",
+        "configInvalid": "A configuração precisa ser um objeto JSON válido.",
+        "items": {
+          "get_plan_and_usage": {
+            "label": "Plano e uso",
+            "description": "O plano da conta, os limites e quanto de cada cota foi usado."
+          },
+          "get_channels_status": {
+            "label": "Canais",
+            "description": "Os canais de WhatsApp e o estado da conexão."
+          },
+          "get_templates_status": {
+            "label": "Templates",
+            "description": "Os templates de mensagem e a situação da aprovação."
+          },
+          "get_scheduler_status": {
+            "label": "Agendador",
+            "description": "O que a conta enxerga dos envios agendados e das automações."
+          },
+          "get_recent_broadcast_failures": {
+            "label": "Falhas recentes de disparo",
+            "description": "Contagens e códigos de erro das últimas falhas de disparo."
+          },
+          "get_recent_automation_failures": {
+            "label": "Falhas recentes de automação",
+            "description": "Contagens e códigos de erro das últimas falhas de automação."
+          }
+        }
+      },
+      "threads": {
+        "title": "Conversas",
+        "hint": "Somente leitura. Use para melhorar a base de conhecimento e o prompt. As conversas ficam guardadas por 90 dias.",
+        "onlyEscalated": "Só as escaladas",
+        "empty": "Nenhuma conversa.",
+        "loadMore": "Carregar mais",
+        "deletedAccount": "(conta excluída)",
+        "unknownUser": "(usuário desconhecido)",
+        "noMessages": "Esta conversa não tem mensagens.",
+        "sources": "Fontes: {list}",
+        "toolCalls": "Ferramentas: {list}",
+        "status": {
+          "open": "Aberta",
+          "escalated": "Escalada",
+          "closed": "Encerrada"
+        },
+        "role": {
+          "user": "Usuário",
+          "assistant": "Assistente",
+          "tool": "Ferramenta"
+        }
+      },
+      "usage": {
+        "todayTitle": "Orçamento de hoje",
+        "todayDetail": "{tokens} de {budget} tokens usados hoje",
+        "monthTitle": "Custo em {month}",
+        "monthDetail": "{turns} respostas, {tokens} tokens",
+        "byAccountTitle": "Por conta",
+        "byDayTitle": "Por dia",
+        "lastDays": "Últimos {count} dias",
+        "empty": "Nenhum uso neste período.",
+        "colAccount": "Conta",
+        "colDay": "Dia",
+        "colTurns": "Respostas",
+        "colTokens": "Tokens",
+        "colCost": "Custo",
+        "deletedAccount": "(conta excluída)",
+        "truncated": "Há mais uso do que a tela consegue somar: os totais estão incompletos.",
+        "partialCost": "* O provedor não informou o custo de algumas respostas; o valor cobre só as que informou.",
+        "timezoneNote": "Os dias seguem America/Sao_Paulo, o mesmo do orçamento diário."
+      }
     },
     "settings": {
       "title": "Configurações da plataforma",
