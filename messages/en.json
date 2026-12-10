@@ -4933,7 +4933,46 @@
       "channelEmail": "Email (SMTP)",
       "channelEmailDetail": "{host}:{port} · from {from} · to {to}",
       "channelWebhook": "Webhook",
-      "channelDisabled": "Not configured — this channel is off (silent no-op)."
+      "channelDisabled": "Not configured — this channel is off (silent no-op).",
+      "apiKeys": {
+        "title": "Platform API keys",
+        "description": "Keys for the owner MCP and for scripts that call /api/platform/v1. They are created and revoked only here. No key can delete an account, a user or a member.",
+        "newKey": "New key",
+        "empty": "No platform API keys yet.",
+        "loadFailed": "Failed to load platform API keys",
+        "createFailed": "Failed to create the key",
+        "revokeFailed": "Failed to revoke the key",
+        "revokeSuccess": "Key \"{name}\" revoked",
+        "revoke": "Revoke",
+        "revoked": "Revoked",
+        "created": "Created {date} by {email}",
+        "lastUsed": "last used {date}",
+        "neverUsed": "never used",
+        "revokedOn": "revoked {date}",
+        "newKeyTitle": "New platform API key",
+        "newKeyDesc": "Give it a name you will recognise (for example, the machine where the MCP runs) and pick what it can do.",
+        "nameLabel": "Name",
+        "namePlaceholder": "e.g. Claude Desktop — office",
+        "nameRequired": "Give the key a name",
+        "scopesLabel": "Scopes",
+        "scopesRequired": "Pick at least one scope",
+        "writeWarning": "This database has no backup. Turn on account writes only if you really need them, and keep ZAPCRM_PLATFORM_ENABLE_WRITES off in the MCP otherwise.",
+        "create": "Create key",
+        "cancel": "Cancel",
+        "copyTitle": "Copy your key now",
+        "copyDesc": "This is the only time the key is shown. Store it in a safe place: it gives access to every account of the platform.",
+        "keyLabel": "Platform API key",
+        "copy": "Copy",
+        "copySuccess": "Key copied",
+        "copyFailed": "Could not copy — select the text and copy it by hand",
+        "done": "Done",
+        "confirmRevokeTitle": "Revoke \"{name}\"?",
+        "confirmRevokeBody": "Anything that uses this key (the MCP, a script) stops working at once. This cannot be undone: create a new key if you need one.",
+        "scopeDescriptions": {
+          "read": "Read the overview, accounts (metadata, plan, usage, status), plans, plan requests and the audit log",
+          "accountsWrite": "Block and unblock accounts, change plans, set the due date, record manual payments and resolve plan requests"
+        }
+      }
     },
     "requests": {
       "title": "Plan requests",
@@ -5178,7 +5217,12 @@
       "email_reserved_for_platform_owner": "That e-mail is reserved for the platform owner.",
       "email_taken": "Another user already uses that e-mail.",
       "user_not_found": "User not found.",
-      "partial_update": "The e-mail was changed, but the name was not saved."
+      "partial_update": "The e-mail was changed, but the name was not saved.",
+      "invalid_name": "The name must have 1 to 80 characters.",
+      "invalid_scopes": "Pick at least one valid scope.",
+      "too_many_keys": "There are already 10 active keys. Revoke one first.",
+      "create_failed": "The server could not create the key.",
+      "key_not_found": "Key not found."
     },
     "contactPortal": {
       "section": "Contact area",

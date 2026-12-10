@@ -80,6 +80,11 @@ export interface ClientOptions {
   newIdempotencyKey?: () => string;
   /** Waits between retries; injected in tests. */
   sleep?: (ms: number) => Promise<void>;
+  /**
+   * Path prefix of the API, `/api/v1` by default. The platform client
+   * (platform-client.ts, SPEC 091 F4a) passes `/api/platform/v1`.
+   */
+  apiPrefix?: string;
 }
 
 /** Per-attempt timeout when the config gives none. */
@@ -103,7 +108,7 @@ const WRITE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const NOT_SENT_CODES = new Set(['ECONNREFUSED', 'ENOTFOUND', 'EAI_AGAIN']);
 const RETRY_STATUSES = new Set([429, 502, 503, 504]);
 
-interface RequestOptions {
+export interface RequestOptions {
   query?: Record<string, string | number | undefined>;
   body?: unknown;
   /**
@@ -182,10 +187,12 @@ export class WacrmClient {
   private readonly newIdempotencyKey: () => string;
   private readonly timeoutMs: number;
   private readonly sleep: (ms: number) => Promise<void>;
+  private readonly apiPrefix: string;
 
   constructor(
-    config: Pick<Config, 'baseUrl' | 'apiKey'> &
-      Partial<Pick<Config, 'timeoutMs'>>,
+    config: Pick<Config, 'baseUrl'> & { apiKey: string } & Partial<
+        Pick<Config, 'timeoutMs'>
+      >,
     options: ClientOptions = {}
   ) {
     this.baseUrl = config.baseUrl;
@@ -197,6 +204,7 @@ export class WacrmClient {
     this.newIdempotencyKey = options.newIdempotencyKey ?? randomUUID;
     this.sleep =
       options.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
+    this.apiPrefix = options.apiPrefix ?? '/api/v1';
   }
 
   /** One attempt: the response with its body read, or what was thrown. */
@@ -244,12 +252,12 @@ export class WacrmClient {
     return retryAfter > MAX_RETRY_AFTER_MS ? null : retryAfter;
   }
 
-  private async request<T>(
+  protected async request<T>(
     method: string,
     path: string,
     options: RequestOptions = {}
   ): Promise<{ data: T; meta?: { next_cursor: string | null } }> {
-    const url = new URL(`${this.baseUrl}/api/v1${path}`);
+    const url = new URL(`${this.baseUrl}${this.apiPrefix}${path}`);
     if (options.query) {
       for (const [key, value] of Object.entries(options.query)) {
         if (value !== undefined && value !== null && value !== '') {

@@ -43,6 +43,20 @@ import { dispatchWebhookEvent } from '@/lib/webhooks/deliver';
 import { consoleActorTag, writePlatformAudit } from './audit';
 import { fail, parseReason, type ConsoleResult } from './console-result';
 
+/**
+ * Quem age (SPEC 091 A-14): o console passa só `ownerEmail` e o ator é
+ * `console:<email>`, como sempre; a API de plataforma passa `actor`
+ * (`api:<prefixo da chave>`), que tem precedência.
+ */
+interface ActorInput {
+  ownerEmail: string;
+  actor?: string;
+}
+
+function actorOf(input: ActorInput): string {
+  return input.actor ?? consoleActorTag(input.ownerEmail);
+}
+
 /** Ator das linhas de atividade: o cliente lê "Suporte da plataforma". */
 const PLATFORM_ACTIVITY_ACTOR = { kind: 'system', name: 'platform' } as const;
 
@@ -50,9 +64,8 @@ const NO_PLAN = 'Account has no plan assigned';
 
 // ── Alterar vencimento (§3) ──────────────────────────────────────────
 
-export interface ChangePeriodEndInput {
+export interface ChangePeriodEndInput extends ActorInput {
   accountId: string;
-  ownerEmail: string;
   body: { date?: unknown; billingCycle?: unknown; reason?: unknown } | null;
   now?: Date;
 }
@@ -76,7 +89,7 @@ export async function changePlanPeriodEnd(
   db: SupabaseClient,
   input: ChangePeriodEndInput
 ): Promise<ConsoleResult<PeriodEndChanged>> {
-  const { accountId, ownerEmail, body } = input;
+  const { accountId, body } = input;
   if (!body) return fail(400, 'invalid_body', 'Invalid request body');
 
   const validated = validatePeriodEndInput({
@@ -88,7 +101,7 @@ export async function changePlanPeriodEnd(
     return fail(400, validated.code, PERIOD_END_MESSAGES[validated.code]);
   }
 
-  const actor = consoleActorTag(ownerEmail);
+  const actor = actorOf(input);
   const reason = parseReason(body.reason);
   const result = await setPlanPeriodEnd(db, {
     accountId,
@@ -165,9 +178,8 @@ export async function changePlanPeriodEnd(
 
 // ── Registrar pagamento manual (§4) ──────────────────────────────────
 
-export interface RecordPaymentInput {
+export interface RecordPaymentInput extends ActorInput {
   accountId: string;
-  ownerEmail: string;
   body: {
     paymentRef?: unknown;
     paidAt?: unknown;
@@ -210,7 +222,7 @@ export async function recordManualPayment(
   db: SupabaseClient,
   input: RecordPaymentInput
 ): Promise<ConsoleResult<RecordPaymentOutcome>> {
-  const { accountId, ownerEmail, body } = input;
+  const { accountId, body } = input;
   if (!body) return fail(400, 'invalid_body', 'Invalid request body');
 
   const validated = validateManualPaymentInput({
@@ -226,7 +238,7 @@ export async function recordManualPayment(
     return fail(400, validated.code, PAYMENT_MESSAGES[validated.code]);
   }
   const payment = validated.value;
-  const actor = consoleActorTag(ownerEmail);
+  const actor = actorOf(input);
 
   const result = await renewAccountPlan(db, {
     accountId,
@@ -380,10 +392,9 @@ export async function listPayments(
   }
 }
 
-export interface ReversePaymentInput {
+export interface ReversePaymentInput extends ActorInput {
   accountId: string;
   paymentId: string;
-  ownerEmail: string;
   body: { reason?: unknown } | null;
 }
 
@@ -406,7 +417,7 @@ export async function reverseManualPayment(
   db: SupabaseClient,
   input: ReversePaymentInput
 ): Promise<ConsoleResult<PaymentReversed>> {
-  const { accountId, paymentId, ownerEmail } = input;
+  const { accountId, paymentId } = input;
 
   // O pagamento precisa existir E pertencer à conta da URL — senão a
   // rota estornaria o pagamento de qualquer conta por um id adivinhado.
@@ -431,7 +442,7 @@ export async function reverseManualPayment(
     return fail(404, 'payment_not_found', 'Payment not found');
   }
 
-  const actor = consoleActorTag(ownerEmail);
+  const actor = actorOf(input);
   const reason = parseReason(input.body?.reason);
   const result = await reversePlanPayment(db, { paymentId, actor, reason });
 

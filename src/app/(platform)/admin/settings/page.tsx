@@ -28,6 +28,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Switch } from '@/components/ui/switch';
 import { Textarea } from '@/components/ui/textarea';
+import { PlatformApiKeysCard } from '@/components/platform/platform-api-keys-card';
 import { RequirePlatformOwner } from '@/components/platform/require-platform-owner';
 import type { PlatformSummary } from '@/lib/platform/summary';
 
@@ -297,6 +298,8 @@ function SettingsContent() {
           </div>
         </CardContent>
       </Card>
+
+      <PlatformApiKeysCard />
 
       {pendingQuotasToggle !== null ? (
         <Dialog

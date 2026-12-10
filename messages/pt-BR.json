@@ -4933,7 +4933,46 @@
       "channelEmail": "E-mail (SMTP)",
       "channelEmailDetail": "{host}:{port} · de {from} · para {to}",
       "channelWebhook": "Webhook",
-      "channelDisabled": "Não configurado — este canal está desligado (no-op silencioso)."
+      "channelDisabled": "Não configurado — este canal está desligado (no-op silencioso).",
+      "apiKeys": {
+        "title": "Chaves de API da plataforma",
+        "description": "Chaves do MCP do proprietário e de scripts que chamam /api/platform/v1. Criadas e revogadas só aqui. Nenhuma chave exclui conta, usuário ou membro.",
+        "newKey": "Nova chave",
+        "empty": "Nenhuma chave de API da plataforma ainda.",
+        "loadFailed": "Falha ao carregar as chaves de API da plataforma",
+        "createFailed": "Falha ao criar a chave",
+        "revokeFailed": "Falha ao revogar a chave",
+        "revokeSuccess": "Chave \"{name}\" revogada",
+        "revoke": "Revogar",
+        "revoked": "Revogada",
+        "created": "Criada em {date} por {email}",
+        "lastUsed": "último uso em {date}",
+        "neverUsed": "nunca usada",
+        "revokedOn": "revogada em {date}",
+        "newKeyTitle": "Nova chave de API da plataforma",
+        "newKeyDesc": "Dê um nome que você reconheça (por exemplo, a máquina onde o MCP roda) e escolha o que ela pode fazer.",
+        "nameLabel": "Nome",
+        "namePlaceholder": "ex.: Claude Desktop — escritório",
+        "nameRequired": "Dê um nome à chave",
+        "scopesLabel": "Escopos",
+        "scopesRequired": "Escolha ao menos um escopo",
+        "writeWarning": "Este banco não tem backup. Ligue as escritas em contas só se precisar de verdade e, fora isso, deixe ZAPCRM_PLATFORM_ENABLE_WRITES desligado no MCP.",
+        "create": "Criar chave",
+        "cancel": "Cancelar",
+        "copyTitle": "Copie sua chave agora",
+        "copyDesc": "Esta é a única vez que a chave aparece. Guarde-a em lugar seguro: ela dá acesso a todas as contas da plataforma.",
+        "keyLabel": "Chave de API da plataforma",
+        "copy": "Copiar",
+        "copySuccess": "Chave copiada",
+        "copyFailed": "Não foi possível copiar — selecione o texto e copie à mão",
+        "done": "Concluir",
+        "confirmRevokeTitle": "Revogar \"{name}\"?",
+        "confirmRevokeBody": "O que usa esta chave (o MCP, um script) para de funcionar na hora. Não dá para desfazer: crie uma chave nova se precisar.",
+        "scopeDescriptions": {
+          "read": "Ler a visão geral, as contas (metadados, plano, uso, estado), os planos, as solicitações de plano e a auditoria",
+          "accountsWrite": "Bloquear e desbloquear contas, trocar plano, alterar vencimento, registrar pagamento manual e resolver solicitações de plano"
+        }
+      }
     },
     "requests": {
       "title": "Solicitações de plano",
@@ -5178,7 +5217,12 @@
       "email_reserved_for_platform_owner": "Este e-mail é reservado ao proprietário da plataforma.",
       "email_taken": "Outro usuário já usa este e-mail.",
       "user_not_found": "Usuário não encontrado.",
-      "partial_update": "O e-mail foi alterado, mas o nome não foi salvo."
+      "partial_update": "O e-mail foi alterado, mas o nome não foi salvo.",
+      "invalid_name": "O nome deve ter de 1 a 80 caracteres.",
+      "invalid_scopes": "Escolha ao menos um escopo válido.",
+      "too_many_keys": "Já existem 10 chaves ativas. Revogue uma antes.",
+      "create_failed": "O servidor não conseguiu criar a chave.",
+      "key_not_found": "Chave não encontrada."
     },
     "contactPortal": {
       "section": "Área do contato",
