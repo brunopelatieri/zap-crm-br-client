@@ -36,6 +36,15 @@ export const USAGE_QUOTA_KEYS = [
   // 106): contador `ai_tool_calls:YYYY-MM` (America/Sao_Paulo) decidido
   // por `claim_ai_tool_call`. Ausente = ilimitado.
   'ai_tool_calls_month',
+  // Mensagens ao assistente da plataforma no mês (SPEC 091 A-5, migração
+  // 115): contador `assistant_messages:YYYY-MM` (America/Sao_Paulo)
+  // decidido por `claim_platform_assistant_message`, lido em modo ESTRITO
+  // (vale mesmo com `quotas_enforced` desligado: o custo é do SaaS).
+  // Ausente = 0 (falha fechada, F0 ratificada em 2026-12-09), ao contrário
+  // das quotas acima: o plano que vende o assistente tem de dizer quanto.
+  // A barra de uso só aparece com o recurso no plano e o assistente
+  // configurado (A-18): ver `account-plan.ts`.
+  'assistant_messages_month',
 ] as const;
 
 export type UsageQuotaKey = (typeof USAGE_QUOTA_KEYS)[number];
@@ -105,6 +114,11 @@ export const FEATURE_KEYS = [
   // da área: `plan_feature_strict()`, chave ausente é FALSE; o seed grava
   // o valor explícito em todo plano e `catalog.test.ts` cobra isso.
   'forms_enabled',
+  // Assistente da plataforma no painel do cliente (SPEC 091 A-5). Estrita:
+  // `plan_feature_strict()`, chave ausente é FALSE — o custo é do SaaS, o
+  // padrão tem de ser fechado. O catálogo comercial (quais planos têm) fica
+  // em `supabase/setup/`, nunca em migração.
+  'platform_assistant_enabled',
 ] as const;
 
 export type FeatureKey = (typeof FEATURE_KEYS)[number];

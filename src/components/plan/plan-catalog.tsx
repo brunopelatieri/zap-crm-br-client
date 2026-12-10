@@ -16,6 +16,11 @@ import {
   planChangeErrorKey,
 } from '@/lib/plans/format';
 import { FEATURE_KEYS, USAGE_QUOTA_KEYS } from '@/lib/plans/types';
+import {
+  ASSISTANT_QUOTA_KEY,
+  catalogQuotaLimit,
+  planIncludesAssistant,
+} from '@/lib/platform/assistant/plan';
 import type { PlanCatalogEntry } from '@/hooks/use-account-plan';
 import { PlanCycleDialog } from './plan-cycle-dialog';
 
@@ -188,14 +193,20 @@ export function PlanCatalog({
             </CardHeader>
             <CardContent className="flex flex-1 flex-col gap-3">
               <ul className="flex flex-col gap-1.5 text-sm">
-                {USAGE_QUOTA_KEYS.map((key) => (
+                {USAGE_QUOTA_KEYS.filter(
+                  // SPEC 091 A-18: a quota do assistente só aparece no
+                  // plano que inclui o recurso (ausente = desligado).
+                  (key) =>
+                    key !== ASSISTANT_QUOTA_KEY ||
+                    planIncludesAssistant(plan, {})
+                ).map((key) => (
                   <li
                     key={key}
                     className="text-muted-foreground flex justify-between gap-2"
                   >
                     <span>{tQuota(key)}</span>
                     <span className="text-foreground font-medium">
-                      {formatLimit(plan.limits[key] ?? null, locale)}
+                      {formatLimit(catalogQuotaLimit(plan.limits, key), locale)}
                     </span>
                   </li>
                 ))}

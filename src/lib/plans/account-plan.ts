@@ -23,6 +23,13 @@ import {
   monthMetricKey,
 } from '@/lib/forms/quota';
 import { aiToolCallsMetricKey } from '@/lib/ai/tools/quota';
+import { isPlatformAssistantAvailable } from '@/lib/platform/assistant/config';
+import {
+  ASSISTANT_QUOTA_KEY,
+  assistantMessagesMetricKey,
+  assistantMonthlyLimit,
+  planIncludesAssistant,
+} from '@/lib/platform/assistant/plan';
 import { bucketStatus } from './usage';
 import {
   USAGE_QUOTA_KEYS,
@@ -253,12 +260,34 @@ async function computeUsage(
     ),
     knowledge_documents: formCounterByMetric.get('knowledge_documents') ?? 0,
     ai_tool_calls_month: formCounterByMetric.get(formMetrics[4]) ?? 0,
+    assistant_messages_month: 0,
   };
+
+  // SPEC 091 A-18: a barra do assistente só existe quando o plano efetivo
+  // inclui o recurso E o assistente da plataforma está configurado e
+  // ligado. Sem isso, nenhuma conta vê a linha. A segunda pergunta só é
+  // feita (service role: a config não tem policy) quando a primeira é sim,
+  // e o contador do mês só é lido quando a barra aparece.
+  const showAssistant =
+    planIncludesAssistant(plan, accountPlan.limitOverrides) &&
+    (await isPlatformAssistantAvailable());
+  if (showAssistant) {
+    const { data: assistantCounter } = await supabase
+      .from('account_usage_counters')
+      .select('value')
+      .eq('account_id', accountId)
+      .eq('metric', assistantMessagesMetricKey(new Date()))
+      .maybeSingle();
+    usedByKey.assistant_messages_month = Number(assistantCounter?.value) || 0;
+  }
 
   // USAGE_QUOTA_KEYS, não QUOTA_KEYS: as chaves de segurança da SPEC
   // 069 compartilham o mecanismo de plano, mas não são uso — não têm
   // contador e não viram barra na tela do cliente (§15.3).
-  const buckets: PlanUsageBucket[] = USAGE_QUOTA_KEYS.map((key) => {
+  const visibleKeys = USAGE_QUOTA_KEYS.filter(
+    (key) => key !== ASSISTANT_QUOTA_KEY || showAssistant
+  );
+  const buckets: PlanUsageBucket[] = visibleKeys.map((key) => {
     // Espelha account_effective_limits() (migração 067 §8): com o
     // interruptor desligado, TODA quota é ilimitada — não só quando a
     // trigger é chamada, também quando a UI mostra a barra de uso.
@@ -266,11 +295,17 @@ async function computeUsage(
     // pré-checagem de importação podiam bloquear algo que o banco
     // nunca teria bloqueado.
     const overrideValue = accountPlan.limitOverrides[key];
-    const limit = !quotasEnforced
-      ? null
-      : overrideValue !== undefined
-        ? overrideValue
-        : (plan.limits[key] ?? null);
+    // A quota do assistente é lida em modo estrito pelo banco (115): vale
+    // com o interruptor desligado, e ausente = 0 (falha fechada), então a
+    // barra mostra o mesmo teto que a RPC aplica.
+    const limit =
+      key === ASSISTANT_QUOTA_KEY
+        ? assistantMonthlyLimit(plan.limits, overrideValue)
+        : !quotasEnforced
+          ? null
+          : overrideValue !== undefined
+            ? overrideValue
+            : (plan.limits[key] ?? null);
     const used = usedByKey[key];
     return { key, used, limit, status: bucketStatus(used, limit) };
   });

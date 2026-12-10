@@ -273,7 +273,8 @@
       "form_responses_month": "Respostas de formulário por mês",
       "form_upload_mb": "Uploads de formulários (MB)",
       "knowledge_documents": "Documentos da base de conhecimento da IA",
-      "ai_tool_calls_month": "Chamadas de ferramenta do agente de IA por mês"
+      "ai_tool_calls_month": "Chamadas de ferramenta do agente de IA por mês",
+      "assistant_messages_month": "Mensagens ao assistente por mês"
     },
     "featureLabel": {
       "ai_enabled": "IA (rascunho / auto-resposta)",
@@ -282,7 +283,8 @@
       "broadcasts_enabled": "Disparos em massa",
       "webhooks_out_enabled": "Webhooks de saída",
       "contact_portal_enabled": "Área do contato",
-      "forms_enabled": "Formulários"
+      "forms_enabled": "Formulários",
+      "platform_assistant_enabled": "Assistente do ZAP CRM BR"
     },
     "cycle": {
       "title": "Trocar para {plan}",
