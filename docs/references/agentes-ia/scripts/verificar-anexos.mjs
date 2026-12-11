@@ -13,7 +13,7 @@ import { RAIZ, documento, lerLf } from './comum.mjs';
 // "### ID `caminho`" faria o bloco sumir da conferência sem erro.
 const ANEXOS = {
   'agentes-ia-anexo-a-sql.md': 16,
-  'agentes-ia-anexo-b-codigo.md': 41,
+  'agentes-ia-anexo-b-codigo.md': 42,
 };
 
 let falhas = 0;

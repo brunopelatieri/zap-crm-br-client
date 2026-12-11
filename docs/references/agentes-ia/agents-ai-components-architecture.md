@@ -276,7 +276,7 @@ export async function callProvider(
 2. **Um ponto só monta o turno.** `composeAgentTurn` serve aos quatro modos. O playground usa o prompt do modo `auto_reply` (`compose.ts:136-138`), então o que o administrador vê é o que o cliente receberia.
 3. **Sem SDK de provedor.** `fetch` com `AbortSignal.timeout`, um adaptador por provedor, normalização em `shared.ts`.
 4. **Erro tipado.** `AiError` tem `code` e `status`, e as rotas devolvem `{ error, code }` para os erros de domínio. A tradução pelo `code` na tela é **parcial**: a base de conhecimento, o teste de recuperação, as ferramentas, as ferramentas HTTP, o histórico de chamadas e a aba Ajuste traduzem pelo código; o Setup (`AiConfig`), o Playground, o painel de uso, o histórico de versões do prompt e a faixa do inbox mostram a mensagem em inglês do servidor (`data.error`), com texto traduzido só de reserva. Vários erros nem trazem `code` (401, 403 de papel, 403 do portão de plano, 429, 500 e 400 de validação simples). Guia, seções 21 e 22.1.
-5. **Handoff por sentinela e por ferramenta.** O modelo escreve `[[HANDOFF]]` (`HANDOFF_SENTINEL`, `defaults.ts:31`) ou chama a ferramenta `handoff_to_human`. Gastar os 4 passos sem resposta também vira handoff.
+5. **Handoff por sentinela e por ferramenta.** O modelo escreve `[[HANDOFF]]` (`HANDOFF_SENTINEL`, `untrusted.ts:15`) ou chama a ferramenta `handoff_to_human`. Gastar os 4 passos sem resposta também vira handoff.
 6. **Uso de melhor esforço.** `logAiUsage` nunca lança e é chamado com `void` no caminho feliz da resposta automática e do rascunho: contabilidade não pode atrasar nem derrubar a resposta.
 7. **Transcrição controlada no cliente.** O playground não guarda estado no servidor: a tela envia a transcrição inteira a cada turno.
 
@@ -694,7 +694,7 @@ O prompt é montado por `buildSystemPrompt` (`defaults.ts`): papel, diretrizes, 
 | Anthropic  | `generateAnthropic`  | `https://api.anthropic.com/v1/messages`         | `max_tokens: 1024`            | `normalizeTurnOrder` |
 | OpenRouter | `generateOpenRouter` | `https://openrouter.ai/api/v1/chat/completions` | `max_tokens: 1024`            | `normalizeTurnOrder` |
 
-O limite é `MAX_OUTPUT_TOKENS = 1024` (`defaults.ts:35`). Nenhum adaptador envia `temperature`. Peças comuns em `shared.ts`: `ProviderArgs`, `splitToolTail`, `normalizeUsage` (Anthropic não manda total; o OpenRouter manda `cost`), `toNetworkError` (`timeout` vs `network_error`), `providerHttpError` (`invalid_key`, `insufficient_credits`, `rate_limited`, `data_policy_no_endpoint`, `tools_unsupported`, `provider_error`; o corpo cru nunca é guardado) e o formato OpenAI compartilhado (`toOpenAiMessages`, `toOpenAiTools`, `parseOpenAiChoice`). Guia, seção 8.
+O limite é `MAX_OUTPUT_TOKENS = 1024` (`defaults.ts:45`). Nenhum adaptador envia `temperature`. Peças comuns em `shared.ts`: `ProviderArgs`, `splitToolTail`, `normalizeUsage` (Anthropic não manda total; o OpenRouter manda `cost`), `toNetworkError` (`timeout` vs `network_error`), `providerHttpError` (`invalid_key`, `insufficient_credits`, `rate_limited`, `data_policy_no_endpoint`, `tools_unsupported`, `provider_error`; o corpo cru nunca é guardado) e o formato OpenAI compartilhado (`toOpenAiMessages`, `toOpenAiTools`, `parseOpenAiChoice`). Guia, seção 8.
 
 ### 5.5 Handoff
 

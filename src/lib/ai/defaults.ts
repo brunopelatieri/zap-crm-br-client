@@ -1,7 +1,24 @@
 import type { AiProvider } from './types';
 import { can } from '@/lib/channels/capabilities';
 import type { ChannelType } from '@/lib/channels/types';
-import { TOOL_RESULT_TAG } from './tools/wrap';
+import {
+  BUSINESS_CONTEXT_HEADER,
+  EXAMPLE_TAG,
+  HANDOFF_SENTINEL,
+  KNOWLEDGE_TAG,
+  TOOL_RESULT_TAG,
+  neutralizeUntrusted,
+} from './untrusted';
+
+// The control phrase, the wrapper tags and the neutralizer live in
+// `untrusted.ts` (SPEC 092 D-1); re-exported so no import elsewhere changes.
+export {
+  BUSINESS_CONTEXT_HEADER,
+  EXAMPLE_TAG,
+  HANDOFF_SENTINEL,
+  KNOWLEDGE_TAG,
+  neutralizeUntrusted,
+};
 
 // ============================================================
 // Tunables + prompt scaffold for the AI reply assistant.
@@ -22,13 +39,6 @@ export const AI_PROVIDER_DEFAULT_MODEL: Record<AiProvider, string> = {
   // did not invent facts without a knowledge base). Easy to swap here.
   openrouter: OPENROUTER_DEFAULT_MODEL,
 };
-
-/**
- * Sentinel the model is instructed to emit (in auto-reply mode) when it
- * can't confidently help and a human should take over. Parsed and
- * stripped by `generateReply`.
- */
-export const HANDOFF_SENTINEL = '[[HANDOFF]]';
 
 /** Cap on generated reply length — keeps WhatsApp replies short and
  *  bounds token spend on the caller's own key. */
@@ -198,55 +208,14 @@ export function buildSystemPrompt(args: {
   return parts.join('\n\n');
 }
 
-/** Tag that wraps one knowledge excerpt in the prompt. */
-export const KNOWLEDGE_TAG = 'knowledge_excerpt';
-
-/** Header of the admin's own instructions in the system prompt. */
-export const BUSINESS_CONTEXT_HEADER = 'Business context and instructions:';
-
-/**
- * Neutralize stored third-party text before it goes into the system prompt
- * (knowledge excerpts, approved examples). Pure and idempotent:
- *   - any spelling of the hand-off control phrase (`[[ handoff ]]`) becomes
- *     the inert `[HANDOFF]`;
- *   - an opening or closing tag of any wrapper the prompt uses
- *     (`knowledge_excerpt`, `example`, `tool_result`) loses its `<`;
- *   - a forged copy of the business-instructions header is defused.
- */
-export function neutralizeUntrusted(text: string): string {
-  return (
-    text
-      // Compatibility forms first (full-width and small `<`, full-width
-      // brackets…) and invisible format characters (a zero-width space
-      // inside `knowledge_excerpt`), so the rules below see what the model
-      // will read.
-      .normalize('NFKC')
-      .replace(/\p{Cf}/gu, '')
-      .replace(/\[\[\s*hand\s*-?\s*off\s*\]\]/gi, '[HANDOFF]')
-      // The `<` itself and its HTML entities (a model may read any of them
-      // as the wrapper's own tag); `-`, `_` or a space in the name too.
-      .replace(
-        /(?:<|&lt;|&#0*60;|&#x0*3c;)(\s*\/?\s*)(knowledge[\s_-]*excerpt|example|tool[\s_-]*result)/gi,
-        (_m, slash: string, tag: string) => `‹${slash}${tag}`
-      )
-      .replace(
-        /business\s+context\s+and\s+instructions[^:\n]{0,40}:/gi,
-        '(quoted) business context:'
-      )
-  );
-}
-
-/** Tag that wraps one example in the prompt. */
-export const EXAMPLE_TAG = 'example';
-
 /**
  * Example text is the admin's own approved wording, but it started as a
  * customer's message and is stored text like any other: it must not be able
  * to close its own wrapper or smuggle the hand-off control phrase. Pure.
  */
 export function neutralizeExampleText(text: string): string {
-  // Same rules as the knowledge excerpts (SPEC 089 F8): the old version only
-  // caught the exact `[[HANDOFF]]` and the `<example` tag.
+  // Same rules as the knowledge excerpts and the tool results (SPEC 092 D-1):
+  // one neutralizer for all stored third-party text.
   return neutralizeUntrusted(text);
 }
 

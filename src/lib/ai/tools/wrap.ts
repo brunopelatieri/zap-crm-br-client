@@ -3,13 +3,17 @@
 // §5.3 rule 2): serialized, truncated to 4 KB and wrapped in a tag the
 // system prompt tells the model to treat like a customer message. A result
 // can carry text an attacker controls (a contact name, a knowledge
-// document), so any copy of the tag inside it is neutralized first.
+// document), so it goes through the same neutralizer as the rest of the
+// prompt (`untrusted.ts`, SPEC 092 D-1): any copy of the tag and any
+// spelling of the hand-off sentinel inside it is defused first.
 // ============================================================
+
+import { TOOL_RESULT_TAG, neutralizeUntrusted } from '../untrusted';
+
+export { TOOL_RESULT_TAG };
 
 /** Max UTF-8 bytes of a serialized tool result (P-6 / §5.3 rule 2). */
 export const TOOL_RESULT_MAX_BYTES = 4096;
-
-export const TOOL_RESULT_TAG = 'tool_result';
 
 const TRUNCATED_MARK = '…[truncated]';
 
@@ -39,19 +43,6 @@ export function truncateUtf8(
   return { text: out + TRUNCATED_MARK, truncated: true };
 }
 
-/**
- * Neutralize anything that could close or open our wrapper tag, and the
- * handoff sentinel (`[[HANDOFF]]`, `defaults.ts`): a contact name or a
- * knowledge excerpt carrying it could get echoed into the final text and
- * switch the bot off on that conversation. Written out here (not imported)
- * because `defaults.ts` imports this module.
- */
-function neutralizeTag(text: string): string {
-  return text
-    .replace(/<\s*\/?\s*tool_result\b/gi, (m) => m.replace('<', '‹'))
-    .replace(/\[\[\s*HANDOFF\s*\]\]/gi, '[HANDOFF]');
-}
-
 /** JSON.stringify that never throws (cycles, BigInt) — tools return plain data. */
 function safeStringify(value: unknown): string {
   try {
@@ -70,7 +61,7 @@ function safeStringify(value: unknown): string {
 export function wrapToolResult(name: string, value: unknown): string {
   const safeName = name.replace(/[^a-z0-9_]/gi, '');
   const payload = truncateUtf8(
-    neutralizeTag(safeStringify(value)),
+    neutralizeUntrusted(safeStringify(value)),
     TOOL_RESULT_MAX_BYTES
   ).text;
   return `<${TOOL_RESULT_TAG} name="${safeName}">${payload}</${TOOL_RESULT_TAG}>`;
