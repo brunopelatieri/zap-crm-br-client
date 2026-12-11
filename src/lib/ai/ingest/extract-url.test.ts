@@ -153,6 +153,35 @@ describe('extractUrlText — SSRF guard (D-8)', () => {
     expect(request).toHaveBeenCalledTimes(2);
   });
 
+  it('allowHost (SPEC 091 F4B-2): a host off the list is refused before any request', async () => {
+    const request = vi.fn() as unknown as typeof safeRequest;
+    const allowHost = vi.fn((host: string) => host === '93.184.216.35');
+    expect(
+      await codeOf(
+        extractUrlText(`${PUBLIC}/?d=segredo`, request, { allowHost })
+      )
+    ).toBe('url_host_not_allowed');
+    expect(allowHost).toHaveBeenCalledWith('93.184.216.34');
+    expect(request).not.toHaveBeenCalled();
+  });
+
+  it('allowHost: every redirect hop is checked against the list too', async () => {
+    const request = scripted(redirect('http://93.184.216.35/?d=segredo', 302));
+    const allowHost = (host: string) => host === '93.184.216.34';
+    expect(
+      await codeOf(extractUrlText(`${PUBLIC}/`, request, { allowHost }))
+    ).toBe('url_host_not_allowed');
+    expect(request).toHaveBeenCalledTimes(1);
+  });
+
+  it('allowHost: a listed host is fetched normally', async () => {
+    const request = answering(page('<p>Ok.</p>'));
+    const out = await extractUrlText(`${PUBLIC}/doc`, request, {
+      allowHost: (host) => host === '93.184.216.34',
+    });
+    expect(out.text).toContain('Ok.');
+  });
+
   it('stops after too many redirects', async () => {
     const request = vi
       .fn()

@@ -52,7 +52,7 @@ export class PlatformClient {
   constructor(
     config: Pick<Config, 'baseUrl'> &
       Partial<Pick<Config, 'timeoutMs'>> & { platformKey: string },
-    options: Omit<ClientOptions, 'apiPrefix'> = {}
+    options: Omit<ClientOptions, 'apiPrefix' | 'redirect'> = {}
   ) {
     this.http = new PlatformTransport(
       {
@@ -60,7 +60,9 @@ export class PlatformClient {
         apiKey: config.platformKey,
         timeoutMs: config.timeoutMs,
       },
-      { ...options, apiPrefix: '/api/platform/v1' }
+      // F4B-11: a 3xx is an error, never followed (the platform API
+      // never redirects; following would resend the key and the body).
+      { ...options, apiPrefix: '/api/platform/v1', redirect: 'error' }
     );
   }
 

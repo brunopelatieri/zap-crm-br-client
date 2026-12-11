@@ -9,7 +9,7 @@ Este diretório reúne tudo o que é preciso para construir, em **outro projeto*
 | 1     | [`agentes-ia-referencia.md`](./agentes-ia-referencia.md)                         | Entrada: arquitetura neutra, portas, segurança, adaptação, extensão, roteiro e apêndices A a F |
 | 2     | [`agentes-ia-guia-de-reproducao.md`](./agentes-ia-guia-de-reproducao.md)         | Como cada peça funciona, seção por seção (27 seções), com contratos exatos dos módulos puros   |
 | 3     | [`agentes-ia-anexo-a-sql.md`](./agentes-ia-anexo-a-sql.md)                       | SQL literal das 16 migrações da feature                                                        |
-| 4     | [`agentes-ia-anexo-b-codigo.md`](./agentes-ia-anexo-b-codigo.md)                 | Código literal de 41 arquivos TypeScript centrais                                              |
+| 4     | [`agentes-ia-anexo-b-codigo.md`](./agentes-ia-anexo-b-codigo.md)                 | Código literal de 42 arquivos TypeScript centrais                                              |
 | 5     | [`agents-ai-components-architecture.md`](./agents-ai-components-architecture.md) | A tela: componentes, abas e como cada um conversa com as rotas                                 |
 | -     | [`scripts/`](./scripts/)                                                         | Conferência do conjunto contra o código e apoio à reprodução às cegas (abaixo)                 |
 

@@ -22,33 +22,46 @@
 // ============================================================
 
 // A bare domain is ANY `label.label…tld` with an alphabetic TLD of 2 to 24
-// letters (Unicode letters too: `пример.рф`). A list of TLDs left `.de`,
-// `.click` and every other one out, and WhatsApp turns those into tappable
-// links (SPEC 089 F8: code review and adversarial pass). An IPv4 literal is
-// a link too. The cost is a rare false positive (`Sr.Silva` with no space),
-// which only hands the conversation to a human.
+// letters (Unicode letters too: `пример.рф`) or a punycode one (`xn--p1ai`). A
+// list of TLDs left `.de`, `.click` and every other one out, and WhatsApp
+// turns those into tappable links (SPEC 089 F8: code review and adversarial
+// pass). An IPv4 literal is a link too. The cost is a rare false positive
+// (`Sr.Silva` with no space), which only hands the conversation to a human.
 const LABEL = String.raw`[\p{L}\p{N}](?:[\p{L}\p{N}\-]{0,61}[\p{L}\p{N}])?`;
 const OCTET = String.raw`(?:25[0-5]|2[0-4]\d|1?\d?\d)`;
 const REST = String.raw`(?::\d{1,5})?(?:[\/?#][^\s<>"'\x60]*)?`;
+// Punycode first, so `xn--p1ai` is not cut at the first `-`.
+const TLD = String.raw`(?:xn--[a-z0-9]{1,59}|\p{L}{2,24})`;
 
 // One alternation, scanned left to right: a scheme link, a `www.` link, a
 // bare domain or an IPv4 literal (each with an optional port and path). A
-// bare domain right after `@` (an e-mail address) or inside a longer word is
-// not a link; `_` is a separator (`foo_evil.com` holds `evil.com`).
+// bare domain is not a link when it starts glued to a letter, a digit or `@`
+// (the middle of a longer word or an e-mail address), nor right after
+// "letter/digit/@ + dot" (the middle of a domain or of an e-mail: `x.evil.com`
+// holds no `evil.com` of its own). After `.`, `-`, `/` or `//` it IS found
+// (`ftp://host`, `//host`, `/host`, `...host`, `-host`): a scheme list would
+// always be incomplete, and any host outside the trusted text is held.
+// `_` is a separator (`foo_evil.com` holds `evil.com`).
 const LINK_RE = new RegExp(
   String.raw`https?:\/\/[^\s<>"'\x60]+` +
     String.raw`|(?<![\p{L}\p{N}])www\.[^\s<>"'\x60]+` +
-    String.raw`|(?<![@\p{L}\p{N}.\-\/])(?:${LABEL}\.)+\p{L}{2,24}(?![\p{L}\p{N}\-])${REST}` +
+    String.raw`|(?<![@\p{L}\p{N}])(?<![@\p{L}\p{N}]\.)(?:${LABEL}\.)+${TLD}(?![\p{L}\p{N}])${REST}` +
     String.raw`|(?<![\p{N}.])(?:${OCTET}\.){3}${OCTET}(?![\p{N}])${REST}`,
   'giu'
 );
+
+/**
+ * Full-width, ideographic and half-width full stops: whoever reads the link
+ * (IDNA) takes them as `.`, so the search must too.
+ */
+const ALT_DOTS = /[。．｡]/g;
 
 const TRAILING_PUNCT = /[.,;:!?)\]}'"»”’]+$/;
 
 /** Every link-looking piece of `text`, trailing punctuation removed. */
 export function extractLinks(text: string): string[] {
   const out: string[] = [];
-  for (const m of text.matchAll(LINK_RE)) {
+  for (const m of text.replace(ALT_DOTS, '.').matchAll(LINK_RE)) {
     const link = m[0].replace(TRAILING_PUNCT, '');
     if (link) out.push(link);
   }

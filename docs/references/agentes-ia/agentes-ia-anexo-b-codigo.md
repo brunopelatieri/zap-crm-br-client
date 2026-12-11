@@ -1,12 +1,12 @@
 # Agentes de IA — Anexo B: código literal dos módulos centrais
 
-> **O que é.** A cópia literal de 41 arquivos TypeScript da feature de Agentes de IA do ZAP CRM BR: os contratos, os adaptadores de provedor, o laço de ferramentas, o transporte seguro, a composição do prompt, a base de conhecimento, a resposta automática e o mascaramento.
+> **O que é.** A cópia literal de 42 arquivos TypeScript da feature de Agentes de IA do ZAP CRM BR: os contratos, os adaptadores de provedor, o laço de ferramentas, o transporte seguro, a composição do prompt, a base de conhecimento, a resposta automática e o mascaramento.
 >
 > **Para que serve.** Reconstruir cada módulo sem abrir o repositório de origem, e conferir a descrição em prosa do guia contra o código real. **Quando pular:** na primeira leitura. Comece por [`agentes-ia-referencia.md`](./agentes-ia-referencia.md); venha aqui quando for escrever o módulo.
 >
-> **Situação.** `[implementado e verificado]`: cada bloco é o arquivo copiado por script, sem edição, com o código verificado no commit `2043a73` (2026-11-30). Texto revisado em 2026-11-30 sobre o commit `93b047d`, com `src/`, `supabase/` e `scripts/` inalterados desde `2043a73` (`git diff --stat` vazio); os 41 blocos foram comparados de novo com os arquivos de origem e continuam idênticos. A conferência de que a cópia é fiel foi feita por comparação automática depois da formatação (referência, apêndice E). O que **não** está aqui: as rotas HTTP, a tela, os extratores de arquivo e de URL, o conversor de HTML, a ferramenta HTTP da conta (`http.ts`, `http-schema.ts`, `http-headers.ts`, `custom-tools.ts`), as ferramentas de negócio e etiqueta, o restante do ajuste do agente e os testes. Para esses, vale a descrição do guia.
+> **Situação.** `[implementado e verificado]`: cada bloco é o arquivo copiado por script, sem edição, com o código verificado no commit `2043a73` (2026-11-30). Texto revisado em 2026-11-30 sobre o commit `93b047d`, com `src/`, `supabase/` e `scripts/` inalterados desde `2043a73` (`git diff --stat` vazio); os 42 blocos foram comparados de novo com os arquivos de origem e continuam idênticos. A conferência de que a cópia é fiel foi feita por comparação automática depois da formatação (referência, apêndice E). O que **não** está aqui: as rotas HTTP, a tela, os extratores de arquivo e de URL, o conversor de HTML, a ferramenta HTTP da conta (`http.ts`, `http-schema.ts`, `http-headers.ts`, `custom-tools.ts`), as ferramentas de negócio e etiqueta, o restante do ajuste do agente e os testes. Para esses, vale a descrição do guia.
 >
-> **O código daqui inclui os defeitos conhecidos do original.** Copiar um bloco literalmente copia também o que a referência registra no apêndice F, por exemplo a troca do sentinela de handoff em passada única (`tools/wrap.ts` e `defaults.ts`, item 3), o portão de respondedores concorrentes que ignora erro de consulta e os `UPDATE` de serviço sem filtro de inquilino (`auto-reply.ts` e `context.ts`, itens 7, 8 e 9). Os blocos ficam como estão, para continuarem iguais à origem; a correção sugerida de cada um, e a ordem em que vale corrigir, estão no apêndice F da referência. Aplique-as no seu projeto **antes** de pôr o código em produção.
+> **O código daqui inclui os defeitos conhecidos do original.** Copiar um bloco literalmente copia também o que a referência registra no apêndice F, por exemplo o portão de respondedores concorrentes que ignora erro de consulta e os `UPDATE` de serviço sem filtro de inquilino (`auto-reply.ts` e `context.ts`, itens 7, 8 e 9). Os blocos ficam como estão, para continuarem iguais à origem; a correção sugerida de cada um, e a ordem em que vale corrigir, estão no apêndice F da referência. Aplique-as no seu projeto **antes** de pôr o código em produção.
 >
 > **Conjunto.** [`agentes-ia-referencia.md`](./agentes-ia-referencia.md) (por onde começar) · [`agentes-ia-guia-de-reproducao.md`](./agentes-ia-guia-de-reproducao.md) (como cada peça funciona) · [`agentes-ia-anexo-a-sql.md`](./agentes-ia-anexo-a-sql.md) (SQL literal) · Anexo B (este) · [`agents-ai-components-architecture.md`](./agents-ai-components-architecture.md) (interface).
 
@@ -56,6 +56,7 @@
   - [B.5.3 `src/lib/ai/context.ts`](#b53-srclibaicontextts)
   - [B.5.4 `src/lib/ai/handoff.ts`](#b54-srclibaihandoffts)
   - [B.5.5 `src/lib/ai/output-guard.ts`](#b55-srclibaioutput-guardts)
+  - [B.5.6 `src/lib/ai/untrusted.ts`](#b56-srclibaiuntrustedts)
 - [B.6 Base de conhecimento](#b6-base-de-conhecimento)
   - [B.6.1 `src/lib/ai/chunk.ts`](#b61-srclibaichunkts)
   - [B.6.2 `src/lib/ai/ingest/markdown-heading.ts`](#b62-srclibaiingestmarkdown-headingts)
@@ -82,7 +83,7 @@ Os tipos de que todo o resto depende. Copie primeiro. `tools/types.ts` importa `
 
 ### B.1.1 `src/lib/ai/types.ts`
 
-**Cópia literal** (280 linhas). Reaproveitável como está. Tipos neutros de provedor, `AiConfig`, `AiError`, `partialOf`.
+**Cópia literal** (301 linhas). Reaproveitável como está. Tipos neutros de provedor, `AiConfig`, `AiError`, `partialOf`.
 
 ```ts
 // ============================================================
@@ -152,6 +153,14 @@ export interface EmbeddingsTarget {
  */
 export interface AiProviderOptions {
   denyDataCollection: boolean;
+  /**
+   * SPEC 091 F3: ask OpenRouter for `reasoning: { enabled: false }`. Set
+   * only by the platform assistant's turn (never parsed from an account's
+   * `provider_options`); absent = the model's default. A model that
+   * requires reasoning rejects it with a 400: the adapter then retries once
+   * without it. The OpenAI and Anthropic adapters ignore it.
+   */
+  disableReasoning?: boolean;
 }
 
 /**
@@ -358,11 +367,24 @@ export class AiError extends Error {
    * can still record the usage and the quota stays honest.
    */
   partial?: PartialTurn;
-  constructor(message: string, opts: { code?: string; status?: number } = {}) {
+  /**
+   * HTTP status the provider answered, when the error came from its HTTP
+   * response (`providerHttpError`). `status` is what the app answers; this
+   * is what the provider said (404 = the model does not exist, SPEC 090
+   * Q-15).
+   */
+  readonly upstreamStatus?: number;
+  constructor(
+    message: string,
+    opts: { code?: string; status?: number; upstreamStatus?: number } = {}
+  ) {
     super(message);
     this.name = 'AiError';
     this.code = opts.code ?? 'ai_error';
     this.status = opts.status ?? 502;
+    if (opts.upstreamStatus !== undefined) {
+      this.upstreamStatus = opts.upstreamStatus;
+    }
   }
 }
 ```
@@ -586,7 +608,7 @@ Adaptadores em `fetch`, sem SDK. Só o OpenRouter foi medido com chave real em t
 
 ### B.2.1 `src/lib/ai/providers/shared.ts`
 
-**Cópia literal** (393 linhas). Reaproveitável. Erros HTTP, normalização de uso e de turnos (`mergeConsecutive`, `normalizeTurnOrder`, `splitToolTail`), formato OpenAI de mensagens e ferramentas.
+**Cópia literal** (394 linhas). Reaproveitável. Erros HTTP, normalização de uso e de turnos (`mergeConsecutive`, `normalizeTurnOrder`, `splitToolTail`), formato OpenAI de mensagens e ferramentas.
 
 ```ts
 import {
@@ -767,6 +789,7 @@ export async function providerHttpError(
     // Surface an auth failure as 401 so the settings "Test key" button
     // can show "invalid key"; everything else is an upstream 502.
     status: code === 'invalid_key' ? 401 : 502,
+    upstreamStatus: status,
   });
 }
 
@@ -1306,7 +1329,7 @@ export async function generateAnthropic(
 
 ### B.2.4 `src/lib/ai/providers/openrouter.ts`
 
-**Cópia literal** (161 linhas). Reaproveitável, **trocando** o título fixo do aplicativo e a URL de reserva do cabeçalho `HTTP-Referer`, que são do projeto original.
+**Cópia literal** (185 linhas). Reaproveitável, **trocando** o título fixo do aplicativo e a URL de reserva do cabeçalho `HTTP-Referer`, que são do projeto original.
 
 ```ts
 import { AiError, type ProviderResult } from '../types';
@@ -1366,6 +1389,8 @@ interface OpenRouterResponse {
  *
  * Reasoning is left at the model's default on purpose (F0 §1.7): forcing
  * `reasoning.enabled = false` is rejected by models that require it.
+ * Only `providerOptions.disableReasoning` (the platform assistant, SPEC 091
+ * F3) asks for it, with one retry without it on such a 400.
  */
 export async function generateOpenRouter(
   args: ProviderArgs
@@ -1394,21 +1419,43 @@ export async function generateOpenRouter(
     body.tools = toOpenAiTools(tools);
     body.tool_choice = 'auto';
   }
-
-  let res: Response;
-  try {
-    res = await fetch(OPENROUTER_CHAT_URL, {
-      method: 'POST',
-      headers: openRouterHeaders(apiKey),
-      body: JSON.stringify(body),
-      signal: AbortSignal.timeout(timeoutMs),
-    });
-  } catch (err) {
-    throw toNetworkError(err);
+  // SPEC 091 F3: the platform assistant turns reasoning off explicitly.
+  if (providerOptions?.disableReasoning) {
+    body.reasoning = { enabled: false };
   }
 
+  const post = async (): Promise<Response> => {
+    try {
+      return await fetch(OPENROUTER_CHAT_URL, {
+        method: 'POST',
+        headers: openRouterHeaders(apiKey),
+        body: JSON.stringify(body),
+        signal: AbortSignal.timeout(timeoutMs),
+      });
+    } catch (err) {
+      throw toNetworkError(err);
+    }
+  };
+
+  let res = await post();
   if (!res.ok) {
-    throw await providerHttpError('OpenRouter', res);
+    const err = await providerHttpError('OpenRouter', res);
+    // A model that requires reasoning rejects `enabled: false` with a 400
+    // naming it (F0 §1.7): one retry with the model's default.
+    if (
+      body.reasoning !== undefined &&
+      err.upstreamStatus === 400 &&
+      /reasoning/i.test(err.message)
+    ) {
+      console.warn(
+        '[openrouter] model rejected reasoning.enabled=false; retrying with its default'
+      );
+      delete body.reasoning;
+      res = await post();
+      if (!res.ok) throw await providerHttpError('OpenRouter', res);
+    } else {
+      throw err;
+    }
   }
 
   const data = (await res
@@ -1474,7 +1521,7 @@ export async function validateOpenRouterKey(
 
 ### B.2.5 `src/lib/ai/generate.ts`
 
-**Cópia literal** (137 linhas). Reaproveitável. Seletor de provedor, `generateReply` (com e sem ferramentas) e `parseGeneration` (sentinela de handoff).
+**Cópia literal** (186 linhas). Reaproveitável. Seletor de provedor, `generateReply` (com e sem ferramentas) e `parseGeneration` (sentinela de handoff).
 
 ```ts
 import {
@@ -1491,7 +1538,12 @@ import { HANDOFF_SENTINEL, aiRequestTimeoutMs } from './defaults';
 import { generateOpenAi } from './providers/openai';
 import { generateAnthropic } from './providers/anthropic';
 import { generateOpenRouter } from './providers/openrouter';
-import { DEFAULT_AGENT_LIMITS, runAgentTurn } from './agent-loop';
+import {
+  DEFAULT_AGENT_LIMITS,
+  MAX_CALLS_PER_TURN,
+  runAgentTurn,
+  type AgentLimits,
+} from './agent-loop';
 import type { AgentTool, ToolContext } from './tools/types';
 
 export interface GenerateArgs {
@@ -1510,6 +1562,50 @@ export interface GenerateArgs {
   /** The prompt without the tools paragraph, for the "model rejects
    *  tools" retry (`ComposedTurn.fallbackSystemPrompt`). */
   fallbackSystemPrompt?: string;
+  /**
+   * Tighter loop limits for one caller (SPEC 091 S-2: the platform
+   * assistant pays for every turn itself). Absent = `DEFAULT_AGENT_LIMITS`,
+   * exactly as before: the account agent never passes this.
+   */
+  limits?: AgentLimitOverrides;
+}
+
+/** What a caller may tighten; the deadline and the timeouts stay global. */
+export type AgentLimitOverrides = Partial<
+  Pick<AgentLimits, 'maxSteps' | 'maxCallsPerStep' | 'maxCallsPerTurn'>
+>;
+
+/**
+ * The loop limits of one turn. Without overrides it is the very object the
+ * account agent always used; an override only ever LOWERS a limit (a value
+ * above the default, zero, negative or non-integer is ignored).
+ */
+export function agentLimitsFor(
+  timeoutMs: number,
+  overrides?: AgentLimitOverrides
+): AgentLimits {
+  const limits: AgentLimits = {
+    ...DEFAULT_AGENT_LIMITS,
+    callTimeoutMs: timeoutMs,
+  };
+  if (!overrides) return limits;
+  const lower = (value: number | undefined, ceiling: number) =>
+    typeof value === 'number' &&
+    Number.isInteger(value) &&
+    value >= 1 &&
+    value < ceiling
+      ? value
+      : undefined;
+  const steps = lower(overrides.maxSteps, limits.maxSteps);
+  if (steps !== undefined) limits.maxSteps = steps;
+  const perStep = lower(overrides.maxCallsPerStep, limits.maxCallsPerStep);
+  if (perStep !== undefined) limits.maxCallsPerStep = perStep;
+  const perTurn = lower(
+    overrides.maxCallsPerTurn,
+    limits.maxCallsPerTurn ?? MAX_CALLS_PER_TURN
+  );
+  if (perTurn !== undefined) limits.maxCallsPerTurn = perTurn;
+  return limits;
 }
 
 /** One call to the account's provider (the adapter switch). */
@@ -1577,7 +1673,7 @@ export async function generateReply(
     messages,
     tools,
     ctx: toolContext,
-    limits: { ...DEFAULT_AGENT_LIMITS, callTimeoutMs: timeoutMs },
+    limits: agentLimitsFor(timeoutMs, args.limits),
   });
   const parsed = parseGeneration(turn.text, turn.usage);
   return {
@@ -2182,7 +2278,7 @@ export async function runAgentTurn(
 
 ### B.3.2 `src/lib/ai/tools/wrap.ts`
 
-**Cópia literal** (77 linhas). Reaproveitável. `wrapToolResult` e `truncateUtf8`. A neutralização daqui (`neutralizeTag`) é mais estreita que `neutralizeUntrusted` de `defaults.ts` (B.5.1).
+**Cópia literal** (68 linhas). Reaproveitável. `wrapToolResult` e `truncateUtf8`. A neutralização do resultado usa o `neutralizeUntrusted` de `untrusted.ts` (B.5.6), o mesmo do prompt.
 
 ```ts
 // ============================================================
@@ -2190,13 +2286,17 @@ export async function runAgentTurn(
 // §5.3 rule 2): serialized, truncated to 4 KB and wrapped in a tag the
 // system prompt tells the model to treat like a customer message. A result
 // can carry text an attacker controls (a contact name, a knowledge
-// document), so any copy of the tag inside it is neutralized first.
+// document), so it goes through the same neutralizer as the rest of the
+// prompt (`untrusted.ts`, SPEC 092 D-1): any copy of the tag and any
+// spelling of the hand-off sentinel inside it is defused first.
 // ============================================================
+
+import { TOOL_RESULT_TAG, neutralizeUntrusted } from '../untrusted';
+
+export { TOOL_RESULT_TAG };
 
 /** Max UTF-8 bytes of a serialized tool result (P-6 / §5.3 rule 2). */
 export const TOOL_RESULT_MAX_BYTES = 4096;
-
-export const TOOL_RESULT_TAG = 'tool_result';
 
 const TRUNCATED_MARK = '…[truncated]';
 
@@ -2226,19 +2326,6 @@ export function truncateUtf8(
   return { text: out + TRUNCATED_MARK, truncated: true };
 }
 
-/**
- * Neutralize anything that could close or open our wrapper tag, and the
- * handoff sentinel (`[[HANDOFF]]`, `defaults.ts`): a contact name or a
- * knowledge excerpt carrying it could get echoed into the final text and
- * switch the bot off on that conversation. Written out here (not imported)
- * because `defaults.ts` imports this module.
- */
-function neutralizeTag(text: string): string {
-  return text
-    .replace(/<\s*\/?\s*tool_result\b/gi, (m) => m.replace('<', '‹'))
-    .replace(/\[\[\s*HANDOFF\s*\]\]/gi, '[HANDOFF]');
-}
-
 /** JSON.stringify that never throws (cycles, BigInt) — tools return plain data. */
 function safeStringify(value: unknown): string {
   try {
@@ -2257,7 +2344,7 @@ function safeStringify(value: unknown): string {
 export function wrapToolResult(name: string, value: unknown): string {
   const safeName = name.replace(/[^a-z0-9_]/gi, '');
   const payload = truncateUtf8(
-    neutralizeTag(safeStringify(value)),
+    neutralizeUntrusted(safeStringify(value)),
     TOOL_RESULT_MAX_BYTES
   ).text;
   return `<${TOOL_RESULT_TAG} name="${safeName}">${payload}</${TOOL_RESULT_TAG}>`;
@@ -4262,13 +4349,30 @@ O texto fixo do prompt cita WhatsApp e CRM: reescreva o primeiro bloco para o se
 
 ### B.5.1 `src/lib/ai/defaults.ts`
 
-**Cópia literal** (277 linhas). Estrutura reaproveitável; texto do bloco 1 e a capacidade de canal são do CRM. Constantes, `buildSystemPrompt`, `neutralizeUntrusted`, `buildExamplesBlock`.
+**Cópia literal** (246 linhas). Estrutura reaproveitável; texto do bloco 1 e a capacidade de canal são do CRM. Constantes, `buildSystemPrompt`, `buildExamplesBlock`; reexporta de `untrusted.ts` (B.5.6) o sentinela, as tags, o cabeçalho e `neutralizeUntrusted`.
 
 ```ts
 import type { AiProvider } from './types';
 import { can } from '@/lib/channels/capabilities';
 import type { ChannelType } from '@/lib/channels/types';
-import { TOOL_RESULT_TAG } from './tools/wrap';
+import {
+  BUSINESS_CONTEXT_HEADER,
+  EXAMPLE_TAG,
+  HANDOFF_SENTINEL,
+  KNOWLEDGE_TAG,
+  TOOL_RESULT_TAG,
+  neutralizeUntrusted,
+} from './untrusted';
+
+// The control phrase, the wrapper tags and the neutralizer live in
+// `untrusted.ts` (SPEC 092 D-1); re-exported so no import elsewhere changes.
+export {
+  BUSINESS_CONTEXT_HEADER,
+  EXAMPLE_TAG,
+  HANDOFF_SENTINEL,
+  KNOWLEDGE_TAG,
+  neutralizeUntrusted,
+};
 
 // ============================================================
 // Tunables + prompt scaffold for the AI reply assistant.
@@ -4289,13 +4393,6 @@ export const AI_PROVIDER_DEFAULT_MODEL: Record<AiProvider, string> = {
   // did not invent facts without a knowledge base). Easy to swap here.
   openrouter: OPENROUTER_DEFAULT_MODEL,
 };
-
-/**
- * Sentinel the model is instructed to emit (in auto-reply mode) when it
- * can't confidently help and a human should take over. Parsed and
- * stripped by `generateReply`.
- */
-export const HANDOFF_SENTINEL = '[[HANDOFF]]';
 
 /** Cap on generated reply length — keeps WhatsApp replies short and
  *  bounds token spend on the caller's own key. */
@@ -4465,55 +4562,14 @@ export function buildSystemPrompt(args: {
   return parts.join('\n\n');
 }
 
-/** Tag that wraps one knowledge excerpt in the prompt. */
-export const KNOWLEDGE_TAG = 'knowledge_excerpt';
-
-/** Header of the admin's own instructions in the system prompt. */
-export const BUSINESS_CONTEXT_HEADER = 'Business context and instructions:';
-
-/**
- * Neutralize stored third-party text before it goes into the system prompt
- * (knowledge excerpts, approved examples). Pure and idempotent:
- *   - any spelling of the hand-off control phrase (`[[ handoff ]]`) becomes
- *     the inert `[HANDOFF]`;
- *   - an opening or closing tag of any wrapper the prompt uses
- *     (`knowledge_excerpt`, `example`, `tool_result`) loses its `<`;
- *   - a forged copy of the business-instructions header is defused.
- */
-export function neutralizeUntrusted(text: string): string {
-  return (
-    text
-      // Compatibility forms first (full-width and small `<`, full-width
-      // brackets…) and invisible format characters (a zero-width space
-      // inside `knowledge_excerpt`), so the rules below see what the model
-      // will read.
-      .normalize('NFKC')
-      .replace(/\p{Cf}/gu, '')
-      .replace(/\[\[\s*hand\s*-?\s*off\s*\]\]/gi, '[HANDOFF]')
-      // The `<` itself and its HTML entities (a model may read any of them
-      // as the wrapper's own tag); `-`, `_` or a space in the name too.
-      .replace(
-        /(?:<|&lt;|&#0*60;|&#x0*3c;)(\s*\/?\s*)(knowledge[\s_-]*excerpt|example|tool[\s_-]*result)/gi,
-        (_m, slash: string, tag: string) => `‹${slash}${tag}`
-      )
-      .replace(
-        /business\s+context\s+and\s+instructions[^:\n]{0,40}:/gi,
-        '(quoted) business context:'
-      )
-  );
-}
-
-/** Tag that wraps one example in the prompt. */
-export const EXAMPLE_TAG = 'example';
-
 /**
  * Example text is the admin's own approved wording, but it started as a
  * customer's message and is stored text like any other: it must not be able
  * to close its own wrapper or smuggle the hand-off control phrase. Pure.
  */
 export function neutralizeExampleText(text: string): string {
-  // Same rules as the knowledge excerpts (SPEC 089 F8): the old version only
-  // caught the exact `[[HANDOFF]]` and the `<example` tag.
+  // Same rules as the knowledge excerpts and the tool results (SPEC 092 D-1):
+  // one neutralizer for all stored third-party text.
   return neutralizeUntrusted(text);
 }
 
@@ -4844,7 +4900,7 @@ function truncate(text: string, max: number): string {
 
 ### B.5.5 `src/lib/ai/output-guard.ts`
 
-**Cópia literal** (118 linhas). Reaproveitável. Guarda de links da resposta automática. Puro.
+**Cópia literal** (131 linhas). Reaproveitável. Guarda de links da resposta automática. Puro.
 
 ```ts
 // ============================================================
@@ -4871,33 +4927,46 @@ function truncate(text: string, max: number): string {
 // ============================================================
 
 // A bare domain is ANY `label.label…tld` with an alphabetic TLD of 2 to 24
-// letters (Unicode letters too: `пример.рф`). A list of TLDs left `.de`,
-// `.click` and every other one out, and WhatsApp turns those into tappable
-// links (SPEC 089 F8: code review and adversarial pass). An IPv4 literal is
-// a link too. The cost is a rare false positive (`Sr.Silva` with no space),
-// which only hands the conversation to a human.
+// letters (Unicode letters too: `пример.рф`) or a punycode one (`xn--p1ai`). A
+// list of TLDs left `.de`, `.click` and every other one out, and WhatsApp
+// turns those into tappable links (SPEC 089 F8: code review and adversarial
+// pass). An IPv4 literal is a link too. The cost is a rare false positive
+// (`Sr.Silva` with no space), which only hands the conversation to a human.
 const LABEL = String.raw`[\p{L}\p{N}](?:[\p{L}\p{N}\-]{0,61}[\p{L}\p{N}])?`;
 const OCTET = String.raw`(?:25[0-5]|2[0-4]\d|1?\d?\d)`;
 const REST = String.raw`(?::\d{1,5})?(?:[\/?#][^\s<>"'\x60]*)?`;
+// Punycode first, so `xn--p1ai` is not cut at the first `-`.
+const TLD = String.raw`(?:xn--[a-z0-9]{1,59}|\p{L}{2,24})`;
 
 // One alternation, scanned left to right: a scheme link, a `www.` link, a
 // bare domain or an IPv4 literal (each with an optional port and path). A
-// bare domain right after `@` (an e-mail address) or inside a longer word is
-// not a link; `_` is a separator (`foo_evil.com` holds `evil.com`).
+// bare domain is not a link when it starts glued to a letter, a digit or `@`
+// (the middle of a longer word or an e-mail address), nor right after
+// "letter/digit/@ + dot" (the middle of a domain or of an e-mail: `x.evil.com`
+// holds no `evil.com` of its own). After `.`, `-`, `/` or `//` it IS found
+// (`ftp://host`, `//host`, `/host`, `...host`, `-host`): a scheme list would
+// always be incomplete, and any host outside the trusted text is held.
+// `_` is a separator (`foo_evil.com` holds `evil.com`).
 const LINK_RE = new RegExp(
   String.raw`https?:\/\/[^\s<>"'\x60]+` +
     String.raw`|(?<![\p{L}\p{N}])www\.[^\s<>"'\x60]+` +
-    String.raw`|(?<![@\p{L}\p{N}.\-\/])(?:${LABEL}\.)+\p{L}{2,24}(?![\p{L}\p{N}\-])${REST}` +
+    String.raw`|(?<![@\p{L}\p{N}])(?<![@\p{L}\p{N}]\.)(?:${LABEL}\.)+${TLD}(?![\p{L}\p{N}])${REST}` +
     String.raw`|(?<![\p{N}.])(?:${OCTET}\.){3}${OCTET}(?![\p{N}])${REST}`,
   'giu'
 );
+
+/**
+ * Full-width, ideographic and half-width full stops: whoever reads the link
+ * (IDNA) takes them as `.`, so the search must too.
+ */
+const ALT_DOTS = /[。．｡]/g;
 
 const TRAILING_PUNCT = /[.,;:!?)\]}'"»”’]+$/;
 
 /** Every link-looking piece of `text`, trailing punctuation removed. */
 export function extractLinks(text: string): string[] {
   const out: string[] = [];
-  for (const m of text.matchAll(LINK_RE)) {
+  for (const m of text.replace(ALT_DOTS, '.').matchAll(LINK_RE)) {
     const link = m[0].replace(TRAILING_PUNCT, '');
     if (link) out.push(link);
   }
@@ -4964,6 +5033,130 @@ export function findDisallowedLinks(
     if (n.bare && trustedHosts.has(n.host)) return false;
     return true;
   });
+}
+```
+
+### B.5.6 `src/lib/ai/untrusted.ts`
+
+**Cópia literal** (117 linhas). Reaproveitável. Módulo folha, sem import de outro arquivo da feature: o neutralizador único do texto de terceiros (sentinela de handoff, tags de embrulho e cabeçalho das instruções). Copie **antes** de B.5.1 e B.3.2, que o usam.
+
+```ts
+// ============================================================
+// The one neutralizer for every piece of untrusted text that enters a prompt
+// (SPEC 092 D-1): knowledge excerpts, approved examples and tool results.
+//
+// Leaf module on purpose: it imports nothing from `src/lib/ai/`, so both
+// `defaults.ts` and `tools/wrap.ts` can use it without a cycle. Both re-export
+// the constants below under the same names, so no import elsewhere changes.
+// ============================================================
+
+/**
+ * Sentinel the model is instructed to emit (in auto-reply mode) when it
+ * can't confidently help and a human should take over. Parsed and
+ * stripped by `generateReply`.
+ */
+export const HANDOFF_SENTINEL = '[[HANDOFF]]';
+
+/** Tag that wraps one knowledge excerpt in the prompt. */
+export const KNOWLEDGE_TAG = 'knowledge_excerpt';
+
+/** Tag that wraps one example in the prompt. */
+export const EXAMPLE_TAG = 'example';
+
+/** Tag that wraps one tool result going back to the model. */
+export const TOOL_RESULT_TAG = 'tool_result';
+
+/** Header of the admin's own instructions in the system prompt. */
+export const BUSINESS_CONTEXT_HEADER = 'Business context and instructions:';
+
+/** The words of the control phrase, in any case, with `-` or spaces inside. */
+// `\s*-?\s*` would be quadratic on a long run of spaces; two alternatives are not.
+const SENTINEL_CORE_RE = /hand(?:\s*-\s*|\s*)off/gi;
+
+/**
+ * Turn every spelling of the hand-off control phrase into the inert
+ * `[HANDOFF]`: `handoff` / `hand-off` / `hand off` with any number of `[`
+ * (spaces between them allowed) before it and any number of `]` after it.
+ * Consuming ALL the brackets is what makes the output safe: a single pass can
+ * never leave a `[` or `]` touching the inert `[HANDOFF]`, so `[[HANDOFF]]` is
+ * never in the output (`[[[HANDOFF]]]` used to become `[[HANDOFF]]`).
+ *
+ * Written as a scan around the words, not as one regex with a leading
+ * `(?:\[\s*)+`: that form is quadratic on a long run of `[` (100 thousand of
+ * them freeze the process for ~30 s) and the text here is stored third-party
+ * data of any size.
+ */
+export function neutralizeHandoffSentinel(text: string): string {
+  let out = '';
+  let last = 0;
+  for (const m of text.matchAll(SENTINEL_CORE_RE)) {
+    // Left: the `[` run, spaces allowed between them (not before the first).
+    let start = m.index;
+    let sawOpen = false;
+    for (let i = m.index; i > last; i--) {
+      const c = text[i - 1];
+      if (c === '[') {
+        sawOpen = true;
+        start = i - 1;
+      } else if (!/\s/.test(c)) break;
+    }
+    // Right: the `]` run, spaces allowed between them (not after the last).
+    let end = m.index + m[0].length;
+    let sawClose = false;
+    for (let i = end; i < text.length; i++) {
+      const c = text[i];
+      if (c === ']') {
+        sawClose = true;
+        end = i + 1;
+      } else if (!/\s/.test(c)) break;
+    }
+    if (!sawOpen || !sawClose) continue;
+    out += text.slice(last, start) + '[HANDOFF]';
+    last = end;
+  }
+  return last === 0 ? text : out + text.slice(last);
+}
+
+/**
+ * The rules of the wrappers and the header, on text that is already
+ * normalized: sentinel first, then the tags, then the header.
+ */
+function neutralizeNormalized(n: string): string {
+  return (
+    neutralizeHandoffSentinel(n)
+      // The `<` itself and its HTML entities (a model may read any of them
+      // as the wrapper's own tag); `-`, `_` or a space in the name too.
+      .replace(
+        /(?:<|&lt;|&#0*60;|&#x0*3c;)(\s*\/?\s*)(knowledge[\s_-]*excerpt|example|tool[\s_-]*result)/gi,
+        (_m, slash: string, tag: string) => `‹${slash}${tag}`
+      )
+      .replace(
+        /business\s+context\s+and\s+instructions[^:\n]{0,40}:/gi,
+        '(quoted) business context:'
+      )
+  );
+}
+
+/**
+ * Neutralize third-party text before it goes to the model (knowledge
+ * excerpts, approved examples, tool results). Pure and idempotent:
+ *   - any spelling of the hand-off control phrase (`[[ handoff ]]`, any
+ *     number of brackets) becomes the inert `[HANDOFF]`;
+ *   - an opening or closing tag of any wrapper the prompt uses
+ *     (`knowledge_excerpt`, `example`, `tool_result`) loses its `<`;
+ *   - a forged copy of the business-instructions header is defused.
+ *
+ * NFKC (full-width brackets, small `<`…) and the removal of invisible format
+ * characters (a zero-width space inside `knowledge_excerpt`) are applied to a
+ * COPY, only to detect what the model will read. The original text is
+ * returned untouched when nothing had to be neutralized, so legitimate data
+ * (`100m²`, `½`, `™`, a composed emoji) reaches the model as it is; only a
+ * suspicious text comes back neutralized (and normalized).
+ */
+export function neutralizeUntrusted(text: string): string {
+  const n = text.normalize('NFKC').replace(/\p{Cf}/gu, '');
+  const out = neutralizeNormalized(n);
+  return out === n ? text : out;
 }
 ```
 
@@ -5665,298 +5858,65 @@ export async function embedTexts(
 
 ### B.6.6 `src/lib/ai/knowledge.ts`
 
-**Cópia literal** (304 linhas). Reaproveitável com Postgres e a função `match_ai_knowledge_hybrid` do Anexo A.
+**Cópia literal** (71 linhas). Reaproveitável com Postgres e a função `match_ai_knowledge_hybrid` do Anexo A.
 
 ```ts
 import type { SupabaseClient } from '@supabase/supabase-js';
-import type { AiConfig, KnowledgeHit, KnowledgeHitOrigin } from './types';
-import { chunkDocument } from './chunk';
-import { KNOWLEDGE_MAX_DISTANCE, KNOWLEDGE_TOP_K } from './defaults';
-import { buildLexicalQuery } from './query';
-import {
-  EMBEDDINGS_PROVIDER_CONFIG,
-  embedTexts,
-  toVectorLiteral,
-} from './embeddings';
+import type { KnowledgeHit } from './types';
+import { accountKnowledgeStore } from './account-store';
+import type {
+  EmbeddingsConfig,
+  IngestDoc,
+  IngestResult,
+  KnowledgeSearch,
+  RetrieveOptions,
+} from './knowledge-store';
 
 // ============================================================
-// Knowledge base: ingest (chunk + optionally embed) and hybrid retrieve
-// (SPEC 089 F3: one RPC fuses the vector search and the Portuguese
-// full-text search by reciprocal rank, behind a distance ceiling).
+// Knowledge base of ONE ACCOUNT: ingest (chunk + optionally embed) and
+// hybrid retrieve (SPEC 089 F3: one RPC fuses the vector search and the
+// Portuguese full-text search by reciprocal rank, behind a distance ceiling).
+//
+// Since SPEC 091 F1 the engine lives in `knowledge-store.ts` (shared with the
+// platform assistant's product base) and this module is the account-scoped
+// façade the existing callers use: same signatures, same queries, same
+// behaviour. New code may use `accountKnowledgeStore` / `knowledgeStoreFor`.
 // ============================================================
 
-export interface IngestDoc {
-  id: string;
-  title: string;
-  /** `text` | `file` | `url` | `faq` — escolhe o fatiador (D-12). */
-  sourceType: string;
-  content: string;
-}
-
-export interface IngestResult {
-  chunkCount: number;
-  /** Identificador PEDIDO ao provedor (D-4); nulo = fatias só léxicas. */
-  embeddingModel: string | null;
-  /** Falha do provedor de embeddings: as fatias ficaram gravadas, só léxicas. */
-  embedError: unknown;
-}
-
-// Linhas por INSERT: um vetor de 1536 floats pesa ~15 KB em texto, e um
-// documento de 500 mil caracteres passa de 600 fatias — numa requisição só
-// o corpo estoura o limite do PostgREST.
-const INSERT_BATCH = 40;
+export type {
+  IngestDoc,
+  IngestResult,
+  KnowledgeSearch,
+  RetrieveOptions,
+} from './knowledge-store';
+export { mapHybridRow } from './knowledge-store';
 
 /**
- * (Re)build the chunks for one document. Deletes the document's
- * existing chunks, re-chunks the content (section title prefixed,
- * 150-char overlap, Q&A pairs intact — D-12), and — when the account has
- * an embeddings target — embeds each chunk, recording the model on the
- * row (D-4). Runs under whatever client the caller passes (service-role
- * for the indexing paths).
- *
- * A DB error throws. An EMBEDDING failure does not: the chunks are still
- * stored (so the document stays searchable lexically) and the error comes
- * back in `embedError`, for the caller's state machine to decide between
- * retry and `error`.
+ * (Re)build the chunks for one document of the account. See
+ * `KnowledgeStore.ingest`: a DB error throws, an embedding failure comes back
+ * in `embedError` with the chunks stored lexical-only.
  */
 export async function ingestDocument(
   db: SupabaseClient,
   accountId: string,
-  config: Pick<AiConfig, 'embeddingsTarget'>,
+  config: EmbeddingsConfig,
   doc: IngestDoc
 ): Promise<IngestResult> {
-  const chunks = chunkDocument(doc);
-
-  const replaceChunks = async () => {
-    // Replace, don't append — re-ingest must be idempotent.
-    const { error: delErr } = await db
-      .from('ai_knowledge_chunks')
-      .delete()
-      .eq('document_id', doc.id)
-      .eq('account_id', accountId);
-    if (delErr) throw delErr;
-  };
-
-  if (chunks.length === 0) {
-    await replaceChunks();
-    return { chunkCount: 0, embeddingModel: null, embedError: null };
-  }
-
-  // Embed if a target is set, but DON'T let an embedding failure stop the
-  // chunks from being stored: a failed embed must still leave the
-  // document searchable lexically.
-  let embeddings: number[][] | null = null;
-  let embedError: unknown = null;
-  const embeddingModel = config.embeddingsTarget
-    ? EMBEDDINGS_PROVIDER_CONFIG[config.embeddingsTarget.provider].model
-    : null;
-  if (config.embeddingsTarget) {
-    try {
-      embeddings = await embedTexts(
-        config.embeddingsTarget,
-        chunks.map((c) => c.content)
-      );
-    } catch (err) {
-      embedError = err;
-    }
-  }
-
-  // Só agora troca as fatias: o embedding de um documento grande leva
-  // segundos ou minutos, e apagar ANTES deixaria o documento (num
-  // "Reindexar tudo", a base inteira) fora da recuperação durante todo
-  // esse tempo.
-  await replaceChunks();
-
-  const rows = chunks.map((chunk, i) => ({
-    document_id: doc.id,
-    account_id: accountId,
-    chunk_index: i,
-    content: chunk.content,
-    heading: chunk.heading,
-    embedding: embeddings ? toVectorLiteral(embeddings[i]) : null,
-    embedding_model: embeddings ? embeddingModel : null,
-  }));
-
-  for (let i = 0; i < rows.length; i += INSERT_BATCH) {
-    const { error: insErr } = await db
-      .from('ai_knowledge_chunks')
-      .insert(rows.slice(i, i + INSERT_BATCH));
-    if (insErr) throw insErr;
-  }
-
-  return {
-    chunkCount: rows.length,
-    embeddingModel: embeddings ? embeddingModel : null,
-    embedError,
-  };
-}
-
-export interface RetrieveOptions {
-  /** Excerpts to return (default `KNOWLEDGE_TOP_K`). */
-  k?: number;
-  /** Cosine-distance ceiling for the semantic half (default
-   *  `KNOWLEDGE_MAX_DISTANCE`). */
-  maxDistance?: number;
-}
-
-export interface KnowledgeSearch {
-  hits: KnowledgeHit[];
-  /** The hybrid RPC failed (database error): `hits` is empty because the
-   *  search did not run, not because nothing matched. */
-  searchFailed: boolean;
-  /** A query embedding went into the search. */
-  usedEmbedding: boolean;
-  /** The account has an embeddings target but the query embedding failed,
-   *  so only the word search ran. */
-  embeddingFailed: boolean;
-  /** The account has no knowledge-base chunks at all (nothing was searched). */
-  knowledgeEmpty: boolean;
-}
-
-interface HybridRow {
-  chunk_id: string;
-  document_id: string;
-  title: string | null;
-  heading: string | null;
-  content: string;
-  distance: number | null;
-  lexical_rank: number | null;
-  score: number;
-  source: string;
-}
-
-const ORIGINS: readonly KnowledgeHitOrigin[] = ['semantic', 'lexical', 'both'];
-
-/** Map one `match_ai_knowledge_hybrid` row; null when it is malformed. */
-export function mapHybridRow(row: unknown): KnowledgeHit | null {
-  if (!row || typeof row !== 'object') return null;
-  const r = row as Partial<HybridRow>;
-  if (typeof r.chunk_id !== 'string' || typeof r.content !== 'string') {
-    return null;
-  }
-  const origin = ORIGINS.find((o) => o === r.source);
-  if (!origin) return null;
-  return {
-    chunkId: r.chunk_id,
-    documentId: typeof r.document_id === 'string' ? r.document_id : null,
-    title: typeof r.title === 'string' ? r.title : null,
-    heading: typeof r.heading === 'string' ? r.heading : null,
-    content: r.content,
-    distance: typeof r.distance === 'number' ? r.distance : null,
-    lexicalRank: typeof r.lexical_rank === 'number' ? r.lexical_rank : null,
-    score: typeof r.score === 'number' ? r.score : 0,
-    origin,
-  };
+  return accountKnowledgeStore(db, accountId).ingest(doc, config);
 }
 
 /**
  * Search the account's knowledge base for `queryText` (SPEC 089 D-10).
- *
- * One call to `match_ai_knowledge_hybrid`: the query embedding (when the
- * account has an embeddings target) and the topical words of the text go in
- * together; the RPC fuses both rankings by reciprocal rank and drops a
- * vector-only excerpt beyond the distance ceiling, so a question with no
- * answer in the base brings back nothing instead of the 5 "nearest" chunks.
- *
- * Best-effort (rule 9): every failure degrades to fewer or zero hits and
- * never throws. An embedding failure leaves the lexical half; a hybrid RPC
- * failure returns no hits with `searchFailed` set.
+ * Best-effort: never throws (see `KnowledgeStore.search`).
  */
 export async function searchKnowledge(
   db: SupabaseClient,
   accountId: string,
-  config: Pick<AiConfig, 'embeddingsTarget'>,
+  config: EmbeddingsConfig,
   queryText: string,
   opts: RetrieveOptions = {}
 ): Promise<KnowledgeSearch> {
-  const k = opts.k ?? KNOWLEDGE_TOP_K;
-  const empty: KnowledgeSearch = {
-    hits: [],
-    searchFailed: false,
-    usedEmbedding: false,
-    embeddingFailed: false,
-    knowledgeEmpty: false,
-  };
-  const query = queryText.trim();
-  if (!query || k <= 0) return empty;
-
-  // Skip everything when the account has no knowledge base — otherwise
-  // every draft / auto-reply would pay for a query embedding plus an RPC
-  // just to get []. One cheap indexed COUNT (head, no rows) instead of a
-  // paid embeddings call on the hot path.
-  try {
-    const { count, error } = await db
-      .from('ai_knowledge_chunks')
-      .select('id', { count: 'exact', head: true })
-      .eq('account_id', accountId);
-    if (error) return empty;
-    if (!count) return { ...empty, knowledgeEmpty: true };
-  } catch {
-    return empty;
-  }
-
-  let embeddingLiteral: string | null = null;
-  let embeddingModel: string | null = null;
-  let embeddingFailed = false;
-  if (config.embeddingsTarget) {
-    try {
-      const [queryEmbedding] = await embedTexts(config.embeddingsTarget, [
-        query,
-      ]);
-      if (queryEmbedding) {
-        embeddingLiteral = toVectorLiteral(queryEmbedding);
-        embeddingModel =
-          EMBEDDINGS_PROVIDER_CONFIG[config.embeddingsTarget.provider].model;
-      } else {
-        embeddingFailed = true;
-      }
-    } catch (err) {
-      embeddingFailed = true;
-      console.error(
-        '[ai knowledge] query embedding failed, lexical only:',
-        err
-      );
-    }
-  }
-
-  const lexical = buildLexicalQuery(query);
-  // Nothing to search with (no vector, no topical word).
-  if (!embeddingLiteral && !lexical) return { ...empty, embeddingFailed };
-
-  try {
-    const { data, error } = await db.rpc('match_ai_knowledge_hybrid', {
-      p_account_id: accountId,
-      p_query: lexical,
-      p_query_embedding: embeddingLiteral,
-      p_embedding_model: embeddingModel,
-      p_match_count: k,
-      p_max_distance: opts.maxDistance ?? KNOWLEDGE_MAX_DISTANCE,
-    });
-    if (!error && Array.isArray(data)) {
-      const hits = data
-        .map(mapHybridRow)
-        .filter((h): h is KnowledgeHit => h !== null)
-        .slice(0, k);
-      return {
-        hits,
-        searchFailed: false,
-        usedEmbedding: !!embeddingLiteral,
-        embeddingFailed,
-        knowledgeEmpty: false,
-      };
-    }
-    console.error('[ai knowledge] hybrid retrieval failed:', error);
-  } catch (err) {
-    console.error('[ai knowledge] hybrid retrieval threw:', err);
-  }
-
-  return {
-    hits: [],
-    searchFailed: true,
-    usedEmbedding: !!embeddingLiteral,
-    embeddingFailed,
-    knowledgeEmpty: false,
-  };
+  return accountKnowledgeStore(db, accountId).search(queryText, config, opts);
 }
 
 /**
@@ -5966,7 +5926,7 @@ export async function searchKnowledge(
 export async function retrieveKnowledge(
   db: SupabaseClient,
   accountId: string,
-  config: Pick<AiConfig, 'embeddingsTarget'>,
+  config: EmbeddingsConfig,
   queryText: string,
   opts: RetrieveOptions = {}
 ): Promise<KnowledgeHit[]> {
@@ -6027,7 +5987,7 @@ export function toolUsageOf(result: {
 
 ### B.6.8 `src/lib/ai/ingest/indexer.ts`
 
-**Cópia literal** (329 linhas). Reaproveitável. Reivindicação por `UPDATE` condicional, tentativas e varredura do agendador.
+**Cópia literal** (410 linhas). Reaproveitável. Reivindicação por `UPDATE` condicional, tentativas e varredura do agendador.
 
 ```ts
 import { createHash } from 'node:crypto';
@@ -6035,6 +5995,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { loadEmbeddingsTarget } from '@/lib/ai/config';
 import { ingestDocument } from '@/lib/ai/knowledge';
+import type { IngestResult } from '@/lib/ai/knowledge-store';
 import type { EmbeddingsTarget } from '@/lib/ai/types';
 
 import {
@@ -6061,19 +6022,28 @@ import {
 //
 // A reivindicação é um UPDATE condicional (status + nº de tentativas), então
 // duas invocações sobrepostas nunca indexam o mesmo documento duas vezes
-// pelo mesmo caminho. Roda sempre com o client de service_role e com a
-// conta já validada por quem chama.
+// pelo mesmo caminho. Roda sempre com o client de service_role e com o
+// escopo já validado por quem chama.
 //
 // Erro de DB/fatiamento nunca sobe daqui: vira estado do documento.
+//
+// SPEC 091 F1: a máquina é a mesma para a base de uma CONTA
+// (`ai_knowledge_documents`, as funções exportadas abaixo, inalteradas) e
+// para a base do PRODUTO (`platform_kb_documents`,
+// `src/lib/platform/assistant/knowledge-indexing.ts`). O que muda entre as
+// duas fica no `IndexBackend`: tabela, colunas, filtro de escopo, chave de
+// embeddings e o `ingest` da store do escopo.
 // ============================================================
 
 export function hashContent(content: string): string {
   return createHash('sha256').update(content, 'utf8').digest('hex');
 }
 
+/** Linha de documento que a máquina lê, nos dois escopos. */
 export interface IndexRow {
   id: string;
-  account_id: string;
+  /** Só na base de conta; a da plataforma não tem conta. */
+  account_id?: string;
   title: string;
   source_type: string;
   content: string;
@@ -6082,10 +6052,25 @@ export interface IndexRow {
   index_started_at: string | null;
 }
 
-const ROW_COLUMNS =
-  'id, account_id, title, source_type, content, status, index_attempts, index_started_at';
-
 export type IndexOutcome = 'ready' | 'retry' | 'error' | 'skipped';
+
+export interface EmbeddingsLoad {
+  target: EmbeddingsTarget | null;
+  corrupt: boolean;
+}
+
+/** O que muda entre a base de uma conta e a base do produto. */
+export interface IndexBackend {
+  documentsTable: string;
+  /** Colunas lidas e devolvidas pelo claim (`IndexRow`). */
+  rowColumns: string;
+  /** Prefixo dos logs. */
+  logTag: string;
+  /** Chave de cache do alvo de embeddings dentro de um ciclo da varredura. */
+  embeddingsKey(row: IndexRow): string;
+  loadEmbeddings(row: IndexRow): Promise<EmbeddingsLoad>;
+  ingest(row: IndexRow, embeddings: EmbeddingsLoad): Promise<IngestResult>;
+}
 
 /** Código curto em `index_error`; a tela o traduz. `<código>:<detalhe>` quando há detalhe seguro. */
 function embeddingsErrorCode(err: unknown): string {
@@ -6104,12 +6089,13 @@ function embeddingsErrorCode(err: unknown): string {
  */
 async function claim(
   db: SupabaseClient,
+  backend: IndexBackend,
   row: Pick<IndexRow, 'id' | 'status' | 'index_attempts'>,
   now: Date,
   staleCutoff: Date
 ): Promise<IndexRow | null> {
   let q = db
-    .from('ai_knowledge_documents')
+    .from(backend.documentsTable)
     .update({
       status: 'indexing',
       index_started_at: now.toISOString(),
@@ -6125,13 +6111,14 @@ async function claim(
           .eq('status', 'indexing')
           .lt('index_started_at', staleCutoff.toISOString());
 
-  const { data, error } = await q.select(ROW_COLUMNS).maybeSingle();
+  const { data, error } = await q.select(backend.rowColumns).maybeSingle();
   if (error || !data) return null;
-  return data as IndexRow;
+  return data as unknown as IndexRow;
 }
 
 async function finish(
   db: SupabaseClient,
+  backend: IndexBackend,
   doc: IndexRow,
   patch: Record<string, unknown>
 ): Promise<void> {
@@ -6142,26 +6129,28 @@ async function finish(
   // devolve e do arredondamento, e um empate falho deixaria o documento
   // em `indexing` até a varredura.
   const { error } = await db
-    .from('ai_knowledge_documents')
+    .from(backend.documentsTable)
     .update(patch)
     .eq('id', doc.id)
     .eq('status', 'indexing')
     .eq('index_attempts', doc.index_attempts);
   if (error) {
-    console.error('[ai knowledge] could not record indexing state:', error);
+    console.error(`${backend.logTag} could not record indexing state:`, error);
   }
 }
 
 /** Indexa um documento JÁ reivindicado e grava o estado final. */
 async function runClaimed(
   db: SupabaseClient,
+  backend: IndexBackend,
   doc: IndexRow,
-  embeddings: { target: EmbeddingsTarget | null; corrupt: boolean }
+  embeddings: EmbeddingsLoad
 ): Promise<IndexOutcome> {
   const exhausted = doc.index_attempts >= MAX_INDEX_ATTEMPTS;
   const failure = (code: string): Promise<IndexOutcome> =>
     finish(
       db,
+      backend,
       doc,
       exhausted
         ? { status: 'error', index_error: code, index_started_at: null }
@@ -6169,21 +6158,11 @@ async function runClaimed(
     ).then(() => (exhausted ? 'error' : 'retry'));
 
   try {
-    const result = await ingestDocument(
-      db,
-      doc.account_id,
-      { embeddingsTarget: embeddings.target },
-      {
-        id: doc.id,
-        title: doc.title,
-        sourceType: doc.source_type,
-        content: doc.content,
-      }
-    );
+    const result = await backend.ingest(doc, embeddings);
 
     if (result.chunkCount === 0) {
       // Sem fatia não há o que tentar de novo.
-      await finish(db, doc, {
+      await finish(db, backend, doc, {
         status: 'error',
         index_error: 'empty_text',
         chunk_count: 0,
@@ -6194,17 +6173,17 @@ async function runClaimed(
 
     if (result.embedError) {
       console.error(
-        `[ai knowledge] embeddings failed for document ${doc.id} (attempt ${doc.index_attempts}):`,
+        `${backend.logTag} embeddings failed for document ${doc.id} (attempt ${doc.index_attempts}):`,
         result.embedError instanceof Error
           ? result.embedError.message
           : result.embedError
       );
       // As fatias léxicas ficaram gravadas: a busca por palavra já funciona.
-      await finish(db, doc, { chunk_count: result.chunkCount });
+      await finish(db, backend, doc, { chunk_count: result.chunkCount });
       return failure(embeddingsErrorCode(result.embedError));
     }
 
-    await finish(db, doc, {
+    await finish(db, backend, doc, {
       status: 'ready',
       // Chave de embeddings ilegível: indexou só por palavras e diz isso.
       index_error: embeddings.corrupt ? 'embeddings_key_unreadable' : null,
@@ -6216,52 +6195,57 @@ async function runClaimed(
     return 'ready';
   } catch (err) {
     console.error(
-      `[ai knowledge] indexing failed for document ${doc.id} (attempt ${doc.index_attempts}):`,
+      `${backend.logTag} indexing failed for document ${doc.id} (attempt ${doc.index_attempts}):`,
       err instanceof Error ? err.message : err
     );
     return failure('indexing_failed');
   }
 }
 
+function emptyCounts(): Record<IndexOutcome, number> {
+  return { ready: 0, retry: 0, error: 0, skipped: 0 };
+}
+
 /**
- * Caminho do `after()` das rotas: indexa os documentos `pending` pedidos,
+ * Núcleo do caminho do `after()`: indexa os documentos `pending` pedidos,
  * um de cada vez (cada um reivindicado só na sua vez, para o resto não
- * parecer "indexando" enquanto espera). Nunca lança.
+ * parecer "indexando" enquanto espera). `scope` restringe a leitura ao
+ * escopo de quem chamou (conta: `account_id = <conta da sessão>`; plataforma:
+ * nenhum, a tabela inteira é o escopo). O alvo de embeddings é carregado uma
+ * vez: por `preload`, antes do laço, ou com a primeira linha reivindicada.
+ * Nunca lança.
  */
-export async function indexPendingDocuments(
+export async function indexPendingWith(
   db: SupabaseClient,
-  accountId: string,
-  documentIds: string[]
+  backend: IndexBackend,
+  documentIds: string[],
+  scope: { column: string; value: string } | null,
+  preload?: () => Promise<EmbeddingsLoad>
 ): Promise<Record<IndexOutcome, number>> {
-  const counts: Record<IndexOutcome, number> = {
-    ready: 0,
-    retry: 0,
-    error: 0,
-    skipped: 0,
-  };
+  const counts = emptyCounts();
   try {
-    const embeddings = await loadEmbeddingsTarget(db, accountId);
+    let embeddings: EmbeddingsLoad | null = preload ? await preload() : null;
     for (const id of documentIds) {
-      const { data } = await db
-        .from('ai_knowledge_documents')
-        .select(ROW_COLUMNS)
-        .eq('id', id)
-        .eq('account_id', accountId)
-        .eq('status', 'pending')
-        .maybeSingle();
-      const row = data as IndexRow | null;
+      let q = db
+        .from(backend.documentsTable)
+        .select(backend.rowColumns)
+        .eq('id', id);
+      if (scope) q = q.eq(scope.column, scope.value);
+      const { data } = await q.eq('status', 'pending').maybeSingle();
+      const row = data as unknown as IndexRow | null;
       const now = new Date();
       const claimed = row
-        ? await claim(db, row, now, new Date(now.getTime()))
+        ? await claim(db, backend, row, now, new Date(now.getTime()))
         : null;
       if (!claimed) {
         counts.skipped++;
         continue;
       }
-      counts[await runClaimed(db, claimed, embeddings)]++;
+      embeddings ??= await backend.loadEmbeddings(claimed);
+      counts[await runClaimed(db, backend, claimed, embeddings)]++;
     }
   } catch (err) {
-    console.error('[ai knowledge] indexing batch failed:', err);
+    console.error(`${backend.logTag} indexing batch failed:`, err);
   }
   return counts;
 }
@@ -6278,12 +6262,13 @@ export interface SweepResult {
 const PENDING_GRACE_MINUTES = 2;
 
 /**
- * Fase do `/api/automations/cron` (D-9): retoma `pending` e `indexing`
- * parado há mais de `INDEXING_STALE_MINUTES`, no máximo `limit`
- * documentos por ciclo. Nunca lança (ninguém lê a exceção no cron).
+ * Núcleo da fase de varredura (D-9): retoma `pending` e `indexing` parado há
+ * mais de `INDEXING_STALE_MINUTES`, no máximo `limit` documentos por ciclo,
+ * na tabela do backend. Nunca lança (ninguém lê a exceção no cron).
  */
-export async function sweepKnowledgeIndexing(
+export async function sweepWith(
   db: SupabaseClient,
+  backend: IndexBackend,
   now: Date,
   opts: { limit?: number } = {}
 ): Promise<SweepResult> {
@@ -6304,8 +6289,8 @@ export async function sweepKnowledgeIndexing(
     );
 
     const { data, error } = await db
-      .from('ai_knowledge_documents')
-      .select(ROW_COLUMNS)
+      .from(backend.documentsTable)
+      .select(backend.rowColumns)
       .or(
         `and(status.eq.pending,updated_at.lt.${pendingCutoff.toISOString()}),` +
           `and(status.eq.indexing,index_started_at.lt.${staleCutoff.toISOString()})`
@@ -6313,24 +6298,21 @@ export async function sweepKnowledgeIndexing(
       .order('created_at', { ascending: true })
       .limit(limit);
     if (error) {
-      console.error('[ai knowledge] sweep query failed:', error.message);
+      console.error(`${backend.logTag} sweep query failed:`, error.message);
       return result;
     }
 
-    const rows = (data ?? []) as IndexRow[];
+    const rows = (data ?? []) as unknown as IndexRow[];
     result.candidates = rows.length;
-    const targets = new Map<
-      string,
-      { target: EmbeddingsTarget | null; corrupt: boolean }
-    >();
+    const targets = new Map<string, EmbeddingsLoad>();
 
     for (const row of rows) {
       // Tentativas esgotadas (ex.: o processo morre sempre no mesmo
       // documento): para de tentar e deixa o botão de reindexar.
       if (row.index_attempts >= MAX_INDEX_ATTEMPTS) {
-        const claimedForError = await claim(db, row, now, staleCutoff);
+        const claimedForError = await claim(db, backend, row, now, staleCutoff);
         if (claimedForError) {
-          await finish(db, claimedForError, {
+          await finish(db, backend, claimedForError, {
             status: 'error',
             index_error: 'indexing_stalled',
             index_started_at: null,
@@ -6340,24 +6322,83 @@ export async function sweepKnowledgeIndexing(
         continue;
       }
 
-      const claimed = await claim(db, row, now, staleCutoff);
+      const claimed = await claim(db, backend, row, now, staleCutoff);
       if (!claimed) continue;
       result.claimed++;
 
-      let embeddings = targets.get(claimed.account_id);
+      const key = backend.embeddingsKey(claimed);
+      let embeddings = targets.get(key);
       if (!embeddings) {
-        embeddings = await loadEmbeddingsTarget(db, claimed.account_id);
-        targets.set(claimed.account_id, embeddings);
+        embeddings = await backend.loadEmbeddings(claimed);
+        targets.set(key, embeddings);
       }
-      const outcome = await runClaimed(db, claimed, embeddings);
+      const outcome = await runClaimed(db, backend, claimed, embeddings);
       if (outcome === 'ready') result.ready++;
       else if (outcome === 'retry') result.retried++;
       else result.failed++;
     }
   } catch (err) {
-    console.error('[ai knowledge] sweep failed:', err);
+    console.error(`${backend.logTag} sweep failed:`, err);
   }
   return result;
+}
+
+// ------------------------------------------------------------
+// Base de conhecimento de CONTA (SPEC 089) — API inalterada.
+// ------------------------------------------------------------
+
+function accountIndexBackend(db: SupabaseClient): IndexBackend {
+  return {
+    documentsTable: 'ai_knowledge_documents',
+    rowColumns:
+      'id, account_id, title, source_type, content, status, index_attempts, index_started_at',
+    logTag: '[ai knowledge]',
+    embeddingsKey: (row) => row.account_id ?? '',
+    loadEmbeddings: (row) => loadEmbeddingsTarget(db, row.account_id ?? ''),
+    ingest: (row, embeddings) =>
+      ingestDocument(
+        db,
+        row.account_id ?? '',
+        { embeddingsTarget: embeddings.target },
+        {
+          id: row.id,
+          title: row.title,
+          sourceType: row.source_type,
+          content: row.content,
+        }
+      ),
+  };
+}
+
+/**
+ * Caminho do `after()` das rotas da conta: indexa os documentos `pending`
+ * pedidos, só da conta `accountId`. Nunca lança.
+ */
+export async function indexPendingDocuments(
+  db: SupabaseClient,
+  accountId: string,
+  documentIds: string[]
+): Promise<Record<IndexOutcome, number>> {
+  return indexPendingWith(
+    db,
+    accountIndexBackend(db),
+    documentIds,
+    { column: 'account_id', value: accountId },
+    // O alvo é da conta pedida (não da linha): carregado antes do laço, como
+    // sempre foi, então uma falha aqui vira "nada indexado", sem lançar.
+    () => loadEmbeddingsTarget(db, accountId)
+  );
+}
+
+/**
+ * Fase do `/api/automations/cron` (D-9) para as bases de conta. Nunca lança.
+ */
+export async function sweepKnowledgeIndexing(
+  db: SupabaseClient,
+  now: Date,
+  opts: { limit?: number } = {}
+): Promise<SweepResult> {
+  return sweepWith(db, accountIndexBackend(db), now, opts);
 }
 ```
 

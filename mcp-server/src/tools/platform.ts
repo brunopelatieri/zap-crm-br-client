@@ -23,6 +23,13 @@
 // the no-delete rule is `delete_assistant_document`, which removes one
 // document of the assistant's knowledge base; it is allow-listed by exact
 // name, so any other delete-like name is still refused.
+//
+// Every successful answer of the platform API reaches the model wrapped as
+// untrusted data (untrusted.ts, SPEC 091 F4B-2): account names, messages
+// and imported pages are written by customers. `confirm` is still an
+// argument the model sends: the barriers are ZAPCRM_PLATFORM_ENABLE_WRITES,
+// the host's approval of each write and separate MCP entries for reading
+// customer text and for writing (docs/mcp-platform.md).
 // ============================================================
 
 import { z } from 'zod';
@@ -45,7 +52,8 @@ import {
   quoted,
   requireConfirm,
 } from './confirm.js';
-import { errorResult, handle, jsonResult } from './shared.js';
+import { errorResult } from './shared.js';
+import { untrustedErrorResult, untrustedJsonResult } from './untrusted.js';
 
 export type PlatformToolCategory = 'read' | 'write';
 
@@ -140,7 +148,15 @@ export function platformTool<S extends ZodRawShapeCompat>(
     confirmation,
     annotations,
     register(server, client) {
-      const callback = handle((args: ShapeOutput<S>) => spec.run(client, args));
+      // Like `handle`, but an API error's message and details go back
+      // wrapped as untrusted text too (F4B-2 D).
+      const callback = async (args: ShapeOutput<S>) => {
+        try {
+          return await spec.run(client, args);
+        } catch (err) {
+          return untrustedErrorResult(err);
+        }
+      };
       server.registerTool(
         spec.name,
         {
@@ -227,13 +243,55 @@ async function gated(
     details,
   });
   if (gate) return gate;
-  return jsonResult(await run());
+  return untrustedJsonResult(await run());
 }
 
 const confirmShape = {
   confirm: confirmField,
   expected_account_name: expectedAccountNameField,
 };
+
+/**
+ * What a URL import sends out (SPEC 091 F4B-2): the server requests this
+ * address, so whatever is in it reaches that host. The preview names the
+ * host and says when the URL carries a query or a fragment.
+ */
+function urlPreview(raw: string): string {
+  let url: URL;
+  try {
+    url = new URL(raw);
+  } catch {
+    return '';
+  }
+  return (
+    ` The server will request ${quoted(url.toString())} from host ${quoted(url.hostname)}.` +
+    (url.search || url.hash
+      ? ' WARNING: the URL carries a query string or fragment; everything in it is sent to that host. Check that it holds no data from the CRM.'
+      : '')
+  );
+}
+
+/**
+ * For a preview, FAQ pairs as one text (`Q: … / A: …`), so the summary shows
+ * what the answers say (start, end and hash when long), not just "N item(s)"
+ * (F4B-3). The body sent to the API keeps `pairs`.
+ */
+function withPairsText(body: Record<string, unknown>): Record<string, unknown> {
+  const pairs = body.pairs;
+  if (!Array.isArray(pairs)) return body;
+  const { pairs: _omit, ...rest } = body;
+  void _omit;
+  return {
+    ...rest,
+    pairs_count: pairs.length,
+    pairs_text: pairs
+      .map(
+        (p: { question?: unknown; answer?: unknown }) =>
+          `Q: ${String(p?.question ?? '')}\nA: ${String(p?.answer ?? '')}`
+      )
+      .join('\n\n'),
+  };
+}
 
 // --- Tools -----------------------------------------------------------
 
@@ -264,7 +322,7 @@ export const platformTools: PlatformToolDefinition[] = [
     description:
       'Overview of the whole platform: accounts by plan and status, blocked accounts, due dates, pending plan requests, quotas on or off. Owner key only.',
     inputSchema: {},
-    run: async (client) => jsonResult(await client.summary()),
+    run: async (client) => untrustedJsonResult(await client.summary()),
   }),
 
   platformTool({
@@ -290,7 +348,7 @@ export const platformTools: PlatformToolDefinition[] = [
       page_size: z.number().int().min(1).max(100).optional(),
     },
     run: async (client, a) =>
-      jsonResult(
+      untrustedJsonResult(
         await client.listAccounts({
           q: a.q,
           plan: a.plan,
@@ -313,7 +371,7 @@ export const platformTools: PlatformToolDefinition[] = [
       'One account: name, plan, status, due date, blocking, usage against quota, and members by id, role and blocking only (no e-mail, no name). Read it before any account write: the write needs its exact name.',
     inputSchema: { account_id: accountIdField },
     run: async (client, { account_id }) =>
-      jsonResult(await client.getAccount(account_id)),
+      untrustedJsonResult(await client.getAccount(account_id)),
   }),
 
   platformTool({
@@ -322,7 +380,7 @@ export const platformTools: PlatformToolDefinition[] = [
     title: 'List plans',
     description: 'The plan catalogue: codes, names, prices, limits.',
     inputSchema: {},
-    run: async (client) => jsonResult(await client.listPlans()),
+    run: async (client) => untrustedJsonResult(await client.listPlans()),
   }),
 
   platformTool({
@@ -338,7 +396,7 @@ export const platformTools: PlatformToolDefinition[] = [
         .describe('Defaults to pending.'),
     },
     run: async (client, { status }) =>
-      jsonResult(await client.listPlanRequests(status)),
+      untrustedJsonResult(await client.listPlanRequests(status)),
   }),
 
   platformTool({
@@ -358,7 +416,7 @@ export const platformTools: PlatformToolDefinition[] = [
       cursor: z.string().optional(),
     },
     run: async (client, a) =>
-      jsonResult(
+      untrustedJsonResult(
         await client.listAudit({
           accountId: a.account_id,
           action: a.action,
@@ -553,7 +611,7 @@ export const platformTools: PlatformToolDefinition[] = [
         details: { status: request?.status ?? null, note: a.note ?? null },
       });
       if (gate) return gate;
-      return jsonResult(
+      return untrustedJsonResult(
         await client.resolvePlanRequest(a.request_id, {
           decision: a.decision,
           ...(a.note ? { note: a.note } : {}),
@@ -571,7 +629,7 @@ export const platformTools: PlatformToolDefinition[] = [
     description:
       'Settings of the assistant that answers the platform’s customers inside the CRM: on/off, provider, model, daily token budget, and the live system prompt. The provider key is never returned (only hasKey). Owner key with platform:assistant:read.',
     inputSchema: {},
-    run: async (client) => jsonResult(await client.getAssistant()),
+    run: async (client) => untrustedJsonResult(await client.getAssistant()),
   }),
 
   platformTool({
@@ -582,7 +640,7 @@ export const platformTools: PlatformToolDefinition[] = [
       'History of the assistant’s system prompt, newest first (up to 50): version id, text, note, whether it came from the console or the API. Use the id with restore_assistant_prompt_version.',
     inputSchema: {},
     run: async (client) =>
-      jsonResult(await client.listAssistantPromptVersions()),
+      untrustedJsonResult(await client.listAssistantPromptVersions()),
   }),
 
   platformTool({
@@ -599,7 +657,7 @@ export const platformTools: PlatformToolDefinition[] = [
         .describe('Read this one document, with its content.'),
     },
     run: async (client, { document_id }) =>
-      jsonResult(
+      untrustedJsonResult(
         document_id
           ? await client.getAssistantDocument(document_id)
           : await client.listAssistantDocuments()
@@ -622,7 +680,7 @@ export const platformTools: PlatformToolDefinition[] = [
         .describe('A code from list_plans: the plan of the customer asking.'),
     },
     run: async (client, a) =>
-      jsonResult(
+      untrustedJsonResult(
         await client.searchAssistantKnowledge({
           query: a.query,
           ...(a.plan_code ? { plan_code: a.plan_code } : {}),
@@ -638,7 +696,7 @@ export const platformTools: PlatformToolDefinition[] = [
       'Tokens and cost of the assistant by account and by day, the month total and the share of the daily budget used. days: 1 to 90 (default 30).',
     inputSchema: { days: z.number().int().min(1).max(90).optional() },
     run: async (client, { days }) =>
-      jsonResult(await client.getAssistantUsage(days)),
+      untrustedJsonResult(await client.getAssistantUsage(days)),
   }),
 
   platformTool({
@@ -659,7 +717,7 @@ export const platformTools: PlatformToolDefinition[] = [
       offset: z.number().int().min(0).optional(),
     },
     run: async (client, a) =>
-      jsonResult(
+      untrustedJsonResult(
         a.thread_id
           ? await client.getAssistantThread(a.thread_id)
           : await client.listAssistantThreads({
@@ -704,14 +762,16 @@ export const platformTools: PlatformToolDefinition[] = [
           details: {
             current_chars: typeof now === 'string' ? now.length : 0,
             new_chars: a.system_prompt.length,
-            ...describeChanges({
-              system_prompt: a.system_prompt,
-              note: a.note ?? null,
-            }),
+            // F4B-3: the whole prompt up to 4,000 characters; past that,
+            // its start, its end and a hash.
+            ...describeChanges(
+              { system_prompt: a.system_prompt, note: a.note ?? null },
+              { fullTextUpTo: 4000 }
+            ),
           },
         })!;
       }
-      return jsonResult(
+      return untrustedJsonResult(
         await client.updateAssistantPrompt({
           system_prompt: a.system_prompt,
           ...(a.note ? { prompt_note: a.note } : {}),
@@ -755,7 +815,7 @@ export const platformTools: PlatformToolDefinition[] = [
             : { warning: 'That version was not found in the last 50.' },
         })!;
       }
-      return jsonResult(
+      return untrustedJsonResult(
         await client.restoreAssistantPromptVersion(a.version_id)
       );
     },
@@ -779,7 +839,7 @@ export const platformTools: PlatformToolDefinition[] = [
         details: { model: a.model ?? '(the saved model)' },
       });
       if (refusal) return refusal;
-      return jsonResult(await client.testAssistant(a.model));
+      return untrustedJsonResult(await client.testAssistant(a.model));
     },
   }),
 
@@ -789,7 +849,7 @@ export const platformTools: PlatformToolDefinition[] = [
     gate: 'confirm',
     title: 'Create assistant knowledge document',
     description:
-      'Add a document to the assistant’s knowledge base. source_type text needs title and content; faq needs title and pairs; url needs url (the server fetches it). audience is "all" (default) or a list of plan codes from list_plans. The document is indexed in the background and the assistant uses it to answer customers. Needs confirm=true.',
+      'Add a document to the assistant’s knowledge base. source_type text needs title and content; faq needs title and pairs; url needs url (the server fetches it, and only from a host listed in the server’s PLATFORM_ASSISTANT_URL_ALLOWLIST: any other host is refused, and with the list empty URL import is off). audience is "all" (default) or a list of plan codes from list_plans. The document is indexed in the background and the assistant uses it to answer customers. Needs confirm=true.',
     inputSchema: {
       source_type: z.enum(['text', 'faq', 'url']),
       title: z.string().max(200).optional(),
@@ -828,11 +888,13 @@ export const platformTools: PlatformToolDefinition[] = [
         ...(a.audience ? { audience: a.audience } : {}),
       };
       const refusal = requireConfirm(a.confirm, {
-        action: `Add a ${a.source_type} document to the assistant’s knowledge base, which it uses to answer customers: ${quoted(a.title ?? a.url)}.`,
-        details: describeChanges(body),
+        action:
+          `Add a ${a.source_type} document to the assistant’s knowledge base, which it uses to answer customers: ${quoted(a.title ?? a.url)}.` +
+          (a.source_type === 'url' ? urlPreview(a.url!) : ''),
+        details: describeChanges(withPairsText(body)),
       });
       if (refusal) return refusal;
-      return jsonResult(await client.createAssistantDocument(body));
+      return untrustedJsonResult(await client.createAssistantDocument(body));
     },
   }),
 
@@ -873,10 +935,10 @@ export const platformTools: PlatformToolDefinition[] = [
         };
         return requireConfirm(confirm, {
           action: `Edit the knowledge document ${quoted(doc.data?.title)} of the platform assistant.`,
-          details: describeChanges(body),
+          details: describeChanges(withPairsText(body)),
         })!;
       }
-      return jsonResult(
+      return untrustedJsonResult(
         await client.updateAssistantDocument(document_id, body)
       );
     },
@@ -900,7 +962,9 @@ export const platformTools: PlatformToolDefinition[] = [
           details: { status: doc.data?.status ?? null },
         })!;
       }
-      return jsonResult(await client.deleteAssistantDocument(a.document_id));
+      return untrustedJsonResult(
+        await client.deleteAssistantDocument(a.document_id)
+      );
     },
   }),
 ];

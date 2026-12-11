@@ -7,19 +7,19 @@
 
 ## Resumo
 
-| Id     | Severidade | Título                                                                                                                 |
-| ------ | ---------- | ---------------------------------------------------------------------------------------------------------------------- |
-| F4B-1  | **alto**   | `__proto__` no corpo do `PATCH /assistant` contorna `key_not_accepted` e `console_only`                                |
-| F4B-2  | **médio**  | Injeção de prompt por conversa de cliente: o `confirm` do MCP é decidido pelo modelo e `url` é canal de saída de dados |
-| F4B-3  | baixo      | O resumo de aprovação corta texto longo em 200 caracteres: o fim de um prompt ou documento fica fora da vista          |
-| F4B-4  | baixo      | A auditoria não grava a URL importada nem as tentativas recusadas                                                      |
-| F4B-5  | baixo      | Um único escopo de escrita cobre prompt, orçamento, liga/desliga, base, ferramentas e gasto do provedor                |
-| F4B-6  | baixo      | Testes: o rate limit das escritas e o `__proto__` não têm teste; a matriz de rotas é manual                            |
-| F4B-7  | baixo      | Sem limite antes da autenticação (cada chave bem formada vira uma consulta com service_role); limites só em memória    |
-| F4B-8  | baixo      | Sem teto de corpo JSON, de quantidade de documentos e de custo das consultas de uso                                    |
-| F4B-9  | info       | `OPTIONS`/`405` podem revelar que a rota existe (inferido da documentação do Next; não testado em execução)            |
-| F4B-10 | info       | Dado de cliente que ainda chega ao LLM do operador (ids, nome da conta, texto livre); `config` de ferramenta é inerte  |
-| F4B-11 | info       | O cliente do MCP segue redirecionamentos (`fetch` padrão); hoje o `Authorization` é removido entre origens, por padrão |
+| Id     | Severidade | Título                                                                                                                                                                     |
+| ------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F4B-1  | **alto**   | `__proto__` no corpo do `PATCH /assistant` contorna `key_not_accepted` e `console_only`                                                                                    |
+| F4B-2  | **médio**  | Injeção de prompt por conversa de cliente: o `confirm` do MCP é decidido pelo modelo e `url` é canal de saída de dados — **parcialmente mitigado** (A+D+B2), núcleo aberto |
+| F4B-3  | baixo      | O resumo de aprovação corta texto longo em 200 caracteres: o fim de um prompt ou documento fica fora da vista — **corrigido**                                              |
+| F4B-4  | baixo      | A auditoria não grava a URL importada nem as tentativas recusadas — **parcial** (host e caminho da URL)                                                                    |
+| F4B-5  | baixo      | Um único escopo de escrita cobre prompt, orçamento, liga/desliga, base, ferramentas e gasto do provedor                                                                    |
+| F4B-6  | baixo      | Testes: o rate limit das escritas e o `__proto__` não têm teste; a matriz de rotas é manual                                                                                |
+| F4B-7  | baixo      | Sem limite antes da autenticação (cada chave bem formada vira uma consulta com service_role); limites só em memória                                                        |
+| F4B-8  | baixo      | Sem teto de corpo JSON, de quantidade de documentos e de custo das consultas de uso                                                                                        |
+| F4B-9  | info       | `OPTIONS`/`405` podem revelar que a rota existe (inferido da documentação do Next; não testado em execução)                                                                |
+| F4B-10 | info       | Dado de cliente que ainda chega ao LLM do operador (ids, nome da conta, texto livre); `config` de ferramenta é inerte                                                      |
+| F4B-11 | info       | O cliente do MCP segue redirecionamentos (`fetch` padrão); hoje o `Authorization` é removido entre origens, por padrão — **corrigido**                                     |
 
 ---
 
@@ -92,6 +92,13 @@ Os outros parsers (`parseToolPatch`, `parsePlatformKbCreate/Patch/Search`, `pars
 3. **Confirmação que o modelo não fabrica:** no primeiro passo devolver um `confirm_token` (HMAC do payload + validade curta, segredo só do processo do MCP) e exigir o token na segunda chamada. Não impede um modelo cooperante, mas obriga a ida e volta com o resumo, que o host mostra.
 4. Embrulhar o texto de cliente nas respostas de leitura (`<untrusted_customer_text>…`) além da frase na descrição da ferramenta.
 
+**Status (2026-12-11): parcialmente mitigado; o núcleo segue aberto.** Por decisão do mantenedor entraram os itens 1, 2 (na forma de allowlist) e 4:
+
+- **Item 1 (A):** `docs/mcp.md` (Segurança) e `docs/mcp-platform.md` ("Leitura e escrita em entradas separadas") recomendam uma entrada MCP só de leitura e outra, à parte e desligada no host quando não está em uso, para as escritas; o doc também diz, agora, que `confirm` é trava de cooperação.
+- **Item 2 (B2):** `PLATFORM_ASSISTANT_URL_ALLOWLIST` (servidor; `src/lib/platform/assistant/admin/url-allowlist.ts`). Pela API de plataforma, `source_type: url` só busca hosts da lista, conferida na URL inicial **e em cada salto** de redirecionamento (`extractUrlText`, opção `allowHost`); sem a variável, a importação por URL pela API fica desligada (`400 url_host_not_allowed`, falha fechada). O console `/admin/assistant` não usa a lista (o dono digita a URL). O resumo do MCP passa a mostrar a URL e o host mesmo com título, e avisa quando há query ou fragmento.
+- **Item 4 (D):** toda resposta bem-sucedida do conjunto `platform` volta ao modelo num bloco `<untrusted_customer_text>` precedido de um aviso (`mcp-server/src/tools/untrusted.ts`); dentro dele `<`, `>`, `&` e as formas de largura total viram escapes `\u` do JSON, então texto de cliente não fecha nem abre tag. O formato segue a mesma ideia de `src/lib/ai/untrusted.ts` (SPEC 092 D-1); depois do merge da SPEC 092, alinhar nome de tag e regras dos dois (o pacote do MCP é publicado à parte e não pode importar o módulo do app).
+- **Aberto:** o item 3 (confirmação que o modelo não fabrica: `confirm_token` ou aprovação fora de banda no console) fica para decisão futura. Até lá, `ZAPCRM_PLATFORM_ENABLE_WRITES`, `platform:accounts:write` e `platform:assistant:write` continuam desligados, e o R-7 (backup do `vn`) vem antes de ligá-los.
+
 ---
 
 ### F4B-3 — O resumo de aprovação esconde o fim de textos longos (baixo)
@@ -102,6 +109,8 @@ Strings com mais de 200 caracteres viram `primeiros 200… (N characters)`. Um p
 
 **Correção:** para prompt e documento, mostrar também o **fim** (últimos 200 caracteres) e um hash curto, ou o diff contra o texto vivo (o `update_assistant_prompt` já lê o estado: `current_chars`). Para o prompt, exibir o texto inteiro até um teto razoável (ex.: 4 000 caracteres).
 
+**Status (2026-12-11): corrigido.** `describeChanges` mostra, de texto acima de 200 caracteres, `start` e `end` (200 cada), `characters`, `not_shown` e `sha256` (16 hex); `update_assistant_prompt` mostra o prompt inteiro até 4 000 caracteres. Testes em `confirm.test.ts` e `platform.test.ts`.
+
 ---
 
 ### F4B-4 — Auditoria sem URL importada e sem tentativas recusadas (baixo)
@@ -111,6 +120,8 @@ Strings com mais de 200 caracteres viram `primeiros 200… (N characters)`. Um p
 Cenário: após o F4B-2 ou F4B-1, o dono não consegue responder "que URL o servidor buscou?" nem "alguém tentou mandar uma chave pela API?". Só o sucesso do F4B-1 apareceria (`keyChanged`).
 
 **Correção:** acrescentar `sourceUrlHost` (host e caminho, sem query) ao payload de `assistant.document.create`; uma linha de auditoria `assistant.test` (id da chave e modelo); e `console.warn` estruturado (ator + código, sem corpo) nas recusas `key_not_accepted`/`console_only`.
+
+**Status (2026-12-11): parcial.** `assistant.document.create` de documento `url` grava `sourceHost` e `sourcePath` (URL final, sem query nem fragmento), pelo console e pela API; a recusa por host fora da allowlist vai ao log com ator e host. **Abertos:** a linha `assistant.test` e o `console.warn` nas recusas `key_not_accepted`/`console_only`.
 
 ---
 
@@ -183,6 +194,8 @@ A promessa é "404 uniforme para não revelar que a API existe". Pelo documento 
 ### F4B-11 — O cliente do MCP segue redirecionamentos (info)
 
 `WacrmClient.request` chama `fetch` sem `redirect` (padrão: seguir). O `fetch` do Node/undici remove `Authorization` ao mudar de origem, então a chave não vai a outro host por um 3xx; mas um redirecionamento na **mesma** origem (ex.: um proxy mal configurado) reenvia a chave, e um `307/308` reenvia o corpo da escrita. Defesa em profundidade: `redirect: 'error'` (a API de plataforma nunca redireciona). Não verifiquei o comportamento do `fetch` em execução; vem da especificação.
+
+**Status (2026-12-11): corrigido.** `PlatformClient` passa `redirect: 'error'` ao transporte (`ClientOptions.redirect`); o cliente da conta (`/api/v1`) não mudou. Teste em `platform.test.ts`.
 
 ---
 

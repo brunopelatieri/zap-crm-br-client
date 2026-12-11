@@ -133,3 +133,79 @@ describe('findDisallowedLinks (SPEC 089 F8)', () => {
     expect(findDisallowedLinks('www.lojaexemplo.com.br', [])).toHaveLength(1);
   });
 });
+
+// SPEC 092 D-2: formats the guard did not see before (all of them were held
+// only when written with `https://`).
+describe('findDisallowedLinks — formats beyond https:// (SPEC 092 D-2)', () => {
+  const FULLWIDTH_DOT = String.fromCharCode(0xff0e);
+  const IDEOGRAPHIC_DOT = String.fromCharCode(0x3002);
+
+  it.each([
+    ['ftp scheme', 'Baixe ftp://evil.example/x?e=1'],
+    ['smb scheme', 'Abra smb://evil.com/x'],
+    ['one-slash scheme', 'Veja https:/evil.com/x'],
+    ['protocol-relative', 'Veja //evil.example/x'],
+    ['after a hyphen', 'Veja -evil.example/x'],
+    ['after a slash', 'Veja /evil.example/x'],
+    ['after a dot', 'Veja .evil.example/x'],
+    ['after an ellipsis', 'Veja...evil.com/x?e=1'],
+    ['TLD followed by a hyphen', 'Veja evil.com-/x?e=1'],
+    ['punycode TLD', 'Veja evil.xn--p1ai/x'],
+    ['punycode labels', 'Veja xn--e1afmkfd.xn--p1ai/x'],
+    ['full-width dot', `Veja evil${FULLWIDTH_DOT}example/x`],
+    ['ideographic dot', `Veja evil${IDEOGRAPHIC_DOT}example/x`],
+  ])('holds %s', (_name, reply) => {
+    expect(findDisallowedLinks(reply, [PROMPT]).length).toBeGreaterThan(0);
+  });
+
+  it('extracts the host of the hyphen-after-TLD case', () => {
+    expect(extractLinks('evil.com-/x?e=1')[0]).toMatch(/^evil\.com/);
+  });
+
+  it('a link the business wrote with ftp:// makes its host trusted', () => {
+    expect(
+      findDisallowedLinks('Acesse loja.com.br/x', [
+        'Arquivos em ftp://loja.com.br/x',
+      ])
+    ).toEqual([]);
+  });
+
+  it('an e-mail address is still not a link', () => {
+    expect(extractLinks('Escreva para ana@loja.com.br')).toEqual([]);
+    expect(extractLinks('Escreva para ana@x.evil.com')).toEqual([]);
+  });
+
+  it('characterization: an e-mail with a dot before the @ extracts the local part (accepted false positive)', () => {
+    expect(extractLinks('Escreva para ana.silva@loja.com.br')).toEqual([
+      'ana.silva',
+    ]);
+  });
+
+  it('a trusted e-mail with a dot lets the same e-mail through', () => {
+    expect(
+      findDisallowedLinks('Fale com ana.silva@loja.com.br', [
+        'Contato: ana.silva@loja.com.br',
+      ])
+    ).toEqual([]);
+  });
+
+  it('keeps the plain cases unchanged', () => {
+    expect(
+      findDisallowedLinks(
+        'Obrigado. Volte sempre! Custa R$ 1.500,00 e pesa 3.5kg, v1.2.',
+        [PROMPT]
+      )
+    ).toEqual([]);
+    expect(
+      findDisallowedLinks('Confira lojaexemplo.com.br/catalogo/', [PROMPT])
+    ).toEqual([]);
+  });
+
+  it('stays fast on hostile input with the new alternatives', () => {
+    const hostile =
+      '-'.repeat(50_000) + '.a'.repeat(30_000) + ' ftp://' + 'x'.repeat(50_000);
+    const t0 = Date.now();
+    extractLinks(hostile);
+    expect(Date.now() - t0).toBeLessThan(500);
+  });
+});

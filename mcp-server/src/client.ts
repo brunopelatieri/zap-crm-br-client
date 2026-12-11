@@ -69,6 +69,9 @@ export interface Paginated<T> {
   next_cursor: string | null;
 }
 
+/** fetch's `redirect` option (no DOM lib in this package). */
+export type RedirectMode = 'follow' | 'error' | 'manual';
+
 export interface ClientOptions {
   /** Injected in tests; defaults to the global fetch. */
   fetch?: typeof fetch;
@@ -85,6 +88,12 @@ export interface ClientOptions {
    * (platform-client.ts, SPEC 091 F4a) passes `/api/platform/v1`.
    */
   apiPrefix?: string;
+  /**
+   * What fetch does with a 3xx; the platform client passes `error`
+   * (SPEC 091 F4B-11): its API never redirects, and following one would
+   * resend the key on the same origin and a write's body on a 307/308.
+   */
+  redirect?: RedirectMode;
 }
 
 /** Per-attempt timeout when the config gives none. */
@@ -173,6 +182,12 @@ export function pathSegment(value: string): string {
   return encodeURIComponent(value);
 }
 
+/** fetch's rejection for a 3xx under `redirect: 'error'` (undici: "unexpected redirect"). */
+function isRefusedRedirect(err: unknown): boolean {
+  const cause = (err as { cause?: { message?: unknown } } | null)?.cause;
+  return typeof cause?.message === 'string' && /redirect/i.test(cause.message);
+}
+
 /** `?dry_run=true` only when asked; otherwise no query at all. */
 function dryRunQuery(dryRun: boolean | undefined) {
   return dryRun ? { dry_run: 'true' } : undefined;
@@ -188,6 +203,7 @@ export class WacrmClient {
   private readonly timeoutMs: number;
   private readonly sleep: (ms: number) => Promise<void>;
   private readonly apiPrefix: string;
+  private readonly redirect: RedirectMode | undefined;
 
   constructor(
     config: Pick<Config, 'baseUrl'> & { apiKey: string } & Partial<
@@ -205,6 +221,7 @@ export class WacrmClient {
     this.sleep =
       options.sleep ?? ((ms) => new Promise((r) => setTimeout(r, ms)));
     this.apiPrefix = options.apiPrefix ?? '/api/v1';
+    this.redirect = options.redirect;
   }
 
   /** One attempt: the response with its body read, or what was thrown. */
@@ -216,6 +233,7 @@ export class WacrmClient {
     try {
       const res = await this.fetchImpl(url, {
         ...init,
+        ...(this.redirect ? { redirect: this.redirect } : {}),
         signal: AbortSignal.timeout(timeoutMs),
       });
       // The body is read under the same signal: a stalled body counts
@@ -295,6 +313,19 @@ export class WacrmClient {
     let attempt = 0;
     for (; ; attempt++) {
       result = await this.attempt(url, { method, headers, body }, timeoutMs);
+      // F4B-11: a refused 3xx is final, not a network failure to repeat.
+      if (
+        result.kind === 'error' &&
+        this.redirect === 'error' &&
+        isRefusedRedirect(result.err)
+      ) {
+        throw new WacrmApiError(
+          0,
+          'redirect_refused',
+          `ZAP CRM BR at ${this.baseUrl} answered with a redirect, which this client never follows. ` +
+            'Set ZAPCRM_BASE_URL to the final https address of the instance.'
+        );
+      }
       // A call that may not be repeated still is when the request
       // provably never left this machine.
       const mayRetry =

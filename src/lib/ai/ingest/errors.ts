@@ -21,6 +21,7 @@ export type IngestErrorCode =
   | 'url_unsupported_content_type'
   | 'url_too_large'
   | 'url_too_many_redirects'
+  | 'url_host_not_allowed'
   | 'faq_invalid'
   | 'invalid_input';
 
@@ -40,6 +41,7 @@ const STATUS_BY_CODE: Record<IngestErrorCode, number> = {
   url_unsupported_content_type: 415,
   url_too_large: 413,
   url_too_many_redirects: 422,
+  url_host_not_allowed: 400,
   faq_invalid: 400,
   invalid_input: 400,
 };

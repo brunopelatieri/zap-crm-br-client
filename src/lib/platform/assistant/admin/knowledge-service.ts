@@ -45,6 +45,11 @@ import { fail, type ConsoleResult } from '@/lib/platform/console-result';
 import { loadPlatformEmbeddingsTarget } from '../config';
 import { isPlainObject, type AssistantAdminCtx } from './context';
 import { PLATFORM_AUDIENCE_MAX_PLANS } from './shared';
+import {
+  auditUrlParts,
+  isUrlHostAllowed,
+  URL_ALLOWLIST_ENV,
+} from './url-allowlist';
 
 const SUMMARY_COLUMNS =
   'id, title, source_type, source_name, source_url, mime_type, status, ' +
@@ -450,6 +455,8 @@ async function insertDocument(
       title: doc.title,
       sourceType: doc.sourceType,
       audience: doc.audience,
+      // F4B-4: que endereço o servidor buscou (host e caminho, sem query).
+      ...(doc.sourceUrl ? auditUrlParts(doc.sourceUrl) : null),
     },
   });
   return { ok: true, data: { id, status: 'pending' } };
@@ -465,10 +472,36 @@ export async function createPlatformDocument(
   const plans = await assertPlansExist(ctx, audience.data);
   if (!plans.ok) return plans;
 
+  if (input.source_type === 'url' && ctx.urlHostAllowlist?.length === 0) {
+    console.warn('[platform knowledge] url import refused (no allowlist)', {
+      actor: ctx.actor,
+    });
+    return fail(
+      400,
+      'url_host_not_allowed',
+      `Importing a URL through the platform API is off: set ${URL_ALLOWLIST_ENV} on the server.`
+    );
+  }
+
+  let refusedHost: string | null = null;
   const prepared = await guardIngest(async () => {
     const tags = normalizeTags(input.tags);
     if (input.source_type === 'url') {
-      const extracted = await extractUrlText(input.url);
+      const allowlist = ctx.urlHostAllowlist;
+      const extracted = await extractUrlText(
+        input.url,
+        undefined,
+        allowlist
+          ? {
+              allowHost: (host) => {
+                const allowed = isUrlHostAllowed(host, allowlist);
+                // O host recusado (talvez de um salto) vai ao log.
+                if (!allowed) refusedHost = host;
+                return allowed;
+              },
+            }
+          : {}
+      );
       const host = new URL(extracted.finalUrl).hostname;
       return {
         title: cleanTitle(input.title) || cleanTitle(extracted.title) || host,
@@ -489,7 +522,20 @@ export async function createPlatformDocument(
       tags,
     };
   });
-  if (!prepared.ok) return prepared;
+  if (!prepared.ok) {
+    if (
+      input.source_type === 'url' &&
+      prepared.code === 'url_host_not_allowed'
+    ) {
+      // Recusa sem query nem caminho (F4B-4): o host basta para investigar.
+      console.warn('[platform knowledge] url import refused (host)', {
+        actor: ctx.actor,
+        host: refusedHost,
+        firstHost: auditUrlParts(input.url)?.sourceHost ?? null,
+      });
+    }
+    return prepared;
+  }
   return insertDocument(ctx, { ...prepared.data, audience: audience.data });
 }
 

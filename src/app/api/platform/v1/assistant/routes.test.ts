@@ -310,6 +310,7 @@ describe('com chave válida', () => {
       db: DB,
       actor: ACTOR,
       userId: null,
+      urlHostAllowlist: expect.any(Array),
     });
   });
 
