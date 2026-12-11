@@ -257,6 +257,23 @@ describe('o ator da chave chega à gravação e à auditoria (A-14)', () => {
     }
   });
 
+  it('parseV1ConfigPatch: `__proto__` do JSON cru não contorna key_not_accepted nem console_only (F4B-1)', () => {
+    // Literal `{ __proto__: … }` não reproduz o ataque: só `JSON.parse` cria
+    // `__proto__` como propriedade própria.
+    const bodies = [
+      '{"__proto__":{"api_key":"sk-atacante"},"model":"m"}',
+      '{"__proto__":{"provider":"openai","embeddings_api_key":"sk-x"},"model":"m"}',
+      '{"__proto__":{"model":"m"}}',
+    ];
+    for (const raw of bodies) {
+      const res = parseV1ConfigPatch(JSON.parse(raw));
+      expect(res.ok).toBe(false);
+      if (!res.ok) expect(res.status).toBe(400);
+    }
+    // Nada vazou para o protótipo global.
+    expect(({} as Record<string, unknown>).api_key).toBeUndefined();
+  });
+
   it('applyV1ConfigPatch: config e prompt auditam com o ator e o estado não traz a chave', async () => {
     const fake = makeFakeDb((op: RecordedOp) => {
       if (op.table === 'platform_assistant_config' && op.op === 'select') {

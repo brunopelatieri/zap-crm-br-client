@@ -401,9 +401,9 @@ BEGIN
                  THEN 'ok   ' ELSE 'FALHA' END
         || ' 7a. purge: fio sem mensagem ha 100 dias sai (com as mensagens); fio com mensagem de ontem fica' || E'\n';
   v_r := v_r || CASE WHEN NOT EXISTS (SELECT 1 FROM platform_assistant_escalations WHERE id = v_eold)
-                      AND EXISTS (SELECT 1 FROM platform_assistant_escalations WHERE id = v_eopen)
+                      AND NOT EXISTS (SELECT 1 FROM platform_assistant_escalations WHERE id = v_eopen)
                  THEN 'ok   ' ELSE 'FALHA' END
-        || ' 7b. purge: escalada resolvida ha 100 dias sai; aberta de 200 dias fica' || E'\n';
+        || ' 7b. purge: escalada resolvida ha 100 dias sai; aberta de 200 dias tambem sai (rede de seguranca da 118; antes da 118 ela ficava)' || E'\n';
   v_r := v_r || CASE WHEN NOT EXISTS (SELECT 1 FROM platform_assistant_usage WHERE id = v_uold)
                       AND EXISTS (SELECT 1 FROM platform_assistant_usage WHERE id = v_unew)
                  THEN 'ok   ' ELSE 'FALHA' END

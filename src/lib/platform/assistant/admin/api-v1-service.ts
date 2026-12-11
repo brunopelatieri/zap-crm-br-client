@@ -82,6 +82,12 @@ export function parseV1ConfigPatch(
   if (!isPlainObject(body)) {
     return fail(400, 'bad_request', 'Request body must be a JSON object');
   }
+  // `JSON.parse` cria `__proto__` como propriedade PRÓPRIA; copiada por
+  // atribuição (`rest[k] = v`) ela trocaria o protótipo do objeto e faria
+  // `api_key`/`provider` herdados passarem pelas barreiras abaixo (F4B-1).
+  if (Object.prototype.hasOwnProperty.call(body, '__proto__')) {
+    return fail(400, 'bad_request', "Unknown field '__proto__'");
+  }
   const secretish = findSecretishField(body);
   if (secretish) return keyRefusal(secretish);
 
@@ -111,10 +117,13 @@ export function parseV1ConfigPatch(
     prompt = parsed.data;
   }
 
-  const rest: Record<string, unknown> = {};
-  for (const [k, v] of Object.entries(body)) {
-    if (!(PROMPT_FIELDS as readonly string[]).includes(k)) rest[k] = v;
-  }
+  // `fromEntries` define propriedades (nunca troca o protótipo), mesmo se o
+  // guarda acima um dia for removido.
+  const rest: Record<string, unknown> = Object.fromEntries(
+    Object.entries(body).filter(
+      ([k]) => !(PROMPT_FIELDS as readonly string[]).includes(k)
+    )
+  );
   let config: AssistantConfigPatch | null = null;
   if (Object.keys(rest).length > 0) {
     const parsed = parseAssistantConfigPatch(rest);
