@@ -43,7 +43,7 @@
 
 **API pública (`/api/v1`):** endpoint novo, campo alterado/removido ou escopo novo atualiza **três arquivos juntos**, na mesma alteração: `docs/public-api.md` (fonte de verdade), `public/openapi.json` e `public/openapi.pt-BR.json` (espelho; só `summary`/`description` em pt-BR). Lint e paridade: [`api-publica-webhooks.md`](./docs/context/api-publica-webhooks.md).
 
-**Git:** commits e push são executados **manualmente pelo mantenedor**. Agentes entregam o comando pronto, não o executam.
+**Git:** agentes podem executar `git add` e `git commit` neste repositório (mensagem objetiva, sem `--no-verify`, sem amend nem force). **Push continua manual, pelo mantenedor**: o agente entrega o comando pronto, não o executa.
 
 **Segredos:** não leia nem copie `.env*` (exceto `.env.local.example`, a lista de variáveis), `.mcp.json`, `.claude/settings.local.json` nem `docs/deploy/` (exceção: `docs/deploy/server_contabo.md`, sem segredo, é o acesso SSH à VPS — [`vps-ssh.md`](./docs/context/vps-ssh.md)).
 

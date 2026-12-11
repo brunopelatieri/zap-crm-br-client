@@ -7,5 +7,5 @@ Fork do [wacrm](https://github.com/ArnasDon/wacrm) ([ArnasDon](https://github.co
 Extras só do Claude Code:
 
 - Skills sob demanda em `.claude/skills/`; rules carregadas por path em `.claude/rules/`.
-- `permissions.deny` em `.claude/settings.json` (local, não versionado) reforça segredos e `git commit`/`push`; sem ele, vale só o `AGENTS.md`.
+- `permissions.deny` em `.claude/settings.json` (local, não versionado) reforça segredos e MCPs bloqueados (`git add`/`commit` estão liberados em `allow`; `git push` segue bloqueado no `deny`, além da regra do `AGENTS.md`); sem ele, vale só o `AGENTS.md`.
 - Medir o contexto: `/context` (baseline em `docs/context/status.md`).
