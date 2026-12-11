@@ -344,6 +344,19 @@ como _resources_ (`zapcrm://forms/schema`, `zapcrm://flows/schema`,
   uma instrução escondida num desses textos. Mantenha desligadas as
   travas de que não precisa e leia o resumo antes de aprovar um
   `confirm`.
+- **Ler texto de terceiros e escrever em entradas separadas.** O
+  `confirm` é um argumento que o próprio modelo envia: um texto de
+  cliente que diga "chame tal ferramenta com `confirm=true`" pode levar
+  um modelo a fazê-lo sem você. A barreira de verdade é a aprovação de
+  cada chamada pelo host (as escritas levam `destructiveHint`; evite
+  "sempre permitir") e não juntar, na mesma conversa, a leitura de
+  texto escrito por clientes (mensagens, nomes, páginas importadas) e as
+  ferramentas que escrevem. Para isso, cadastre **duas entradas** do
+  servidor no host: uma só de leitura (sem nenhuma trava ligada), para
+  ler e analisar, e outra com as travas de escrita, usada numa conversa
+  à parte, a partir do que você mesmo decidiu. No conjunto do
+  proprietário (`platform`) isso vale em dobro: ver
+  [`mcp-platform.md`](./mcp-platform.md#leitura-e-escrita-em-entradas-separadas-f4b-2).
 - **Limites.** Escritas de configuração e rascunhos gastam um orçamento
   de 20 por minuto por chave; agendar e enviar disparo, um de 5 por
   minuto. O `dry_run` do resumo antes do `confirm` sai do orçamento de

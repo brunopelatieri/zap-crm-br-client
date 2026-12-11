@@ -13,12 +13,20 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { consoleActorTag } from '@/lib/platform/audit';
 
+import { readUrlHostAllowlist } from './url-allowlist';
+
 export interface AssistantAdminCtx {
   db: SupabaseClient;
   /** `console:<email>` ou `api:<prefixo da chave>` (coluna `actor` da auditoria). */
   actor: string;
   /** Usuário do proprietário (`created_by` dos documentos); null via chave de API. */
   userId: string | null;
+  /**
+   * Hosts aceitos na importação por URL (F4B-2, `url-allowlist.ts`). Só a API
+   * de plataforma define: lista vazia = importação por URL desligada. Ausente
+   * (console) = sem lista.
+   */
+  urlHostAllowlist?: readonly string[];
 }
 
 /** Contexto do console: o ator é o e-mail do proprietário autenticado. */
@@ -32,13 +40,19 @@ export function consoleAdminCtx(
 /**
  * Contexto da API de plataforma (F4b): o ator é `api:<prefixo da chave>` e não
  * há usuário (`created_by` dos documentos fica null). `db` é o service role que
- * `requirePlatformApiKey` entrega DEPOIS de validar chave e escopo.
+ * `requirePlatformApiKey` entrega DEPOIS de validar chave e escopo. A
+ * importação por URL fica presa a PLATFORM_ASSISTANT_URL_ALLOWLIST (F4B-2).
  */
 export function apiAdminCtx(key: {
   db: SupabaseClient;
   actor: string;
 }): AssistantAdminCtx {
-  return { db: key.db, actor: key.actor, userId: null };
+  return {
+    db: key.db,
+    actor: key.actor,
+    userId: null,
+    urlHostAllowlist: readUrlHostAllowlist(),
+  };
 }
 
 export function isPlainObject(v: unknown): v is Record<string, unknown> {

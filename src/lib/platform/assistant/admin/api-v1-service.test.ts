@@ -181,7 +181,12 @@ describe('o ator da chave chega à gravação e à auditoria (A-14)', () => {
       db: fake.db,
       actor: API_ACTOR,
       userId: null,
+      // F4B-2: a lista de hosts da importação por URL vem do servidor.
+      urlHostAllowlist: expect.any(Array),
     });
+    expect(
+      consoleAdminCtx(fake.db, { email: 'dono@zap.com', userId: 'u1' })
+    ).not.toHaveProperty('urlHostAllowlist');
     expect(
       consoleAdminCtx(fake.db, { email: 'dono@zap.com', userId: 'u1' }).actor
     ).toBe('console:dono@zap.com');

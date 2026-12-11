@@ -124,18 +124,36 @@ function mapTransportError(err: unknown): IngestError {
   return new IngestError('url_unreachable', 'Could not reach the page.');
 }
 
+export interface ExtractUrlOptions {
+  /**
+   * Lista de hosts (SPEC 091 F4B-2): quando presente, a URL inicial E cada
+   * salto de redirecionamento precisam passar, senão `url_host_not_allowed`
+   * antes de abrir o socket.
+   */
+  allowHost?: (hostname: string) => boolean;
+}
+
 /**
  * Baixa a página e devolve o texto principal. Lança `IngestError`.
  * `request` existe para teste; produção usa `safeRequest`.
  */
 export async function extractUrlText(
   rawUrl: string,
-  request: UrlRequestFn = safeRequest
+  request: UrlRequestFn = safeRequest,
+  options: ExtractUrlOptions = {}
 ): Promise<UrlExtraction> {
   let url = parseHttpUrl(rawUrl);
   const startedAt = Date.now();
 
   for (let hop = 0; hop <= MAX_URL_REDIRECTS; hop++) {
+    if (options.allowHost && !options.allowHost(url.hostname)) {
+      throw new IngestError(
+        'url_host_not_allowed',
+        hop === 0
+          ? 'This host is not on the list of hosts allowed for import.'
+          : 'The page redirects to a host that is not on the list of hosts allowed for import.'
+      );
+    }
     // Um prazo só para todos os saltos.
     const remaining = URL_FETCH_TIMEOUT_MS - (Date.now() - startedAt);
     if (remaining <= 0) throw new IngestError('url_timeout', TIMEOUT_MESSAGE);
