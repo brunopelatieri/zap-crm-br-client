@@ -70,8 +70,10 @@ Causa comum: token expirado ou sem acesso ("Credencial sem acesso. Refaça o tok
 
 A Meta recusou um envio por problema na forma de pagamento. A cobrança do WhatsApp oficial é da Meta, não do ZAP CRM BR.
 
+O alerta "Pagamento pendente na Meta" aparece no cartão **Status de envio e consumo**, em Configurações → WhatsApp. Se esse cartão não aparecer na sua tela, o painel de consumo não está ativo neste ambiente: regularize a forma de pagamento direto na Meta.
+
 1. Clique em **Abrir Cobrança e pagamentos na Meta** e regularize lá.
-2. O Admin clica em **Já regularizei** e confirma. O alerta volta se a Meta recusar outro envio por pagamento. [VERIFICAR: se o painel "Status de envio e consumo" está ligado neste ambiente — src/components/settings/whatsapp-billing-card.tsx]
+2. O Admin clica em **Já regularizei** e confirma. O alerta volta se a Meta recusar outro envio por pagamento.
 
 ## Limites do plano que afetam este recurso
 

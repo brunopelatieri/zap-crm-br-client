@@ -55,7 +55,7 @@ Não dá para mudar o próprio papel nem o do Proprietário, nem remover a si me
 
 ## Transferir a titularidade
 
-Só o Proprietário atual pode passar a titularidade, para um membro da conta, e a lista de membros não tem botão para isso. [VERIFICAR: existe tela para transferir? — src/app/api/account/transfer-ownership/route.ts]
+Só o Proprietário atual pode passar a titularidade, para um membro da conta, e hoje não existe tela nem botão para isso: a lista de membros não oferece a transferência. O assistente não sabe como ela é feita; fale com o suporte.
 
 ## Quem pode usar o Assistente
 

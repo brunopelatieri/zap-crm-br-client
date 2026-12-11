@@ -63,7 +63,7 @@ Na data, a conta passa para o plano padrão da plataforma, com os limites dele. 
 
 ## O que acontece no vencimento
 
-1. Sete dias e um dia antes, o sistema gera um aviso. Não conte só com ele: confira **Renova em**. [VERIFICAR: se esse aviso chega ao cliente — src/lib/mailer/render.ts]
+1. Sete dias e um dia antes, o sistema gera um aviso, mas ele não chega a você por e-mail nem na tela: vai para a equipe da plataforma e, se a sua conta tiver um webhook de saída que assine o evento, para ele. Confira **Renova em** em **Plano e uso**.
 2. Passado o vencimento, o status vira **Pagamento pendente** e começa uma carência definida pela plataforma; pergunte a duração ao suporte.
 3. Com cancelamento agendado, a conta desce para o plano padrão e fica **Ativo**.
 4. O vencimento, sozinho, não bloqueia a conta. Bloqueio é outra coisa (veja o guia de conta bloqueada).
@@ -77,14 +77,14 @@ Formas de pagamento, valores, descontos e reembolso são tratados com o suporte.
 ## Plano com Pagamento pendente ou Suspenso
 
 - Nesses status você não troca de plano sozinho: "Esta conta tem um pagamento pendente. Fale com o suporte antes de trocar de plano."
-- Em **Suspenso**, a tela mostra: "Sua conta está suspensa. Envio e criação de novos registros estão bloqueados até isso ser resolvido — entre em contato com o suporte." [VERIFICAR: se Suspenso bloqueia mesmo envio e criação; a documentação técnica diz que não — docs/guia-operacao-planos-e-quotas.md §6.4]
-- Não confunda com a tela **Acesso suspenso**, que é bloqueio de acesso.
+- Em **Suspenso**, a tela mostra: "Sua conta está suspensa. Envio e criação de novos registros estão bloqueados até isso ser resolvido — entre em contato com o suporte." Na prática, o status **Suspenso** é só uma sinalização: sozinho, ele não bloqueia envio nem criação de registros, e o mesmo vale para **Pagamento pendente**. Mesmo assim, fale com o suporte.
+- Não confunda com a tela **Acesso suspenso**, que é bloqueio de acesso e esse sim impede o uso do painel.
 
 ## Recursos que dependem do plano
 
 Dependem do plano: IA (rascunho / auto-resposta), API pública, Flows, Disparos em massa, Webhooks de saída, Área do contato, Formulários e Assistente do ZAP CRM BR.
 
-Veja o cartão **Plano atual** em **Planos disponíveis**: os recursos incluídos têm um visto. Sem o recurso, a tela avisa, por exemplo: "Formulários não estão incluídos no seu plano." [VERIFICAR: plano sob medida fora do catálogo — src/components/plan/plan-catalog.tsx]
+Veja o cartão **Plano atual** em **Planos disponíveis**: os recursos incluídos têm um visto. Sem o recurso, a tela avisa, por exemplo: "Formulários não estão incluídos no seu plano." Se o seu plano é sob medida e não está em **Planos disponíveis**, a tela não lista os recursos dele: pergunte ao suporte o que ele inclui.
 
 ## A cota "Mensagens ao assistente por mês" e o recurso "Assistente do ZAP CRM BR"
 

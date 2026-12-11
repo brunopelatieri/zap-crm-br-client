@@ -20,7 +20,7 @@ O envio roda no servidor: você pode fechar a aba. Atrasos de alguns minutos sã
 
 1. **Canal conectado:** em Configurações → WhatsApp, o número do disparo deve estar **Conectado** (use **Diagnosticar**).
 2. **Template aprovado:** em Configurações → Templates, o status deve ser **Aprovado**.
-3. **Conta em dia:** em **Plano e uso**, veja se não há aviso de conta suspensa.
+3. **Acesso liberado:** se aparecer a tela **Acesso suspenso**, nada é enviado (veja "Cota do plano e conta suspensa").
 4. **Horário permitido:** o envio só ocorre em dias úteis, das 09:00 às 20:00.
 5. **Audiência válida:** contatos com telefone válido que não pediram para parar.
 
@@ -42,13 +42,15 @@ O "Tier" do número, mostrado em Configurações → WhatsApp, define quantos co
 
 A audiência do disparo agendado é montada **na hora do envio**: quem entrou na etiqueta depois também recebe. Se passar do tier, o disparo continua **Agendado** e é tentado de novo a cada hora; em Atividades aparece "A campanha {nome} foi bloqueada". Reduza a audiência ou divida em disparos menores.
 
-Disparo agendado não pode ser editado: a tela orienta a cancelá-lo e criar outro. [VERIFICAR: onde fica o botão de cancelar; a tela diz "Cancele-a na lista de disparos", mas só achei "Excluir" na página do disparo — src/app/(dashboard)/broadcasts/[id]/page.tsx]
+Disparo agendado não pode ser editado. A mensagem da tela diz "Cancele-a na lista de disparos", mas não existe botão Cancelar na lista nem no disparo. Para desistir, abra o disparo e clique em **Excluir**; depois crie outro.
 
 ## Cota do plano e conta suspensa
 
-O limite depende do seu plano; veja em **Plano e uso**, onde "Disparos em massa" aparece como recurso. [VERIFICAR: se um plano sem "Disparos em massa" bloqueia o agendamento pela tela, não só pela API pública — src/lib/plans/types.ts e src/app/api/broadcasts/send/route.ts]
+O limite depende do seu plano; veja em **Plano e uso**, onde "Disparos em massa" aparece como recurso. A tela de Disparos não confere esse recurso na hora de agendar ou enviar: se o disparo não saiu, procure a causa nos outros itens deste guia.
 
-Se **Plano e uso** mostrar "Sua conta está suspensa…" ou aparecer a tela "Acesso suspenso", nada é enviado: o disparo continua **Agendado** até o acesso voltar. Fale com o suporte. [VERIFICAR: se plano "Suspenso" e "Acesso suspenso" são o mesmo estado, e se "Pagamento pendente" bloqueia envio sozinho — política do dono do produto; docs/guia-operacao-planos-e-quotas.md diz que não há bloqueio automático]
+Se aparecer a tela **Acesso suspenso**, nada é enviado: o disparo continua **Agendado** até o acesso voltar. Fale com o suporte.
+
+"Acesso suspenso" (bloqueio de acesso) e o status **Suspenso** do plano, mostrado em **Plano e uso**, são coisas diferentes. O status **Suspenso** e o **Pagamento pendente** são só sinalização: sozinhos, não impedem envio nem criação de registros.
 
 ## Janela de 24 horas em automações e reengajamento
 
@@ -98,7 +100,7 @@ Só o WhatsApp oficial envia campanhas; instâncias QRCode não.
 
 ## Quando falar com o suporte
 
-Fale com o suporte se o disparo ou a automação continua parado dentro do horário permitido (sem erro) ou se a conta aparece suspensa. Informe:
+Fale com o suporte se o disparo ou a automação continua parado dentro do horário permitido (sem erro) ou se aparece a tela **Acesso suspenso**. Informe:
 
 - o **nome do disparo** ou da automação;
 - o **horário previsto**, com o fuso, e o status mostrado;

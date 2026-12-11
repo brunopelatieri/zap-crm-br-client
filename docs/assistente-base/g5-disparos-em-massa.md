@@ -13,7 +13,7 @@ Revisão: pendente (rascunho de 2026-12-10, aguardando revisão do mantenedor)
 1. Um número oficial do WhatsApp conectado. Disparo em massa só existe no WhatsApp Oficial; instâncias WhatsApp QRCode não enviam campanhas.
 2. Um template aprovado pela Meta, do número que vai enviar (Configurações → Templates).
 3. Contatos com telefone válido. Quem pediu para sair de marketing é excluído sozinho dos templates de marketing.
-4. Seu plano incluir "Disparos em massa". A lista de recursos aparece em Plano e uso. [VERIFICAR: se o painel de Disparos é bloqueado quando o plano não inclui "Disparos em massa"; hoje só a API pública confere — src/lib/api/v1/plan-feature.ts]
+4. Seu plano incluir "Disparos em massa". A lista de recursos aparece em Plano e uso. O painel de Disparos não confere esse recurso; quem confere é a API pública.
 
 ## Criar um disparo passo a passo
 
@@ -52,7 +52,7 @@ Abra o disparo na lista. O quadro mostra Enviadas, Entregues, Lidas, Respondidas
 
 ## Editar rascunho, excluir e cancelar
 
-Só rascunho é editável: use Editar na lista ou Continuar edição no detalhe; Trocar audiência descarta a triagem anterior. Disparo agendado, enviando ou enviado não é editável. Não há botão Cancelar: para desistir de um disparo agendado, use Excluir no detalhe, que fica desativado enquanto ele está Enviando. [VERIFICAR: se excluir é o caminho oficial para cancelar um agendado; a tela diz "Cancele-a na lista de disparos" — messages/pt-BR.json, Broadcasts.edit.notEditable]
+Só rascunho é editável: use Editar na lista ou Continuar edição no detalhe; Trocar audiência descarta a triagem anterior. Disparo agendado, enviando ou enviado não é editável. Não há botão Cancelar: para desistir de um disparo agendado, use Excluir no detalhe, que fica desativado enquanto ele está Enviando. A mensagem "Cancele-a na lista de disparos" não corresponde a nenhum botão da lista. Excluir apaga o disparo e os destinatários, sem desfazer. Pela API pública, o endpoint de cancelar volta um disparo agendado para Rascunho.
 
 ## Teste A/B em resumo
 

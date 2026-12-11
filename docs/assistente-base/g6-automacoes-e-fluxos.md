@@ -54,7 +54,7 @@ Não existe botão de teste. Crie a automação ainda desligada, confira os pass
 2. Em Gatilho, escolha: uma mensagem contém uma palavra-chave, primeira mensagem recebida do cliente, ou somente manual.
 3. Adicione nós: Início, Enviar mensagem, Enviar botões, Enviar lista, Enviar mídia, Coletar resposta, Se / senão, Etiquetar contato, Transferir para atendente e Fim. Botões: no máximo 3, título de até 20 caracteres. Listas: até 10 linhas, título de até 24 caracteres.
 4. Confira o painel de validação. Só dá para ativar sem erros.
-5. Clique em Activate para ligar, Pause para pausar e Save para salvar. [VERIFICAR: estes botões do editor aparecem em inglês (Runs, Delete, Activate, Pause, Save); confirmar se serão traduzidos — src/components/flows/header.tsx]
+5. Os botões do editor aparecem em inglês (Runs, Delete, Activate, Pause, Save): clique em Activate para ligar, Pause para pausar e Save para salvar.
 
 Se o cliente responder fora das opções, o fluxo repete a pergunta até 2 vezes e depois transfere para um atendente; uma execução parada por 24 horas é encerrada. Cada conversa tem uma execução ativa por vez. Quando um fluxo ativo trata a mensagem do cliente, as automações de Nova mensagem recebida e de palavra-chave e a resposta da IA não rodam para ela. Em número QRCode, que não tem botões, o menu vai numerado.
 
@@ -62,7 +62,7 @@ Para ver as execuções, use Runs: aparecem as 50 mais recentes, com status Ativ
 
 ## Limites do plano que afetam este recurso
 
-"Flows" aparece como recurso do plano em Plano e uso. O limite depende do seu plano; veja em Plano e uso. [VERIFICAR: se o painel de Fluxos é bloqueado quando o plano não inclui Flows; hoje só a API pública confere — src/lib/api/v1/plan-feature.ts] Automações não têm item próprio no plano.
+"Flows" aparece como recurso do plano em Plano e uso. O limite depende do seu plano; veja em Plano e uso. O painel de Fluxos não confere esse recurso; quem confere é a API pública. Automações não têm item próprio no plano.
 
 ## Erros comuns e como resolver
 

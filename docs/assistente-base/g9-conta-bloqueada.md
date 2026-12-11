@@ -91,7 +91,7 @@ Não sumiram. A tela diz que nada foi apagado. A lista fica inacessível enquant
 
 ### "Esta conta está temporariamente bloqueada. Fale com o suporte."
 
-Pode aparecer na tela de login ou de cadastro. Fale com o suporte também. [VERIFICAR: se essa mensagem do login corresponde ao mesmo bloqueio da tela Acesso suspenso ou a outro mecanismo — messages/pt-BR.json (LoginPage.errorUserBanned) e src/lib/auth/error-messages.ts]
+Pode aparecer na tela de login ou de cadastro. Ela vem do serviço de login, quando ele recusa a entrada daquele usuário, e não é a tela **Acesso suspenso**: o bloqueio feito pela plataforma deixa entrar e mostra a tela **Acesso suspenso**. O assistente não sabe o motivo; fale com o suporte.
 
 ### Clientes escrevem e eu não vejo nada
 

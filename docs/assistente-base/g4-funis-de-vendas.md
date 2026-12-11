@@ -35,7 +35,7 @@ O botão fica desativado para quem não é Proprietário nem Admin.
 
 Só dá para excluir uma etapa vazia; senão a tela avisa "Mova ou exclua os negócios desta etapa primeiro". A exclusão da etapa vale na hora, sem esperar o Salvar alterações.
 
-Para apagar o funil inteiro, use o botão Excluir funil e confirme. Não dá para desfazer. Trate como exclusão definitiva dos negócios do funil. [VERIFICAR: a tela diz "arquivar" os negócios, mas o banco apaga os negócios junto com o funil — messages/pt-BR.json (Pipelines.settings.deletePipelineDesc) e supabase/migrations/001_initial_schema.sql]
+Para apagar o funil inteiro, use o botão Excluir funil e confirme. Não dá para desfazer. A janela de confirmação fala em "arquivar" os negócios, mas na prática eles são apagados junto com o funil: trate como exclusão definitiva.
 
 ## Criar um negócio
 
@@ -72,7 +72,7 @@ No painel do negócio, o link Vincular à conversa abre a conversa mais recente 
 
 O negócio não tem etiquetas nem campos personalizados próprios. Eles ficam no contato (Configurações → Campos e etiquetas): Admin e Proprietário criam etiquetas, e o Atendente aplica ou remove.
 
-Qualquer membro da equipe vê todos os negócios do funil. A restrição por atendente vale para conversas, não para negócios. [VERIFICAR: se o Atendente também enxerga todos os contatos da conta — docs/spec-042-supervisao-e-escopo-de-contatos.md, seção D2]
+Qualquer membro da equipe vê todos os negócios do funil. A restrição por atendente vale para conversas, não para negócios. O Atendente também enxerga todos os contatos da conta: na aba Contatos do Inbox, "Contatos das suas conversas" é só um atalho, não uma restrição de acesso.
 
 ## Mover de etapa dispara automação?
 
@@ -80,7 +80,7 @@ Não. Nenhum gatilho de Automações reage à mudança de etapa de um negócio. 
 
 ## Limites do plano que afetam este recurso
 
-O plano não define limite de funis, etapas nem negócios. O limite que pesa aqui é o de contatos, porque todo negócio precisa de um contato: o limite depende do seu plano; veja em Plano e uso. Com a conta suspensa, a tela avisa que a criação de novos registros fica bloqueada. [VERIFICAR: se a suspensão bloqueia a criação de negócios — src/components/plan, supabase/migrations/067_plans_and_quotas.sql]
+O plano não define limite de funis, etapas nem negócios. O limite que pesa aqui é o de contatos, porque todo negócio precisa de um contato: o limite depende do seu plano; veja em Plano e uso. O status **Suspenso** do plano, sozinho, não bloqueia a criação de negócios. Com a tela **Acesso suspenso**, nada abre no painel.
 
 ## Erros comuns e como resolver
 
