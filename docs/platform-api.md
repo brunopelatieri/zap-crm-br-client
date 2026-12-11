@@ -170,7 +170,7 @@ Detalhes:
 - `source_type: 'url'` faz o **servidor** buscar a página (com a mesma proteção contra endereço interno do console).
 - Conteúdo idêntico a um documento existente responde `409 duplicate_content` (com o `existing`).
 - `DELETE` apaga só o documento e os trechos dele; `404` se não existir.
-- `PATCH /assistant/escalations/{id}` (SPEC 091 S-1) grava `resolved_at`, fecha o fio da escalada (`status: closed`) se ele ainda existir e audita `assistant.escalation.resolve` com o ator `api:<prefixo>` e só ids. A retenção apaga a escalada resolvida 90 dias depois; a aberta, com 180 dias; a sem fio (conversa apagada pelo usuário), 90 dias depois de aberta.
+- `PATCH /assistant/escalations/{id}` (SPEC 091 S-1) grava `resolved_at`, fecha o fio da escalada (`status: closed`) se ele ainda existir e audita `assistant.escalation.resolve` com o ator `api:<prefixo>` e só ids. A retenção apaga a escalada resolvida 90 dias depois; a aberta sai junto com a conversa, em cerca de 90 dias (até 180 só se o usuário continuar escrevendo na conversa); a sem fio (conversa apagada pelo usuário), 90 dias depois de aberta.
 - `POST /assistant/test` gasta alguns tokens do provedor e por isso conta no orçamento diário do assistente (linha de uso sem conta e sem usuário), como o teste do console.
 - Rate limit extra nas escritas, no teste e na busca: 30 por minuto por chave (além dos 60 gerais).
 

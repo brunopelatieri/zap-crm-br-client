@@ -5145,7 +5145,7 @@
       },
       "escalations": {
         "title": "Support escalations",
-        "hint": "Requests sent to support from the widget, with personal data hidden. Resolve each one once support has handled it: a resolved escalation is deleted 90 days later. An escalation left open is deleted after 180 days, and one whose conversation the user deleted, 90 days after it was opened.",
+        "hint": "Requests sent to support from the widget, with personal data hidden. Resolve each one once support has handled it: a resolved escalation is deleted 90 days later. An escalation left open is deleted along with its conversation, about 90 days after it was opened (up to 180 days only if the user keeps writing in that conversation); if the user deletes the conversation sooner, it goes 90 days after it was opened.",
         "filter": {
           "open": "Open",
           "resolved": "Resolved",

@@ -5145,7 +5145,7 @@
       },
       "escalations": {
         "title": "Escaladas ao suporte",
-        "hint": "Pedidos enviados ao suporte pelo widget, com os dados pessoais ocultados. Resolva cada um depois que o suporte atender: a escalada resolvida é apagada 90 dias depois. A que ficar aberta é apagada em 180 dias, e aquela cuja conversa o usuário apagou, 90 dias depois de aberta.",
+        "hint": "Pedidos enviados ao suporte pelo widget, com os dados pessoais ocultados. Resolva cada um depois que o suporte atender: a escalada resolvida é apagada 90 dias depois. Uma que ficar aberta é apagada junto com a conversa, cerca de 90 dias depois de aberta (até 180 dias só se o usuário continuar escrevendo naquela conversa); se o usuário apagar a conversa antes, ela sai 90 dias depois de aberta.",
         "filter": {
           "open": "Abertas",
           "resolved": "Resolvidas",

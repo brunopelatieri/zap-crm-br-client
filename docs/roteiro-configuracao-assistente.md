@@ -220,7 +220,7 @@ A aba **Conversas** tem dois blocos, um sobre o outro. (Só terá conteúdo depo
   2. Leia o resumo aqui (`/admin/assistant` → **Conversas** → **Abertas**) e, se quiser o contexto, abra a conversa no bloco de baixo.
   3. **Responda ao solicitante por e-mail** (fora do sistema).
   4. Clique em **Resolver**: aparece "Escalada resolvida." e a linha sai da lista **Abertas**. Resolver também fecha a conversa e **inicia a contagem de retenção** de 90 dias.
-- **Retenção** (texto da tela): resolvida = apagada em 90 dias; **aberta e esquecida** = apagada em 180 dias; aquela cuja conversa o usuário apagou = 90 dias depois de aberta. Por isso resolva cada uma depois de atender.
+- **Retenção** (texto da tela): resolvida = apagada em 90 dias; **aberta e esquecida** = apagada junto com a conversa, em cerca de 90 dias (até 180 só se o usuário continuar escrevendo nela); aquela cuja conversa o usuário apagou = 90 dias depois de aberta. Por isso resolva cada uma depois de atender.
 - **Se o bloco não carregar:** um toast de erro aparece. Recarregue; se persistir, veja os logs (etapa 11).
 
 ### 6.2. Conversas (bloco de baixo)
@@ -410,7 +410,7 @@ Fora dos logs: **`/admin/notifications`** (entregas de e-mail/webhook da escalad
 
 Ao escrever este roteiro, a leitura do código atual divergiu de partes do guia e do roteiro de teste, escritos antes da F4b/118. **Este roteiro segue o código.** Nada foi alterado nesses arquivos.
 
-1. **Guia, §23.5 e §28 / teste manual, "Pontos a confirmar" 1 e 2:** dizem que o resumo da escalada não tem tela e que nada marca `resolved_at`. Hoje existe o cartão **Escaladas ao suporte** na aba **Conversas**, com **Resolver** (rota `PATCH /api/platform/assistant/escalations/{id}`), e a purga apaga escalada aberta há 180 dias e escalada sem conversa há 90.
+1. **Guia, §23.5 e §28 / teste manual, "Pontos a confirmar" 1 e 2:** dizem que o resumo da escalada não tem tela e que nada marca `resolved_at`. Hoje existe o cartão **Escaladas ao suporte** na aba **Conversas**, com **Resolver** (rota `PATCH /api/platform/assistant/escalations/{id}`), e a purga apaga a escalada aberta junto com a conversa (cerca de 90 dias; 180 só se a conversa continuar ativa) e a escalada sem conversa há 90.
 2. **Guia, §25 e §26:** dizem que a tela de chaves não oferece `platform:assistant:read`/`write` e que as ferramentas MCP do assistente estão "em construção". Hoje a tela oferece os **quatro** escopos e o MCP tem as ferramentas de assistente (ver `mcp-platform.md`).
 3. **Guia, §22 item 3 e §31 passo 3:** citam migrações 115 a 117; as aplicadas são **115 a 119**. **§29/§30:** o teto de tokens **por conta** (15%) não está descrito.
 4. **Guia, §23.2:** não cita o aviso de que o prompt é público (S-5), que a tela já mostra.

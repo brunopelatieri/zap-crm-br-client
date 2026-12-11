@@ -117,7 +117,9 @@ export const ASSISTANT_CONTENT_RETENTION_DAYS = 90;
 
 /**
  * Escalada ABERTA esquecida sai com 180 dias (SPEC 091 S-1, rede de
- * segurança da purga). Espelho de `v_open_days` em
+ * segurança da purga). Na prática só vale quando o usuário continua
+ * escrevendo no fio: com o fio parado, ele sai aos 90 dias e a escalada
+ * órfã sai junto (CR-1 do code review: decisão de manter os 90 dias). Espelho de `v_open_days` em
  * `purge_platform_assistant` (118): a RPC não recebe este valor, para não
  * mudar a assinatura.
  */

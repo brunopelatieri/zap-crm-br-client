@@ -136,7 +136,7 @@ Com `ZAPCRM_API_KEY` e `ZAPCRM_PLATFORM_KEY` na mesma entrada, o processo regist
 ## Criar a chave
 
 1. Entre em `/admin/settings` com um e-mail de `PLATFORM_OWNER_EMAILS`.
-2. "Chaves de API da plataforma" → **Nova chave**. Dê um nome (ex.: a máquina) e marque só o que precisa: `platform:read` (contas), `platform:accounts:write` (escrever em contas), `platform:assistant:read` e `platform:assistant:write` (assistente). Uma chave de leitura recebe `403` nas escritas, mesmo com o opt-in ligado.
+2. "Chaves de API da plataforma" → **Nova chave**. Dê um nome (ex.: a máquina) e marque só o que precisa: `platform:read` (contas), `platform:accounts:write` (escrever em contas), `platform:assistant:read` e `platform:assistant:write` (assistente). Uma chave de leitura recebe `403` nas escritas, mesmo com o opt-in ligado. As escritas do assistente também leem antes (para mostrar o resumo a confirmar): a chave que as usa precisa de `platform:assistant:read` além de `platform:assistant:write`.
 3. Copie o segredo na hora: ele não aparece de novo.
 4. Revogue pela mesma tela. A chave para de funcionar na próxima chamada.
 
