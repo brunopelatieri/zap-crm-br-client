@@ -1,16 +1,18 @@
-// Reproduz a tabela de formatos do item 1 do apêndice F (guarda de links) e
-// testa a correção recomendada em F.2.2.
+// Tabela de formatos do item 1 do apêndice F (guarda de links): o que o código
+// ANTES da correção devolvia (registrado), o que o módulo real devolve hoje e o
+// que a regra recomendada em F.2.2 devolve.
 //
 // Importa o módulo REAL `src/lib/ai/output-guard.ts` (só leitura). Ele não tem
 // imports, então o Node executa o TypeScript direto, apagando os tipos (sem
 // opção no Node 22.18 ou mais e no 23.6 ou mais; nas versões 22.6 a 22.17 e
 // 23.0 a 23.5, rode com `--experimental-strip-types`).
 //
-// A coluna "hoje" é informativa: se o código já tiver sido corrigido, ela
-// muda e o script só avisa. O código de saída depende só da correção
-// recomendada (a expressão de F.2.2, escrita aqui como está na referência):
-// cada formato tem de dar o resultado esperado "depois", e as frases comuns de
-// atendimento não podem mudar de extração.
+// O código de origem já foi corrigido, então a coluna "hoje" (módulo real) tem
+// de ser igual à "depois" (a expressão de F.2.2, escrita aqui como está na
+// referência); a "antes" é o valor registrado do código antigo. O código de
+// saída depende de: cada formato dar o resultado esperado "depois", o módulo
+// real concordar com ele (quando está presente) e as frases comuns de
+// atendimento não mudarem de extração.
 //
 // uso: node docs/references/agentes-ia/scripts/testar-guarda-links.mjs
 import { existsSync } from 'node:fs';
@@ -64,7 +66,7 @@ function extrairDepois(texto) {
   return out;
 }
 
-// [formato, esperado hoje, esperado depois]
+// [formato, esperado ANTES da correção (registrado), esperado depois]
 const TABELA = [
   [
     'https://loja.com.br/catalogo?e=1',
@@ -102,6 +104,11 @@ const TABELA = [
   ['ida/volta.Obrigado', [], ['volta.Obrigado']],
   // Resíduo: e-mail com caminho e query não é extraído, hoje nem depois.
   ['escreva a@evil.example/?e=123', [], []],
+  // Resíduo: esquema que não é http(s) com `usuário@` (arroba ASCII) passa; com
+  // arroba de largura total (`＠`), o domínio é achado.
+  ['ftp://user@evil.com/x', [], []],
+  ['ftp://user:pw@evil.com/x', [], []],
+  ['ftp://user＠evil.com/x', [], ['evil.com/x']],
 ];
 
 const FRASES = [
@@ -137,19 +144,31 @@ const FRASES = [
 
 const j = (v) => JSON.stringify(v);
 let falhas = 0;
-let hojeMudou = 0;
-const origem = extrairHoje ? 'módulo original' : 'valor registrado';
-console.log(`formato | hoje (${origem}) | depois (correção recomendada)`);
-for (const [formato, esperadoHoje, esperadoDepois] of TABELA) {
-  const hoje = extrairHoje ? extrairHoje(formato) : esperadoHoje;
+let moduloDiverge = 0;
+console.log(
+  `formato | antes (registrado) | hoje (${extrairHoje ? 'módulo real' : 'sem módulo'}) | depois (regra recomendada)`
+);
+for (const [formato, esperadoAntes, esperadoDepois] of TABELA) {
   const depois = extrairDepois(formato);
   const okDepois = j(depois) === j(esperadoDepois);
   if (!okDepois) falhas++;
-  if (j(hoje) !== j(esperadoHoje)) hojeMudou++;
+  let hoje = '(sem módulo)';
+  if (extrairHoje) {
+    hoje = j(extrairHoje(formato));
+    if (hoje !== j(depois)) {
+      moduloDiverge++;
+      hoje += ' DIVERGE';
+    }
+  }
   console.log(
-    `${j(formato)} | ${j(hoje)}${j(hoje) !== j(esperadoHoje) ? ' (mudou)' : ''} | ${j(depois)}${okDepois ? '' : ` FALHOU, esperado ${j(esperadoDepois)}`}`
+    `${j(formato)} | ${j(esperadoAntes)} | ${hoje} | ${j(depois)}${okDepois ? '' : ` FALHOU, esperado ${j(esperadoDepois)}`}`
   );
 }
+falhas += moduloDiverge;
+if (moduloDiverge)
+  console.log(
+    `DIVERGÊNCIA: o módulo real difere da regra recomendada em ${moduloDiverge} formato(s)`
+  );
 
 // Nas frases comuns, a correção não pode extrair link (decide a saída). Se o
 // módulo de origem extrair algo numa delas, é só um aviso.
@@ -205,10 +224,6 @@ if (proibidosHoje) {
     `ana.silva@... com o e-mail no texto confiável: ${confiavel}; sem ele: ${naoConfiavel}`
   );
 }
-if (hojeMudou)
-  console.log(
-    `aviso: ${hojeMudou} formato(s) com resultado "hoje" diferente do registrado (o código de origem mudou?)`
-  );
 console.log(
   falhas
     ? '\nA correção recomendada falhou: veja acima.'
