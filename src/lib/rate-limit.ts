@@ -172,6 +172,14 @@ export const RATE_LIMITS = {
    *  keeps a runaway assistant loop from sweeping every account's
    *  detail in seconds. Per process, like every bucket here. */
   platformApi: { limit: 60, windowMs: 60_000 },
+  /** Platform API, per client IP, BEFORE the key lookup (SPEC 091
+   *  F4B-7). Each well-formed `zapcrm_platform_…` bearer costs one
+   *  service_role query, valid or not; the per-key bucket above only
+   *  exists after that query. 300/min = five keys' worth of the per-key
+   *  budget from one address: generous for an owner's MCP plus scripts
+   *  behind one NAT, tight against a loop fabricating keys. Per process,
+   *  like every bucket here. */
+  platformApiPreAuth: { limit: 300, windowMs: 60_000 },
   /** AI draft-reply generation, per user. 20/min is generous for an
    *  agent clicking "Draft with AI" while working a thread, and bounds
    *  spend on the account's own LLM key against an accidental

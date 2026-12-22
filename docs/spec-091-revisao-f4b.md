@@ -3,23 +3,24 @@
 - **Data:** 2026-12-10
 - **Escopo:** API de plataforma do assistente (`/api/platform/v1/assistant/**`, 12 `route.ts`), `api-v1-service.ts`, `escalations-service.ts`, `context.ts`, `api-v1.ts`, `api-keys.ts`, MCP (`tools/platform.ts`, `platform-client.ts`, `config.ts`), `docs/platform-api.md`, `docs/mcp-platform.md`.
 - **Método:** leitura do código com mentalidade de atacante, sem partir do relatório interno; consultas **somente de leitura** no `vn` (projeto confirmado com `get_project_url`: `awylbfsywsrnkztvovud`); uma reprodução em Node de um achado. Nada foi editado além deste arquivo.
+- **Atualização (2026-12-22):** F4B-4 a F4B-10 tratados em `claude/spec-091-f4b-baixos-fdc318`; o estado de cada um está no fim da seção do achado (**Status**). O núcleo do F4B-2 segue aberto.
 - **Resultado:** 0 críticos, **1 alto**, **1 médio**, 6 baixos, 3 informativos.
 
 ## Resumo
 
-| Id     | Severidade | Título                                                                                                                                                                     |
-| ------ | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| F4B-1  | **alto**   | `__proto__` no corpo do `PATCH /assistant` contorna `key_not_accepted` e `console_only`                                                                                    |
-| F4B-2  | **médio**  | Injeção de prompt por conversa de cliente: o `confirm` do MCP é decidido pelo modelo e `url` é canal de saída de dados — **parcialmente mitigado** (A+D+B2), núcleo aberto |
-| F4B-3  | baixo      | O resumo de aprovação corta texto longo em 200 caracteres: o fim de um prompt ou documento fica fora da vista — **corrigido**                                              |
-| F4B-4  | baixo      | A auditoria não grava a URL importada nem as tentativas recusadas — **parcial** (host e caminho da URL)                                                                    |
-| F4B-5  | baixo      | Um único escopo de escrita cobre prompt, orçamento, liga/desliga, base, ferramentas e gasto do provedor                                                                    |
-| F4B-6  | baixo      | Testes: o rate limit das escritas e o `__proto__` não têm teste; a matriz de rotas é manual                                                                                |
-| F4B-7  | baixo      | Sem limite antes da autenticação (cada chave bem formada vira uma consulta com service_role); limites só em memória                                                        |
-| F4B-8  | baixo      | Sem teto de corpo JSON, de quantidade de documentos e de custo das consultas de uso                                                                                        |
-| F4B-9  | info       | `OPTIONS`/`405` podem revelar que a rota existe (inferido da documentação do Next; não testado em execução)                                                                |
-| F4B-10 | info       | Dado de cliente que ainda chega ao LLM do operador (ids, nome da conta, texto livre); `config` de ferramenta é inerte                                                      |
-| F4B-11 | info       | O cliente do MCP segue redirecionamentos (`fetch` padrão); hoje o `Authorization` é removido entre origens, por padrão — **corrigido**                                     |
+| Id     | Severidade | Título                                                                                                                                                                                   |
+| ------ | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F4B-1  | **alto**   | `__proto__` no corpo do `PATCH /assistant` contorna `key_not_accepted` e `console_only`                                                                                                  |
+| F4B-2  | **médio**  | Injeção de prompt por conversa de cliente: o `confirm` do MCP é decidido pelo modelo e `url` é canal de saída de dados — **parcialmente mitigado** (A+D+B2), núcleo aberto               |
+| F4B-3  | baixo      | O resumo de aprovação corta texto longo em 200 caracteres: o fim de um prompt ou documento fica fora da vista — **corrigido**                                                            |
+| F4B-4  | baixo      | A auditoria não grava a URL importada nem as tentativas recusadas — **corrigido** (host e caminho da URL; `assistant.test`; log das recusas)                                             |
+| F4B-5  | baixo      | Um único escopo de escrita cobre prompt, orçamento, liga/desliga, base, ferramentas e gasto do provedor — **documentado; divisão do escopo adiada (decisão do mantenedor)**              |
+| F4B-6  | baixo      | Testes: o rate limit das escritas e o `__proto__` não têm teste; a matriz de rotas é manual — **corrigido**                                                                              |
+| F4B-7  | baixo      | Sem limite antes da autenticação (cada chave bem formada vira uma consulta com service_role); limites só em memória — **corrigido (limite por IP); limite em memória aceito**            |
+| F4B-8  | baixo      | Sem teto de corpo JSON, de quantidade de documentos e de custo das consultas de uso — **corrigido**                                                                                      |
+| F4B-9  | info       | `OPTIONS`/`405` podem revelar que a rota existe (inferido da documentação do Next; não testado em execução) — **verificado em execução; aceito**                                         |
+| F4B-10 | info       | Dado de cliente que ainda chega ao LLM do operador (ids, nome da conta, texto livre); `config` de ferramenta é inerte — **`config` corrigido; o resto aceito ou aguardando confirmação** |
+| F4B-11 | info       | O cliente do MCP segue redirecionamentos (`fetch` padrão); hoje o `Authorization` é removido entre origens, por padrão — **corrigido**                                                   |
 
 ---
 
@@ -123,6 +124,11 @@ Cenário: após o F4B-2 ou F4B-1, o dono não consegue responder "que URL o serv
 
 **Status (2026-12-11): parcial.** `assistant.document.create` de documento `url` grava `sourceHost` e `sourcePath` (URL final, sem query nem fragmento), pelo console e pela API; a recusa por host fora da allowlist vai ao log com ator e host. **Abertos:** a linha `assistant.test` e o `console.warn` nas recusas `key_not_accepted`/`console_only`.
 
+**Status (2026-12-22): corrigido.** Fechadas as duas sobras:
+
+- `testAssistantProvider` (console e `POST /assistant/test`) grava `assistant.test` na auditoria: provedor, modelo, `ok`, o código da falha (`code`) e, vindo pela API, o `keyId`; o ator é o do console ou `api:<prefixo>`. Só quando o provedor foi de fato chamado (sem chave nenhuma não há gasto nem linha); nunca a chave do provedor. Teste em `config-service.test.ts` (falhou antes: 0 linhas de auditoria).
+- As recusas `key_not_accepted` e `console_only` (e a credencial no `config` de ferramenta, F4B-10) vão ao `console.warn` estruturado `{ actor, route, code }`, sem corpo nem valor (`logRefusedWrite`, em `PATCH /assistant`, `POST /assistant/test` e `PATCH /assistant/tools`). Teste em `routes.test.ts`. O `__proto__` continua recusado como `bad_request` sem linha de log (não é um dos dois códigos pedidos).
+
 ---
 
 ### F4B-5 — Escopo de escrita grosso demais (baixo)
@@ -132,6 +138,10 @@ Cenário: após o F4B-2 ou F4B-1, o dono não consegue responder "que URL o serv
 `platform:assistant:write` abre **tudo**: prompt, modelo, `daily_token_budget` (até 10 bilhões), `is_active`, ferramentas, exclusão de documento, gasto de tokens (`/test`) e a busca de URL. A descrição do MCP promete "esta ferramenta não muda modelo, orçamento, liga/desliga ou chave", mas isso é só o que o **cliente MCP** envia: a mesma chave faz tudo direto na API, e o F4B-1 mostra que a fronteira "chave" depende de uma barreira de código.
 
 **Correção:** dividir em `platform:assistant:content` (prompt, base, escalações) e `platform:assistant:config` (modelo, orçamento, liga/desliga, ferramentas, teste); o MCP pede só `content`. No mínimo, documentar que uma chave de escrita do assistente equivale ao console do assistente.
+
+**Status (2026-12-22): documentado; divisão do escopo adiada (decisão do mantenedor).** Dividir `platform:assistant:write` em `…:content` e `…:config` muda o contrato: o `CHECK` da coluna `scopes` (migração 116) só aceita os quatro valores atuais, então exige **migração nova** (fora do escopo desta sessão), mais `PLATFORM_SCOPES`, o console de chaves, o MCP (que pediria só `content`) e `platform-api.md`. Feito agora: `docs/platform-api.md` (Escopos) e `docs/mcp-platform.md` dizem que uma chave de escrita do assistente **equivale ao console `/admin/assistant`**, e que a promessa "não muda modelo, orçamento, liga/desliga" é do cliente MCP, não da chave.
+
+Opções: **(A)** manter um escopo e a documentação (estado atual); **(B)** dividir em `content`/`config` (migração do `CHECK` + código); **(C)** manter um escopo e exigir, nas mudanças de `config`, a mesma aprovação fora de banda que o F4B-2 item 3 vier a ter. **Recomendação: B**, antes de ligar as escritas: o `vn` tem 0 chaves ativas (conferido por SELECT em 2026-12-22), então não há chave existente para migrar, e é o momento mais barato. Decidir junto com o item 3 do F4B-2.
 
 ---
 
@@ -151,6 +161,12 @@ Outras lacunas: (a) a matriz de `routes.test.ts` é escrita à mão — uma rota
 
 **Correção:** (1) teste de varredura: todo `export const (GET|POST|PATCH|PUT|DELETE)` em `src/app/api/platform/v1/**/route.ts` precisa ser `platformRoute(`; (2) teste por rota de escrita: 31ª chamada no minuto → 429; (3) o teste do F4B-1.
 
+**Status (2026-12-22): corrigido.** Os três itens da correção:
+
+1. **Varredura** (`src/app/api/platform/v1/route-exports.test.ts`): todo método HTTP exportado de um `route.ts` de `/api/platform/v1/**` precisa ser `platformRoute(...)`; só `GET/POST/PUT/PATCH/DELETE` (o `PUT` existe em `accounts/{id}/plan` e `billing/period-end`, e já é guardado; `HEAD` e `OPTIONS` não são exportados). Reconhece função solta, `const` sem `platformRoute` e `export { … }`, com teste do detector. Confirmado por mutação: trocar `platformRoute(` por uma função solta em `usage/route.ts` derruba o teste. Observação: a revisão dizia que não havia `PUT`; havia, só que nas rotas de conta, não nas do assistente.
+2. **Rate limit por rota** (`assistant/routes.test.ts`, "balde de 30/min"): as 11 rotas que escrevem, buscam ou leem uso dão 429 na 31ª chamada do minuto, sem chamar o serviço. Confirmado por mutação: remover `enforceAdminBucket` de `test/route.ts` derruba o teste; o de `usage` falhou no código antigo (a rota não tinha o balde).
+3. **`__proto__`**: já havia teste de serviço (`api-v1-service.test.ts`, corrigido na A2); acrescentado o da **rota**, com corpo HTTP cru (`new Request(…, { body: '<json cru>' })`), três variantes.
+
 ---
 
 ### F4B-7 — Sem limite antes da autenticação; limites só em memória (baixo)
@@ -162,6 +178,12 @@ Outras lacunas: (a) a matriz de `routes.test.ts` é escrita à mão — uma rota
 - O prefixo de exibição (8 dos 43 caracteres do segredo) aparece na auditoria e no ator `api:<prefixo>`: reduz a entropia efetiva de 256 para ~214 bits; sem consequência prática, só anote.
 
 **Correção:** um balde por IP (ou por hash do prefixo da chave) **antes** do lookup, com limite folgado; se a produção rodar mais de um processo, mover para um armazenamento compartilhado.
+
+**Status (2026-12-22): corrigido (IP); limite em memória aceito.**
+
+- Balde por IP **antes** da consulta: `RATE_LIMITS.platformApiPreAuth` (300/min por IP), em `requirePlatformApiKey`, depois do formato (lixo e chave de conta saem antes, sem gastar o balde nem tocar no banco) e antes do `SELECT`. Estourou → `429 rate_limited` sem consultar. O IP é o **último** valor de `x-forwarded-for` (o que o Traefik acrescenta; `getClientIp` da área do contato); sem IP identificável não há balde (um balde "unknown" único deixaria um cliente derrubar todos). Testes em `api-keys.test.ts` (falharam antes: a constante não existia). Limite alto de propósito: cinco chaves de 60/min saindo de um mesmo NAT. **Risco conhecido:** o balde é por IP, então quem manda chaves falsas bem formadas esgota o balde **do próprio IP**, e, se uma camada na frente do Traefik (CDN, outro proxy) fizer todo cliente chegar com o mesmo último `x-forwarded-for`, esgota o do dono também (429 até a janela fechar). Hoje o Traefik é o único proxy; se entrar outro, confira o IP que `getClientIp` enxerga antes de confiar neste balde.
+- Efeito colateral aceito: um 429 só aparece para quem manda uma chave **bem formada**; o 404 uniforme das demais falhas não muda.
+- **Aceito:** os baldes seguem em memória e por processo. Com mais de uma instância o limite multiplica (o `rate-limit.ts` já avisa); não sabemos quantos processos servem a produção, e hoje é uma VPS. Se subir para réplicas, trocar a implementação de `checkRateLimit` (os pontos de chamada não mudam). O prefixo de exibição de 8 caracteres (~214 bits efetivos): sem consequência prática, anotado.
 
 ---
 
@@ -175,11 +197,29 @@ Todos exigem chave válida (a autenticação roda antes de `readJson`), então o
 
 **Correção:** `Content-Length` máximo (ex.: 2 MB) em `readJson`; teto de documentos (ex.: 500, o mesmo de `PLATFORM_KB_LIST_LIMIT`, que hoje já trunca a listagem); `enforceAdminBucket` também em `usage`.
 
+**Status (2026-12-22): corrigido.**
+
+- **Corpo:** `readJson` (`src/lib/platform/api-v1.ts`) confere o `Content-Length` e, como ele pode faltar ou mentir, conta os bytes do fluxo e para de ler no primeiro pedaço que estoura o teto: `413 payload_too_large`. Teto de **4 MiB** (não os 2 MB sugeridos: 500 000 caracteres de um documento ocupam até 2 MB em UTF-8 com texto não latino, e o JSON ainda escapa). Vale para todas as rotas de `/api/platform/v1` que leem corpo (contas inclusive). O corpo passa antes pelo middleware, cujo clone tem teto de 10 MB, acima do nosso. Testes em `api-v1.test.ts` e `assistant/routes.test.ts`.
+- **Quantidade:** `insertDocument` conta os documentos e recusa o 501º com `409 document_limit_reached` (console e API; falha fechada se a contagem der erro). O teto é `PLATFORM_KB_LIST_LIMIT` (500): além dele o documento ficaria invisível, porque a listagem trunca. A checagem é contagem + insert, sem trava: duas criações simultâneas na marca podem passar de 500 por 1 ou 2, aceitável para um teto de abuso. Mensagem nos dois dicionários (`document_limit_reached`).
+- **Uso:** `GET /assistant/usage` passa pelo `enforceAdminBucket` (30/min por chave, compartilhado com as escritas).
+
 ---
 
 ### F4B-9 — `OPTIONS` e `405` podem revelar que a rota existe (info)
 
 A promessa é "404 uniforme para não revelar que a API existe". Pelo documento do Next desta versão (`route.md`), `OPTIONS` é implementado automaticamente com o cabeçalho `Allow`, e um método não exportado dá `405`, ambos **antes** de `platformRoute`, então sem chave e mesmo sem `PLATFORM_OWNER_EMAILS` a rota se anuncia. `GET`/`HEAD` passam por `platformRoute` (conferido: o `HEAD` automático chama o `GET` embrulhado). **Não testei em execução.** O impacto é baixo (as rotas estão no repositório e nos docs); só desfaz o argumento do 404 uniforme. Se importar: exportar `OPTIONS` e os métodos ausentes com `platformRoute`-like que devolva o 404 do envelope.
+
+**Status (2026-12-22): verificado em execução; aceito.** Subi `next dev` (Next 16.2.6) neste worktree com `PLATFORM_OWNER_EMAILS` ausente, sem chave, e chamei:
+
+| Chamada (sem chave)                                    | Resposta                                                |
+| ------------------------------------------------------ | ------------------------------------------------------- |
+| `OPTIONS /api/platform/v1/summary`                     | `204`, `Allow: GET, HEAD, OPTIONS`                      |
+| `OPTIONS /api/platform/v1/assistant`                   | `204`, `Allow: GET, HEAD, OPTIONS, PATCH`               |
+| `PUT`/`POST`/`DELETE` em rota que não exporta o método | `405` sem corpo                                         |
+| `GET` e `HEAD` em rota existente                       | `404` com o envelope `{ error: { code: 'not_found' } }` |
+| `GET` em rota que não existe                           | `404` com a **página HTML** do app                      |
+
+Confirmado: `OPTIONS` e `405` se anunciam antes de `platformRoute`. Mas o argumento do 404 uniforme **já** não esconde a existência da API: o 404 de rota existente é JSON e o de rota inexistente é HTML, distinguíveis por qualquer um (e as rotas estão no repositório e nos docs). O 404 uniforme garante que **falhas de autenticação** sejam indistinguíveis entre si, e isso vale. **Aceito, sem código.** Se um dia importar: um desvio no `middleware.ts` (matcher já cobre `/api/platform/v1`) devolvendo o envelope 404 para `OPTIONS` e para método fora de `GET/POST/PUT/PATCH/DELETE` fecha o `OPTIONS` e parte dos 405; o 405 de um método válido num caminho que não o exporta só se fecha exportando os métodos ausentes em cada rota. Recomendação: não fazer. (Teste feito em dev, não em `next start`; o roteamento de métodos é o mesmo.)
 
 ---
 
@@ -188,6 +228,12 @@ A promessa é "404 uniforme para não revelar que a API existe". Pelo documento 
 - `threads`, `escalations` e `usage` devolvem `account_id`, `account_name` e `user_id`. O nome de conta pode ser nome de pessoa física (MEI). É decisão registrada na SPEC (§6) e o `user_name` sai (`toV1Thread`, com teste); só confirme que está aceito.
 - O texto de mensagens e o `summary` são gravados mascarados (`mask.ts`: e-mail, telefone, CPF, CNPJ, cartão…; nome de terceiro em texto livre **não** é reconhecido, como o aviso do widget já diz). Em `thread-store`/`turn.ts`, `tool_calls` guarda só `{ name, status }` e `sources` as fontes: não encontrei resultado de ferramenta bruto sendo gravado. No `vn` não há dados (0 conversas, 0 escaladas, 0 chaves), então **não conferi o mascaramento em dado real**.
 - `PATCH /assistant/tools` aceita `config` livre (objeto, até 2 000 caracteres, sem lista de chaves e sem o filtro de credencial) e o devolve no `GET`. Hoje nada lê `config` (`tools.ts` seleciona só `tool, enabled`), então é inerte; no dia em que algo ler, passe por lista de chaves.
+
+**Status (2026-12-22):** três pontos, três estados.
+
+- **`config` de ferramenta inerte — corrigido.** `parseToolPatch` recusa (`400 key_not_accepted`) chave com cara de credencial em **qualquer nível** do `config` (objetos e listas; mesmo critério `SECRETISH_FIELD` do `PATCH /assistant`, que passou para `admin/context.ts`), e a recusa vai ao log (F4B-4). `max_tokens` e `daily_token_budget` continuam passando. Testes em `tools-service.test.ts` e `routes.test.ts`. Não criei lista fechada de chaves porque nada lê o `config` hoje; no dia em que algo ler, a lista entra junto.
+- **Mascaramento em dado real — não verificável.** SELECT de 2026-12-22 no `vn` (`get_project_url` = `awylbfsywsrnkztvovud`): 0 conversas, 0 mensagens, 0 escaladas, 0 chaves ativas, 0 documentos. Fica para quando houver tráfego; o `mask.ts` segue só testado com fixtures.
+- **`account_id`/`account_name`/`user_id` em `threads`, `escalations` e `usage` — pendente de confirmação do mantenedor.** É decisão registrada na SPEC (§6); o nome de uma conta MEI pode ser nome de pessoa. Não mudei contrato. Opções: **(A)** aceitar como está (recomendado, é o que a SPEC decidiu); **(B)** devolver só `account_id` e deixar o nome para `get_account`, que o operador chama de propósito.
 
 ---
 

@@ -22,6 +22,7 @@ export type ApiErrorCode =
   | 'forbidden' // valid key, but missing the required scope
   | 'rate_limited' // per-key budget exhausted
   | 'bad_request' // malformed input
+  | 'payload_too_large' // SPEC 091 F4B-8 — platform API body over the cap (413)
   | 'not_found'
   | 'quota_exceeded' // SPEC 059 — account plan quota reached (e.g. contacts)
   | 'account_blocked' // SPEC 062 — the key's account was blocked by the operator

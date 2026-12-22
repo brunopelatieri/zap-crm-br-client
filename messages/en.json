@@ -4943,6 +4943,8 @@
         "invalid_plan_code": "The plan is not valid.",
         "unknown_tool": "That tool does not exist.",
         "duplicate_content": "An identical document already exists.",
+        "document_limit_reached": "The knowledge base is full (500 documents). Delete one first.",
+        "key_not_accepted": "Credentials cannot go in the tool settings. Remove the key, token or password field.",
         "unsafe_url": "That address is internal, private or not allowed.",
         "invalid_state": "The document is being indexed. Try again in a moment.",
         "file_too_large": "The file is larger than 10 MB.",

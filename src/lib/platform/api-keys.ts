@@ -35,6 +35,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { ApiError, rateLimited } from '@/lib/api/v1/respond';
+import { getClientIp } from '@/lib/contact-portal/request';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 
@@ -179,10 +180,11 @@ const DUMMY_HASH = '0'.repeat(64);
  * `ApiError` (a rota converte com `toApiErrorResponse`):
  *
  *   404 not_found    — qualquer falha de autenticação (ver o cabeçalho);
- *   429 rate_limited — orçamento da chave (`RATE_LIMITS.platformApi`);
+ *   429 rate_limited — orçamento do IP (`platformApiPreAuth`, antes da
+ *                      consulta) ou da chave (`RATE_LIMITS.platformApi`);
  *   403 forbidden    — chave válida sem `scope`.
  *
- * Ordem: variável → formato → busca pelo hash (comparado em tempo
+ * Ordem: variável → formato → limite por IP (F4B-7) → busca pelo hash (comparado em tempo
  * constante) → revogada → criador ainda proprietário → limite → escopo →
  * `last_used_at` (melhor esforço, nunca derruba a chamada).
  */
@@ -197,6 +199,18 @@ export async function requirePlatformApiKey(
   const presented = extractBearer(request);
   if (!presented || !looksLikePlatformKey(presented)) {
     throw platformNotFound();
+  }
+
+  // F4B-7: balde por IP ANTES da consulta. Só chave bem formada gasta (lixo
+  // já saiu acima, sem tocar no banco). Sem IP identificável não há balde:
+  // um balde "unknown" único deixaria um cliente derrubar todos os outros.
+  const ip = getClientIp(request);
+  if (ip !== 'unknown') {
+    const ipLimit = checkRateLimit(
+      `platform-api-ip:${ip}`,
+      RATE_LIMITS.platformApiPreAuth
+    );
+    if (!ipLimit.success) throw rateLimited(ipLimit);
   }
 
   const hash = hashPlatformKey(presented);

@@ -24,6 +24,7 @@ import {
 import {
   applyV1ConfigPatch,
   getV1AssistantState,
+  logRefusedWrite,
   parseV1ConfigPatch,
 } from '@/lib/platform/assistant/admin/api-v1-service';
 import { apiAdminCtx } from '@/lib/platform/assistant/admin/context';
@@ -37,7 +38,10 @@ export const PATCH = platformRoute(
   async (key, request) => {
     enforceAdminBucket(key);
     const patch = parseV1ConfigPatch(await readJson(request));
-    if (!patch.ok) return fromConsoleResult(patch);
+    if (!patch.ok) {
+      logRefusedWrite(key.actor, 'PATCH /assistant', patch);
+      return fromConsoleResult(patch);
+    }
     return fromConsoleResult(
       await applyV1ConfigPatch(apiAdminCtx(key), patch.data)
     );

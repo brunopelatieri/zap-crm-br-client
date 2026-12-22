@@ -19,6 +19,7 @@
 import type { NextResponse } from 'next/server';
 
 import {
+  ApiError,
   fail,
   ok,
   rateLimited,
@@ -87,11 +88,64 @@ export function uuidOr404(value: string): string | null {
   return isUuid(value) ? value : null;
 }
 
-/** Corpo JSON ou `null` (corpo ausente ou que não é JSON). */
+/**
+ * Teto do corpo JSON de uma escrita (F4B-8). O maior campo legítimo é o
+ * conteúdo de um documento (500 000 caracteres, até 4 bytes cada em UTF-8);
+ * o resto de qualquer corpo é pequeno. Sem teto, `request.json()` lia
+ * centenas de MB antes de a validação de tamanho recusar.
+ */
+export const MAX_JSON_BODY_BYTES = 4 * 1024 * 1024;
+
+function payloadTooLarge(maxBytes: number): ApiError {
+  return new ApiError(
+    'payload_too_large',
+    `Request body is larger than ${maxBytes} bytes`,
+    413
+  );
+}
+
+/**
+ * Corpo JSON ou `null` (corpo ausente ou que não é JSON). Lança 413
+ * (`payload_too_large`) se passar de `maxBytes`: confere o `Content-Length`
+ * declarado e, como ele pode faltar ou mentir, conta os bytes lidos do
+ * fluxo e para de ler no primeiro pedaço que estoura o teto.
+ */
 export async function readJson(
-  request: Request
+  request: Request,
+  maxBytes: number = MAX_JSON_BODY_BYTES
 ): Promise<Record<string, unknown> | null> {
-  const body = await request.json().catch(() => null);
+  const declared = Number(request.headers.get('content-length'));
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    throw payloadTooLarge(maxBytes);
+  }
+  if (!request.body) return null;
+
+  const reader = request.body.getReader();
+  const parts: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    let chunk: ReadableStreamReadResult<Uint8Array>;
+    try {
+      chunk = await reader.read();
+    } catch {
+      return null;
+    }
+    if (chunk.done) break;
+    total += chunk.value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel().catch(() => undefined);
+      throw payloadTooLarge(maxBytes);
+    }
+    parts.push(chunk.value);
+  }
+
+  let body: unknown;
+  try {
+    // `TextDecoder` tira o BOM UTF-8 (como o `request.json()` de antes); `toString` não.
+    body = JSON.parse(new TextDecoder('utf-8').decode(Buffer.concat(parts)));
+  } catch {
+    return null;
+  }
   return body && typeof body === 'object' && !Array.isArray(body)
     ? (body as Record<string, unknown>)
     : null;

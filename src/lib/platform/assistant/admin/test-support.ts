@@ -13,6 +13,8 @@ export interface RecordedOp {
 export type Responder = (op: RecordedOp) => {
   data?: unknown;
   error?: { code?: string; message?: string } | null;
+  /** Para `select(…, { count: 'exact', head: true })`. */
+  count?: number | null;
 };
 
 export function makeFakeDb(responder: Responder = () => ({ data: null })) {
@@ -23,7 +25,11 @@ export function makeFakeDb(responder: Responder = () => ({ data: null })) {
     const settle = () => {
       ops.push(op);
       const r = responder(op);
-      return { data: r.data ?? null, error: r.error ?? null };
+      return {
+        data: r.data ?? null,
+        error: r.error ?? null,
+        count: r.count ?? null,
+      };
     };
     const chain: Record<string, unknown> = {};
     const self = () => chain;

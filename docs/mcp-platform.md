@@ -50,7 +50,7 @@ Escrita em contas (só com `ZAPCRM_PLATFORM_ENABLE_WRITES=true`):
 
 ### Assistente da plataforma (F4b)
 
-O assistente é o que responde aos clientes dentro do CRM. Estas ferramentas leem e ajustam o que ele sabe e como se comporta. **Nenhuma aceita nem devolve a chave do provedor** (a API recusa com `400 key_not_accepted`; o estado só diz `hasKey`). Escopos da chave: `platform:assistant:read` e `platform:assistant:write` (criados em `/admin/settings`).
+O assistente é o que responde aos clientes dentro do CRM. Estas ferramentas leem e ajustam o que ele sabe e como se comporta. **Nenhuma aceita nem devolve a chave do provedor** (a API recusa com `400 key_not_accepted`; o estado só diz `hasKey`). Escopos da chave: `platform:assistant:read` e `platform:assistant:write` (criados em `/admin/settings`). Atenção (F4B-5): `platform:assistant:write` é **um escopo só**, equivalente ao console do assistente (prompt, modelo, orçamento, liga/desliga, ferramentas, exclusão de documento, teste do provedor). As ferramentas do MCP expõem só uma parte disso, mas a mesma chave faz tudo direto na API; guarde-a como a senha do console.
 
 Leitura (sempre registradas com a chave; `platform:assistant:read`):
 

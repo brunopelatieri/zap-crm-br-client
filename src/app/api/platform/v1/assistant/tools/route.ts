@@ -9,6 +9,7 @@ import {
   platformRoute,
   readJson,
 } from '@/lib/platform/api-v1';
+import { logRefusedWrite } from '@/lib/platform/assistant/admin/api-v1-service';
 import { apiAdminCtx } from '@/lib/platform/assistant/admin/context';
 import {
   listAssistantTools,
@@ -25,7 +26,10 @@ export const PATCH = platformRoute(
   async (key, request) => {
     enforceAdminBucket(key);
     const patch = parseToolPatch(await readJson(request));
-    if (!patch.ok) return fromConsoleResult(patch);
+    if (!patch.ok) {
+      logRefusedWrite(key.actor, 'PATCH /assistant/tools', patch);
+      return fromConsoleResult(patch);
+    }
     return fromConsoleResult(
       await updateAssistantTool(apiAdminCtx(key), patch.data)
     );

@@ -10,7 +10,10 @@ import {
   platformRoute,
   readJson,
 } from '@/lib/platform/api-v1';
-import { parseV1ProviderTest } from '@/lib/platform/assistant/admin/api-v1-service';
+import {
+  logRefusedWrite,
+  parseV1ProviderTest,
+} from '@/lib/platform/assistant/admin/api-v1-service';
 import { testAssistantProvider } from '@/lib/platform/assistant/admin/config-service';
 import { apiAdminCtx } from '@/lib/platform/assistant/admin/context';
 
@@ -19,7 +22,10 @@ export const POST = platformRoute(
   async (key, request) => {
     enforceAdminBucket(key);
     const input = parseV1ProviderTest(await readJson(request));
-    if (!input.ok) return fromConsoleResult(input);
+    if (!input.ok) {
+      logRefusedWrite(key.actor, 'POST /assistant/test', input);
+      return fromConsoleResult(input);
+    }
     return fromConsoleResult(
       await testAssistantProvider(apiAdminCtx(key), input.data)
     );

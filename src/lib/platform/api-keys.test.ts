@@ -10,6 +10,7 @@ vi.mock('@/lib/supabase/admin', () => ({
 }));
 
 import { ApiError } from '@/lib/api/v1/respond';
+import { RATE_LIMITS } from '@/lib/rate-limit';
 
 import {
   CONSOLE_GRANTABLE_SCOPES,
@@ -129,6 +130,95 @@ describe('A-19: nenhum escopo de exclusão', () => {
       validateCreateInput({ name: 'x', scopes: ['platform:assistant:delete'] })
         .ok
     ).toBe(false);
+  });
+});
+
+describe('requirePlatformApiKey — limite por IP antes da consulta (F4B-7)', () => {
+  const unknownKey = () => generatePlatformKey().plaintext;
+  function reqFrom(ip: string | null, authorization: string) {
+    return new Request('http://localhost/api/platform/v1/summary', {
+      headers: {
+        authorization,
+        ...(ip ? { 'x-forwarded-for': `203.0.113.250, ${ip}` } : {}),
+      },
+    });
+  }
+
+  it('o IP que despeja chaves bem formadas desconhecidas leva 429, e o 429 não consulta o banco', async () => {
+    const fake = installDb({ data: null });
+    const ip = '198.51.100.7';
+    const budget = RATE_LIMITS.platformApiPreAuth.limit;
+    for (let i = 0; i < budget; i++) {
+      expect(
+        await statusOf(
+          requirePlatformApiKey(
+            reqFrom(ip, `Bearer ${unknownKey()}`),
+            'platform:read'
+          )
+        )
+      ).toBe(404);
+    }
+    const lookups = fake.ops.length;
+    expect(lookups).toBe(budget);
+    expect(
+      await statusOf(
+        requirePlatformApiKey(
+          reqFrom(ip, `Bearer ${unknownKey()}`),
+          'platform:read'
+        )
+      )
+    ).toBe(429);
+    expect(fake.ops).toHaveLength(lookups);
+  });
+
+  it('outro IP não é afetado', async () => {
+    installDb({ data: null });
+    expect(
+      await statusOf(
+        requirePlatformApiKey(
+          reqFrom('198.51.100.8', `Bearer ${unknownKey()}`),
+          'platform:read'
+        )
+      )
+    ).toBe(404);
+  });
+
+  it('lixo (sem formato de chave de plataforma) não gasta o balde do IP', async () => {
+    installDb({ data: null });
+    const ip = '198.51.100.9';
+    for (let i = 0; i < RATE_LIMITS.platformApiPreAuth.limit + 5; i++) {
+      expect(
+        await statusOf(
+          requirePlatformApiKey(
+            reqFrom(ip, 'Bearer lixo-qualquer'),
+            'platform:read'
+          )
+        )
+      ).toBe(404);
+    }
+    // Uma chave bem formada do mesmo IP ainda passa pelo balde.
+    expect(
+      await statusOf(
+        requirePlatformApiKey(
+          reqFrom(ip, `Bearer ${unknownKey()}`),
+          'platform:read'
+        )
+      )
+    ).toBe(404);
+  });
+
+  it('sem IP identificável o balde não vale (um balde "unknown" global derrubaria todos)', async () => {
+    installDb({ data: null });
+    for (let i = 0; i < RATE_LIMITS.platformApiPreAuth.limit + 5; i++) {
+      expect(
+        await statusOf(
+          requirePlatformApiKey(
+            reqFrom(null, `Bearer ${unknownKey()}`),
+            'platform:read'
+          )
+        )
+      ).toBe(404);
+    }
   });
 });
 

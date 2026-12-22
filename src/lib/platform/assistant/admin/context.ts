@@ -24,6 +24,8 @@ export interface AssistantAdminCtx {
   actor: string;
   /** Usuário do proprietário (`created_by` dos documentos); null via chave de API. */
   userId: string | null;
+  /** Id da chave de API de plataforma (só via API): vai à auditoria do teste (F4B-4). */
+  keyId?: string;
   /**
    * Hosts aceitos na importação por URL (F4B-2, `url-allowlist.ts`). Só a API
    * de plataforma define: lista vazia = importação por URL desligada. Ausente
@@ -54,11 +56,13 @@ export function consoleAdminCtx(
 export function apiAdminCtx(key: {
   db: SupabaseClient;
   actor: string;
+  keyId?: string;
 }): AssistantAdminCtx {
   return {
     db: key.db,
     actor: key.actor,
     userId: null,
+    ...(key.keyId ? { keyId: key.keyId } : null),
     urlHostAllowlist: readUrlHostAllowlist(),
     urlHostAllowlistDiscarded: readUrlHostAllowlistDiscarded(),
   };
@@ -66,4 +70,30 @@ export function apiAdminCtx(key: {
 
 export function isPlainObject(v: unknown): v is Record<string, unknown> {
   return !!v && typeof v === 'object' && !Array.isArray(v);
+}
+
+/** Nome de campo que parece credencial (`daily_token_budget` e `max_tokens` não casam). */
+export const SECRETISH_FIELD =
+  /key|secret|password|passwd|credential|bearer|(^|_)token$/i;
+
+/**
+ * Primeira chave com cara de credencial em qualquer nível de um valor JSON
+ * (objetos e listas), ou `null`. Para corpo livre que a API aceita e devolve
+ * (o `config` de ferramenta, F4B-10).
+ */
+export function findSecretishKey(value: unknown, depth = 0): string | null {
+  if (depth > 20 || !value || typeof value !== 'object') return null;
+  if (Array.isArray(value)) {
+    for (const item of value) {
+      const hit = findSecretishKey(item, depth + 1);
+      if (hit) return hit;
+    }
+    return null;
+  }
+  for (const [k, v] of Object.entries(value)) {
+    if (SECRETISH_FIELD.test(k)) return k;
+    const hit = findSecretishKey(v, depth + 1);
+    if (hit) return hit;
+  }
+  return null;
 }
