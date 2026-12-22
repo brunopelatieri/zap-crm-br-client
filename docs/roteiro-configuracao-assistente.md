@@ -20,7 +20,7 @@
 
 Conferidos antes deste roteiro, por quem o encomendou. **Este roteiro não leu `.env`** (regra do projeto): reconfirme pelo sintoma indicado se alguma coisa não se comportar.
 
-- [ ] **Migrações 115, 116, 117, 118 e 119 aplicadas no `vn`.** Última: `119_accounts_privilege_guard.sql` (ver [`context/status.md`](./context/status.md)). Reconfirmar, se quiser, com `list_migrations` no `vn` (somente leitura; antes, `get_project_url` e conferir que é o `vn`).
+- [ ] **Migrações 115 a 123 aplicadas no `vn`.** Última: `123_platform_api_keys_assistant_scopes_split.sql` (ver [`context/status.md`](./context/status.md)); a 122 (`anon` sem escrita) e a 123 (escopos `content` e `config`) foram aplicadas em 2026-12-22. Reconfirmar, se quiser, com `list_migrations` no `vn` (somente leitura; antes, `get_project_url` e conferir que é o `vn`).
   - A 118 traz o **teto diário por conta de 15% do orçamento** (com 1.000.000 de tokens, 150.000 por conta por dia) e a purga de escaladas esquecidas. Sem ela, um usuário poderia esgotar o orçamento de todas as contas.
 - [ ] **Variáveis do servidor presentes** (nenhuma variável nova é exigida por este roteiro):
   - `PLATFORM_OWNER_EMAILS` com o seu e-mail. Sintoma se faltar: `/admin` responde **404**.
@@ -128,20 +128,19 @@ A base é o **único** material que o assistente pode afirmar. Um guia errado vi
 
 ### 4.1. Resolver os `[VERIFICAR]` ANTES de carregar
 
-1. Os nove guias estão em [`assistente-base/`](./assistente-base/) como rascunho (`Revisão: pendente`). Há **21 marcas** `[VERIFICAR: …]` espalhadas neles, descritas em [`assistente-base/PENDENCIAS.md`](./assistente-base/PENDENCIAS.md). Um `[VERIFICAR]` que chegasse à base viraria texto que o assistente poderia repetir ao cliente.
-2. Contagem atual (conferida em 2026-12-11): G-1: 1, G-2: 3, G-3: 3, G-4: 3, G-5: 2, G-6: 2, G-7: 4, G-8: 1, G-9: 2 = **21**.
-3. Para cada marca, **decida** e **edite o arquivo** (apagando a marca; ou apagando o trecho, se a resposta for "não existe"). As decisões que só você toma:
-   - **Política comercial e suporte** (preço, reembolso, e-mail e horário do suporte): se não for informar, os guias já mandam "falar com o suporte".
-   - **G-7:** plano **Suspenso** bloqueia ou só avisa? (o texto da tela diz que bloqueia; a documentação diz que não). Resolva junto com o G-9.
-   - **G-4:** excluir funil apaga os negócios (a janela diz "arquivar"): o guia trata como exclusão definitiva.
-   - **G-3/G-5:** onde cancelar disparo agendado (hoje só **Excluir**).
-   - **G-1:** o painel "Status de envio e consumo" está ligado neste ambiente? (se não, remova o passo **Já regularizei**).
-   - **G-8:** transferir titularidade (hoje só pelo suporte).
+1. Os nove guias estão em [`assistente-base/`](./assistente-base/) como rascunho (`Revisão: pendente`). Das 21 marcas `[VERIFICAR: …]` originais, **16 já foram resolvidas no código** (guia editado, marca apagada) e **5 continuam abertas**, porque dependem de decisão sua ou de regra da Meta; elas estão descritas, com a pergunta pronta, em [`assistente-base/PENDENCIAS.md`](./assistente-base/PENDENCIAS.md) (seção 1.1). Um `[VERIFICAR]` que chegasse à base viraria texto que o assistente poderia repetir ao cliente.
+2. Contagem atual (conferida em 2026-12-22): **5** marcas abertas: **G-2: 3** (qual categoria escolher, como recuperar um template **Desativado** e orientação por motivo de rejeição), **G-7: 1** (prazo de aprovação de uma solicitação de plano) e **G-9: 1** (canal e horário oficiais de suporte). G-1, G-3, G-4, G-5, G-6 e G-8: 0.
+3. Para cada marca, **decida** e **edite o arquivo** (apagando a marca; ou apagando o trecho, se a resposta for "não existe"). As cinco decisões que só você toma:
+   - **G-2 (3 marcas):** qual categoria de template o assistente deve orientar (Marketing ou Utility) ou se manda sempre ao suporte; o que o cliente faz com um template **Desativado** (criar outro com nome novo, recurso na Meta ou suporte); se há uma lista curta de motivos de rejeição e correções, ou o assistente só repete o motivo do cartão.
+   - **G-7:** o prazo que o assistente pode informar para a aprovação de uma solicitação de troca de plano (ex.: "até 1 dia útil"), ou nenhum prazo e só mandar falar com o suporte.
+   - **G-9:** o canal oficial de suporte (e-mail, WhatsApp) e o horário. Se for só o e-mail da tela, apague a frase "procure o contato de suporte que você recebeu".
 4. Quando terminar, **o comando abaixo não deve devolver nada**:
 
    ```powershell
    Select-String -Path "docs\assistente-base\g*.md" -Pattern "\[VERIFICAR"
    ```
+
+   Hoje ele devolve **5 linhas** (3 em `g2-templates-de-mensagem.md`, 1 em `g7-planos-cotas-e-vencimento.md` e 1 em `g9-conta-bloqueada.md`); para só contar: `(Select-String -Path "docs\assistente-base\g*.md" -Pattern "\[VERIFICAR").Count`. Ao terminar, o resultado é vazio.
 
 5. Em cada guia, **apague a seção final** `## Fontes (não carregar na base)` (e a linha `---` acima dela): ela traz caminhos de arquivo do repositório. Copie do título `#` até a linha anterior ao `---`.
 6. Atualize a linha `Revisão:` logo abaixo do título (data e responsável). Essa linha pode ir para a base.
@@ -410,12 +409,12 @@ Fora dos logs: **`/admin/notifications`** (entregas de e-mail/webhook da escalad
 
 Ao escrever este roteiro, a leitura do código atual divergiu de partes do guia e do roteiro de teste, escritos antes da F4b/118. **Este roteiro segue o código.** Nada foi alterado nesses arquivos.
 
-1. **Guia, §23.5 e §28 / teste manual, "Pontos a confirmar" 1 e 2:** dizem que o resumo da escalada não tem tela e que nada marca `resolved_at`. Hoje existe o cartão **Escaladas ao suporte** na aba **Conversas**, com **Resolver** (rota `PATCH /api/platform/assistant/escalations/{id}`), e a purga apaga a escalada aberta junto com a conversa (cerca de 90 dias; 180 só se a conversa continuar ativa) e a escalada sem conversa há 90.
-2. **Guia, §25 e §26:** dizem que a tela de chaves não oferece `platform:assistant:read`/`write` e que as ferramentas MCP do assistente estão "em construção". Hoje a tela oferece os **quatro** escopos e o MCP tem as ferramentas de assistente (ver `mcp-platform.md`).
-3. **Guia, §22 item 3 e §31 passo 3:** citam migrações 115 a 117; as aplicadas são **115 a 119**. **§29/§30:** o teto de tokens **por conta** (15%) não está descrito.
+1. **Guia, §23.5 e §28 / teste manual, "Pontos a confirmar" 1 e 2:** diziam que o resumo da escalada não tem tela e que nada marca `resolved_at`. **Corrigido no guia em 2026-12-22.** Hoje existe o cartão **Escaladas ao suporte** na aba **Conversas**, com **Resolver** (rota `PATCH /api/platform/assistant/escalations/{id}`), e a purga apaga a escalada aberta junto com a conversa (cerca de 90 dias; 180 só se a conversa continuar ativa) e a escalada sem conversa há 90. O teste manual ainda precisa dessa correção.
+2. **Guia, §25 e §26:** diziam que a tela de chaves não oferece os escopos do assistente e que as ferramentas MCP estão "em construção". **Corrigido no guia em 2026-12-22.** Hoje a tela oferece os **cinco** escopos (`platform:read`, `platform:accounts:write`, `platform:assistant:read`, `:content` e `:config`; o `write` do assistente deixou de existir na migração 123) e o MCP tem as ferramentas de assistente (ver `mcp-platform.md`).
+3. **Guia, §22 item 3 e §31 passo 3:** citavam migrações 115 a 117; as aplicadas são **115 a 123**. **Corrigido no guia em 2026-12-22**, junto com o teto de tokens **por conta** (15%) no §23.1.
 4. **Guia, §23.2:** não cita o aviso de que o prompt é público (S-5), que a tela já mostra.
 5. **Teste manual, T-17:** o e-mail de quem pediu passou a vir do login verificado (S-3), não do perfil editável.
-6. **`assistente-base/README.md` e `PENDENCIAS.md`:** a contagem de 21 `[VERIFICAR]` confere, mas o formato real é `[VERIFICAR: …]` (com dois pontos), e é com ele que o comando de conferência da etapa 4.1 procura.
+6. **`assistente-base/README.md` e `PENDENCIAS.md`:** a contagem original de 21 `[VERIFICAR]` conferia (16 resolvidas, 5 abertas); o formato real é `[VERIFICAR: …]` (com dois pontos), e é com ele que o comando de conferência da etapa 4.1 procura.
 
 ---
 
@@ -425,7 +424,7 @@ Ao escrever este roteiro, a leitura do código atual divergiu de partes do guia 
 - [ ] **1.** Chave do OpenRouter exclusiva, limite US$ 5/mês.
 - [ ] **2.** Configuração salva e testada; assistente **Desligado**.
 - [ ] **3.** Prompt salvo; sabe restaurar.
-- [ ] **4.** 21 `[VERIFICAR]` resolvidos; nove guias em **Pronto**; **Testar recuperação** ok.
+- [ ] **4.** As 5 `[VERIFICAR]` abertas resolvidas (as outras 16 já estão); nove guias em **Pronto**; **Testar recuperação** ok.
 - [ ] **5.** Seis ferramentas ligadas, JSON intocado.
 - [ ] **6.** Sabe atender e **Resolver** uma escalada.
 - [ ] **7.** (Opcional) chave de menor escopo, MCP em `https://`, escritas desligadas.
