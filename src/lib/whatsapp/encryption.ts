@@ -4,7 +4,7 @@ import crypto from 'crypto';
  * WhatsApp token encryption.
  *
  * Format — GCM (current):
- *   `<iv-hex>:<ciphertext-hex>:<authTag-hex>`      (three colons)
+ *   `<iv-hex>:<ciphertext-hex>:<authTag-hex>`      (two colons)
  *
  * Format — CBC (legacy, decrypt-only):
  *   `<iv-hex>:<ciphertext-hex>`                    (one colon)

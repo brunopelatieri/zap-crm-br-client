@@ -391,7 +391,7 @@ export class AiError extends Error {
 
 ### B.1.2 `src/lib/ai/tools/types.ts`
 
-**Cópia literal** (206 linhas). Reaproveitável, menos `TOOL_KEYS`, `ToolSetting` e `ToolsConfig`, que listam as ferramentas e as listas permitidas do CRM.
+**Cópia literal** (215 linhas). Reaproveitável, menos `TOOL_KEYS`, `ToolSetting` e `ToolsConfig`, que listam as ferramentas e as listas permitidas do CRM.
 
 ```ts
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -579,6 +579,15 @@ export const TOOL_KEYS = [
 ] as const;
 
 export type ToolKey = (typeof TOOL_KEYS)[number];
+
+/**
+ * Names an HTTP (custom) tool cannot take. Same list as the
+ * `ai_custom_tools_name_not_native` CHECK of migration 110
+ * (`110_ai_agent_hardening.sql:415-422`): the built-in tools plus
+ * `send_form_link`, which belongs to SPEC 086 I-15 (not implemented yet, so it
+ * is not in `TOOL_KEYS`).
+ */
+export const RESERVED_TOOL_NAMES = [...TOOL_KEYS, 'send_form_link'] as const;
 
 /**
  * Per-tool account settings (`ai_configs.tools_config`, migration 105).
@@ -4257,7 +4266,7 @@ import crypto from 'crypto';
  * WhatsApp token encryption.
  *
  * Format — GCM (current):
- *   `<iv-hex>:<ciphertext-hex>:<authTag-hex>`      (three colons)
+ *   `<iv-hex>:<ciphertext-hex>:<authTag-hex>`      (two colons)
  *
  * Format — CBC (legacy, decrypt-only):
  *   `<iv-hex>:<ciphertext-hex>`                    (one colon)
@@ -4730,8 +4739,8 @@ export async function composeAgentTurn(
     ? await resolveChannelTypeForConversation(db, accountId, conversationId)
     : undefined;
 
-  // Tools (SPEC 089 F4). Nothing is queried when the account has none on,
-  // so a tool-less account costs exactly what it did before.
+  // Tools (SPEC 089 F4). The query for the account's HTTP tools runs on every
+  // turn; with no tool switched on, the turn simply carries no tool.
   // Built-in tools (per the account's `tools_config`) plus the account's own
   // HTTP tools (F6, `ai_custom_tools`: each one is its own switch). A custom
   // name that collides with a built-in one is dropped: the built-in wins.
@@ -6794,7 +6803,7 @@ export async function loadEmbeddingsTarget(
 
 ### B.7.2 `src/lib/ai/plan-gate.ts`
 
-**Cópia literal** (60 linhas). Do CRM (função SQL `plan_feature_strict`, fora das migrações de IA). É a implementação da porta de portão de recurso. O comentário do topo do arquivo, que diz que o módulo não está ligado, está desatualizado: ele é chamado pela resposta automática e pelas rotas.
+**Cópia literal** (59 linhas). Do CRM (função SQL `plan_feature_strict`, fora das migrações de IA). É a implementação da porta de portão de recurso. O comentário do topo do arquivo, que diz que o módulo não está ligado, está desatualizado: ele é chamado pela resposta automática e pelas rotas.
 
 ```ts
 // ============================================================
@@ -6806,13 +6815,12 @@ export async function loadEmbeddingsTarget(
 // `src/lib/forms/plan-gate.ts`. Fail-closed na falha: RPC ausente ou erro
 // = "não está no plano".
 //
-// ⚠️ ORDEM OBRIGATÓRIA (D-20): primeiro o DADO (todo plano e as contas
-// com IA ganham `ai_enabled`, SQL do §3.1 de `spec-089-f0-medicoes.md`),
-// só então o CÓDIGO que lê a chave. Em 2026-11-26 o dado ainda não estava
-// no `vn` (vn_personal e unlimited sem a chave), então este módulo existe
-// e é testado, mas NÃO está ligado ao auto-reply nem às rotas. Ligar =
-// chamar `hasAiFeature` / `requireAiFeature` nos pontos da F1 do §5.1,
-// depois da checagem de conta bloqueada.
+// O portão está ligado: `hasAiFeature` no auto-reply (depois da checagem de
+// conta bloqueada) e `requireAiFeature` nas rotas de IA, desde 2026-11-27.
+// A ordem obrigatória (D-20 da SPEC 089: primeiro o DADO, `ai_enabled` em
+// todo plano e nas contas com IA, SQL do §3.1 de `spec-089-f0-medicoes.md`;
+// só então o CÓDIGO que lê a chave) já foi cumprida. Uma conta nova ou um
+// plano novo precisam nascer com `ai_enabled`, senão a IA fica desligada.
 // ============================================================
 
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -6961,7 +6969,7 @@ O orquestrador. É onde todas as portas do CRM se encontram: conta bloqueada, pl
 
 ### B.8.1 `src/lib/ai/auto-reply.ts`
 
-**Cópia literal** (460 linhas). Estrutura reaproveitável; as consultas a `automations` e `conversations` e os imports `@/lib/...` são do CRM (referência, seção 6).
+**Cópia literal** (461 linhas). Estrutura reaproveitável; as consultas a `automations` e `conversations` e os imports `@/lib/...` são do CRM (referência, seção 6).
 
 ```ts
 import { supabaseAdmin } from './admin-client';
@@ -7006,8 +7014,9 @@ interface DispatchArgs {
   accountId: string;
   conversationId: string;
   contactId: string;
-  /** The account's WhatsApp config owner, used for the outbound send's
-   *  audit columns (mirrors how the flow runner passes it through). */
+  /** The account's WhatsApp config owner. Kept only because the send
+   *  signature is shared with the flows (`flows/meta-send.ts`): it has no
+   *  effect on the send or on the audit (SPEC 092 D-18). */
   configOwnerUserId: string;
   /**
    * Channel the inbound message arrived on (SPEC 092 D-5). The automations

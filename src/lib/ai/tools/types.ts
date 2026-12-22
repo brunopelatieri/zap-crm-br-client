@@ -185,6 +185,15 @@ export const TOOL_KEYS = [
 export type ToolKey = (typeof TOOL_KEYS)[number];
 
 /**
+ * Names an HTTP (custom) tool cannot take. Same list as the
+ * `ai_custom_tools_name_not_native` CHECK of migration 110
+ * (`110_ai_agent_hardening.sql:415-422`): the built-in tools plus
+ * `send_form_link`, which belongs to SPEC 086 I-15 (not implemented yet, so it
+ * is not in `TOOL_KEYS`).
+ */
+export const RESERVED_TOOL_NAMES = [...TOOL_KEYS, 'send_form_link'] as const;
+
+/**
  * Per-tool account settings (`ai_configs.tools_config`, migration 105).
  * Every tool is born OFF (D-16). Allow-lists are fail-closed: an empty list
  * means nothing is visible / allowed.

@@ -40,8 +40,9 @@ interface DispatchArgs {
   accountId: string;
   conversationId: string;
   contactId: string;
-  /** The account's WhatsApp config owner, used for the outbound send's
-   *  audit columns (mirrors how the flow runner passes it through). */
+  /** The account's WhatsApp config owner. Kept only because the send
+   *  signature is shared with the flows (`flows/meta-send.ts`): it has no
+   *  effect on the send or on the audit (SPEC 092 D-18). */
   configOwnerUserId: string;
   /**
    * Channel the inbound message arrived on (SPEC 092 D-5). The automations

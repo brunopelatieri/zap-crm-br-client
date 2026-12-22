@@ -10,8 +10,8 @@
 --   select count(*) from ai_tool_calls where call_key like 'zz-f5-%'
 -- é 0.
 --
--- Usa uma conversa existente (conta A, só trava a linha dentro da transação
--- desfeita), um admin/owner dessa conta e uma segunda conta (B) da qual ele
+-- Usa uma conversa existente, não pausada para a IA e sem agente atribuído
+-- (conta A, só trava a linha dentro da transação desfeita), um admin/owner dessa conta e uma segunda conta (B) da qual ele
 -- NÃO é membro.
 --
 -- Cobre: privilégios (anon/PUBLIC/authenticated sem EXECUTE nas duas RPCs;
@@ -54,9 +54,11 @@ BEGIN
                    AND p.account_role IN ('owner', 'admin')
                    AND p.blocked_at IS NULL
    WHERE c.contact_id IS NOT NULL
+     AND NOT COALESCE(c.ai_autoreply_disabled, false)
+     AND c.assigned_agent_id IS NULL
    ORDER BY c.created_at DESC LIMIT 1;
   IF v_conv IS NULL THEN
-    RAISE EXCEPTION 'F5_TESTE_ABORTADO precisa de uma conversa de uma conta com um admin/owner';
+    RAISE EXCEPTION 'F5_TESTE_ABORTADO precisa de uma conversa nao pausada e sem agente, de uma conta com um admin/owner';
   END IF;
   SELECT p.user_id INTO v_u
     FROM profiles p
