@@ -113,7 +113,30 @@ A API recusa (`self_account`) bloquear, trocar plano, alterar vencimento, regist
 
 ## Instalação
 
-O pacote `.mcpb` (Claude Desktop, clique duplo) **ainda não** traz os campos da plataforma; configure por JSON. Duas formas:
+> **O pacote `zap-crm-br-mcp` ainda não está publicado** (nem no npm, nem no registro MCP). Até lá, use a extensão `.mcpb` gerada localmente ou o build local; `npx -y zap-crm-br-mcp` falha.
+
+### Extensão `.mcpb` (Claude Desktop)
+
+O manifesto do pacote traz os campos da plataforma. Gere o arquivo e instale como em [`mcp.md`](./mcp.md#extensão-mcpb-claude-desktop-recomendada):
+
+```bash
+cd mcp-server
+npm install
+npm run pack:mcpb   # gera mcp-server/zap-crm-br-mcp-<versão>.mcpb (fora do git)
+```
+
+Campos da extensão que importam aqui:
+
+| Campo da extensão                     | Variável                        | Padrão    | Observação                                                                                          |
+| ------------------------------------- | ------------------------------- | --------- | --------------------------------------------------------------------------------------------------- |
+| URL da instância                      | `ZAPCRM_BASE_URL`               | —         | Com chave de plataforma, `https://` (S-6); o servidor recusa `http://` fora de localhost.           |
+| Chave de API                          | `ZAPCRM_API_KEY`                | vazio     | Agora opcional: preencha ao menos uma das duas chaves.                                              |
+| Chave da plataforma (só proprietário) | `ZAPCRM_PLATFORM_KEY`           | vazio     | Campo sensível (mascarado, guardado fora do JSON). Sem ela o conjunto `platform` não existe.        |
+| Permitir escritas da plataforma       | `ZAPCRM_PLATFORM_ENABLE_WRITES` | desligado | **Deixe desligado** (R-7: o `vn` não tem backup) e use uma entrada separada para escrever (abaixo). |
+
+Uma extensão `.mcpb` é uma entrada só: para ter leitura e escrita da plataforma **separadas** (F4B-2), instale a extensão com a chave de plataforma **só de leitura** (`platform:read` e `platform:assistant:read`) e as escritas desligadas, e cadastre a entrada de escrita à parte, por JSON (abaixo), somente quando for aplicar uma mudança. Não coloque, na extensão de uso diário, uma chave com escopos de escrita nem ligue o interruptor de escritas. O `confirm` é trava de cooperação, não barreira de segurança.
+
+Outras formas de instalar, por JSON:
 
 ### Duas entradas (recomendado)
 
@@ -153,7 +176,7 @@ Com `ZAPCRM_API_KEY` e `ZAPCRM_PLATFORM_KEY` na mesma entrada, o processo regist
 ## Criar a chave
 
 1. Entre em `/admin/settings` com um e-mail de `PLATFORM_OWNER_EMAILS`.
-2. "Chaves de API da plataforma" → **Nova chave**. Dê um nome (ex.: a máquina) e marque só o que precisa: `platform:read` (contas), `platform:accounts:write` (escrever em contas), `platform:assistant:read`, `platform:assistant:content` e, só se for testar o provedor, `platform:assistant:config` (assistente). Uma chave de leitura recebe `403` nas escritas, mesmo com o opt-in ligado. As escritas do assistente também leem antes (para mostrar o resumo a confirmar): a chave que as usa precisa de `platform:assistant:read` além de `platform:assistant:write`.
+2. "Chaves de API da plataforma" → **Nova chave**. Dê um nome (ex.: a máquina) e marque só o que precisa: `platform:read` (contas), `platform:accounts:write` (escrever em contas), `platform:assistant:read`, `platform:assistant:content` e, só se for testar o provedor, `platform:assistant:config` (assistente). Uma chave de leitura recebe `403` nas escritas, mesmo com o opt-in ligado. As escritas do assistente também leem antes (para mostrar o resumo a confirmar): a chave que as usa precisa de `platform:assistant:read` além de `platform:assistant:content` (e `platform:assistant:config` para `test_assistant`).
 3. Copie o segredo na hora: ele não aparece de novo.
 4. Revogue pela mesma tela. A chave para de funcionar na próxima chamada.
 

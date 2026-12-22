@@ -121,8 +121,18 @@ e o tempo limite por chamada aparecem como opções da extensão.
 
 2. No Claude Desktop, abra **Settings → Extensions** e arraste o
    arquivo `.mcpb` para a janela (ou dê dois cliques no arquivo).
-3. Preencha **URL da instância** e **Chave de API**; ligue apenas as
+3. Preencha **URL da instância** e **Chave de API** (ou só a chave da
+   plataforma, abaixo); ligue apenas as
    travas de que precisa. Salve e ative a extensão.
+
+   Só o proprietário da instância: **Chave da plataforma** (campo
+   sensível, `zapcrm_platform_…`, exige URL `https://`) liga o conjunto
+   `platform` (escopos `platform:read`, `platform:accounts:write`,
+   `platform:assistant:read`, `platform:assistant:content`,
+   `platform:assistant:config`). **Permitir escritas da plataforma**
+   vem desligado e deve continuar assim; faça as escritas numa entrada
+   separada, e lembre que `confirm` é trava de cooperação, não barreira
+   de segurança. Veja [`docs/mcp-platform.md`](../docs/mcp-platform.md).
 
 ## Variáveis de ambiente
 

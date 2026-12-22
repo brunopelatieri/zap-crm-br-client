@@ -4,7 +4,7 @@
   "display_name": "ZAP CRM BR",
   "version": "0.2.0",
   "description": "Opere o seu ZAP CRM BR (CRM para WhatsApp auto-hospedado) pelo Claude: contatos, conversas, mensagens e disparos.",
-  "long_description": "Servidor MCP do **ZAP CRM BR**, uma camada fina sobre a API pública `/api/v1` da sua própria instância. Por padrão é **somente leitura**: as ferramentas que criam, editam, excluem ou disparam só aparecem quando você liga a opção correspondente, e ações que entram em produção ou excluem exigem confirmação explícita. Os escopos da chave de API continuam valendo no servidor.\n\nDerivado do servidor MCP do [wacrm](https://github.com/ArnasDon/wacrm), de ArnasDon. Mantido por Bruno Pelatieri em [zap-crm-br](https://github.com/brunopelatieri/zap-crm-br).",
+  "long_description": "Servidor MCP do **ZAP CRM BR**, uma camada fina sobre a API pública `/api/v1` da sua própria instância. Por padrão é **somente leitura**: as ferramentas que criam, editam, excluem ou disparam só aparecem quando você liga a opção correspondente, e ações que entram em produção ou excluem exigem confirmação explícita. Os escopos da chave de API continuam valendo no servidor.\n\n**Plataforma (só para o proprietário da instância):** com uma chave `zapcrm_platform_…` (criada em /admin/settings), o servidor também expõe o conjunto `platform`: contas, planos, auditoria e o assistente da plataforma. As escritas da plataforma ficam **desligadas** e, enquanto o banco não tiver backup, assim devem ficar. Mantenha a plataforma numa **entrada separada** da que escreve: leitura e escrita juntas na mesma conversa deixam um texto de cliente induzir uma escrita. O argumento `confirm` é uma trava de cooperação, não uma barreira de segurança.\n\n*Platform (instance owner only): a `zapcrm_platform_…` key adds the `platform` toolset (accounts, plans, audit, platform assistant). Its writes are off by default; keep platform reading and platform writing in separate entries. `confirm` is a cooperation lock, not a security barrier.*\n\nDerivado do servidor MCP do [wacrm](https://github.com/ArnasDon/wacrm), de ArnasDon. Mantido por Bruno Pelatieri em [zap-crm-br](https://github.com/brunopelatieri/zap-crm-br).",
   "author": {
     "name": "Bruno Pelatieri",
     "url": "https://github.com/brunopelatieri"
@@ -27,12 +27,14 @@
       "env": {
         "ZAPCRM_BASE_URL": "${user_config.base_url}",
         "ZAPCRM_API_KEY": "${user_config.api_key}",
+        "ZAPCRM_PLATFORM_KEY": "${user_config.platform_key}",
         "ZAPCRM_TOOLSETS": "${user_config.toolsets}",
         "ZAPCRM_TIMEOUT_MS": "${user_config.timeout_ms}",
         "ZAPCRM_ENABLE_WRITES": "${user_config.enable_writes}",
         "ZAPCRM_ENABLE_CONFIG": "${user_config.enable_config}",
         "ZAPCRM_ENABLE_DELETES": "${user_config.enable_deletes}",
-        "ZAPCRM_ENABLE_BROADCASTS": "${user_config.enable_broadcasts}"
+        "ZAPCRM_ENABLE_BROADCASTS": "${user_config.enable_broadcasts}",
+        "ZAPCRM_PLATFORM_ENABLE_WRITES": "${user_config.platform_enable_writes}"
       }
     }
   },
@@ -90,14 +92,21 @@
     "api_key": {
       "type": "string",
       "title": "Chave de API",
-      "description": "Crie em Configurações → API keys. Os escopos da chave decidem o que é permitido.",
-      "required": true,
+      "description": "Chave de uma conta (wacrm_live_…), criada em Configurações → API keys. Os escopos da chave decidem o que é permitido. Opcional se você preencher só a chave da plataforma, mas preencha ao menos uma das duas. / Account key (wacrm_live_…); optional when only the platform key is set, but fill in at least one.",
+      "required": false,
+      "sensitive": true
+    },
+    "platform_key": {
+      "type": "string",
+      "title": "Chave da plataforma (só proprietário) / Platform key (owner only)",
+      "description": "Chave zapcrm_platform_… criada em /admin/settings → Chaves de API da plataforma; liga o conjunto `platform` (contas, planos, auditoria e assistente da plataforma). Com ela a URL tem de ser https:// (http só para localhost). Marque só os escopos de que precisa: platform:read, platform:accounts:write, platform:assistant:read, platform:assistant:content, platform:assistant:config. Para ler, use uma chave só com platform:read e platform:assistant:read. Cadastre a plataforma numa entrada separada da que escreve. / Platform key created in /admin/settings; enables the `platform` toolset. It needs an https:// URL (http only for localhost). Grant only the scopes you need; for reading, platform:read and platform:assistant:read are enough. Keep platform reading and writing in separate entries.",
+      "required": false,
       "sensitive": true
     },
     "toolsets": {
       "type": "string",
       "title": "Conjuntos de ferramentas",
-      "description": "Separados por vírgula: core, contacts, broadcasts, forms, automations, flows, agent ou all. O core está sempre ligado.",
+      "description": "Separados por vírgula: core, contacts, broadcasts, forms, automations, flows, agent ou all. O core está sempre ligado. O conjunto da plataforma não é escolhido aqui: ele só liga com a chave da plataforma. / The platform toolset is not selected here: only the platform key turns it on.",
       "required": false,
       "default": "core"
     },
@@ -135,6 +144,13 @@
       "type": "boolean",
       "title": "Permitir disparos em massa",
       "description": "Lançar e agendar disparos. Cada lançamento pede confirmação.",
+      "required": false,
+      "default": false
+    },
+    "platform_enable_writes": {
+      "type": "boolean",
+      "title": "Permitir escritas da plataforma / Allow platform writes",
+      "description": "Deixe DESLIGADO. Liga as escritas em contas (bloquear, trocar plano, vencimento, pagamento) e no assistente da plataforma (prompt, base de conhecimento). Só ligue com backup do banco e numa entrada separada (uma segunda entrada, configurada por JSON só para escrever, usada em conversa nova, sem ler conversas de cliente; uma extensão .mcpb é uma entrada só). O argumento confirm é uma trava de cooperação, não uma barreira de segurança: quem protege é esta opção desligada, a aprovação de cada chamada no Claude Desktop (nunca marque 'sempre permitir') e os escopos da chave. / Keep OFF. Enables account and platform-assistant writes. Turn it on only with a database backup and in a separate entry (a second entry used only for writing, in a fresh conversation). confirm is a cooperation lock, not a security barrier; what protects you is this switch being off, approving each call in Claude Desktop (never 'always allow') and the key scopes.",
       "required": false,
       "default": false
     }
