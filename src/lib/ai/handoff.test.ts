@@ -65,6 +65,35 @@ describe('buildHandoffSummary', () => {
   });
 });
 
+describe('buildHandoffSummary — send_failed note (SPEC 092 D-6)', () => {
+  const messages = [{ role: 'user' as const, content: 'I want a refund' }];
+
+  it('adds the "may not have been delivered" sentence after the base line', () => {
+    const s = buildHandoffSummary({
+      messages,
+      replyCount: 1,
+      note: 'send_failed',
+    });
+    expect(s).toBe(
+      '🤖 AI agent handed off after 1 reply. The automatic reply may not have been delivered. Last customer message: “I want a refund”'
+    );
+  });
+
+  it('is absent without the note', () => {
+    expect(buildHandoffSummary({ messages, replyCount: 1 })).not.toContain(
+      'may not have been delivered'
+    );
+  });
+
+  it('is kept when there is no customer message to quote', () => {
+    expect(
+      buildHandoffSummary({ messages: [], replyCount: 0, note: 'send_failed' })
+    ).toBe(
+      '🤖 AI agent handed off without replying. The automatic reply may not have been delivered.'
+    );
+  });
+});
+
 describe('buildAgentHandoffSummary (model-written, SPEC 089 F5)', () => {
   it('leads like the deterministic one and marks the text as unverified', () => {
     const s = buildAgentHandoffSummary({

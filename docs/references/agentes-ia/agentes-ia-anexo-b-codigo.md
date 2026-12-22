@@ -4773,7 +4773,7 @@ export async function composeAgentTurn(
 
 ### B.5.3 `src/lib/ai/context.ts`
 
-**Cópia literal** (41 linhas). Do CRM (lê `messages`). É a implementação da porta de histórico.
+**Cópia literal** (47 linhas). Do CRM (lê `messages`). É a implementação da porta de histórico.
 
 ```ts
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -4793,6 +4793,12 @@ interface DbMessage {
  *
  * Ordered oldest-first (chronological) so the transcript reads
  * naturally and the most recent customer message lands last.
+ *
+ * Precondition (SPEC 092 D-3): the caller has already confirmed that
+ * `conversationId` belongs to the account — the auto-reply by its read
+ * filtered by `account_id`, the draft route by RLS, the capture by the
+ * authorized route. `messages` has no `account_id` column, so this query
+ * filters by conversation only and does not check tenancy itself.
  */
 export async function buildConversationContext(
   db: SupabaseClient,
@@ -4821,7 +4827,7 @@ export async function buildConversationContext(
 
 ### B.5.4 `src/lib/ai/handoff.ts`
 
-**Cópia literal** (72 linhas). Reaproveitável. Resumos de entrega a um humano, sem chamada ao modelo.
+**Cópia literal** (82 linhas). Reaproveitável. Resumos de entrega a um humano, sem chamada ao modelo.
 
 ```ts
 import type { ChatMessage } from './types';
@@ -4846,8 +4852,14 @@ const MAX_QUOTE_LEN = 160;
 export function buildHandoffSummary(args: {
   messages: ChatMessage[];
   replyCount: number;
+  /**
+   * `send_failed` (SPEC 092 D-6): the reply was generated but sending it
+   * threw, so the customer may be waiting. The note is internal text, in
+   * English like the rest of the summary (not translated on screen).
+   */
+  note?: 'send_failed';
 }): string {
-  const { messages, replyCount } = args;
+  const { messages, replyCount, note } = args;
 
   const lastCustomer = [...messages]
     .reverse()
@@ -4858,7 +4870,11 @@ export function buildHandoffSummary(args: {
       ? 'without replying'
       : `after ${replyCount} ${replyCount === 1 ? 'reply' : 'replies'}`;
 
-  const base = `🤖 AI agent handed off ${replies}.`;
+  const base = `🤖 AI agent handed off ${replies}.${
+    note === 'send_failed'
+      ? ' The automatic reply may not have been delivered.'
+      : ''
+  }`;
 
   if (!lastCustomer) return base;
 
@@ -5038,7 +5054,7 @@ export function findDisallowedLinks(
 
 ### B.5.6 `src/lib/ai/untrusted.ts`
 
-**Cópia literal** (117 linhas). Reaproveitável. Módulo folha, sem import de outro arquivo da feature: o neutralizador único do texto de terceiros (sentinela de handoff, tags de embrulho e cabeçalho das instruções). Copie **antes** de B.5.1 e B.3.2, que o usam.
+**Cópia literal** (140 linhas). Reaproveitável. Módulo folha, sem import de outro arquivo da feature: o neutralizador único do texto de terceiros (sentinela de handoff, tags de embrulho e cabeçalho das instruções). Copie **antes** de B.5.1 e B.3.2, que o usam.
 
 ```ts
 // ============================================================
@@ -5068,6 +5084,30 @@ export const TOOL_RESULT_TAG = 'tool_result';
 
 /** Header of the admin's own instructions in the system prompt. */
 export const BUSINESS_CONTEXT_HEADER = 'Business context and instructions:';
+
+/**
+ * Header of the platform owner's instructions in the platform assistant's
+ * prompt (SPEC 091). Lives here, with the other trusted header, so the
+ * neutralizer defuses a forged copy from the same constant
+ * (`platform/assistant/compose.ts` re-exports it).
+ */
+export const PLATFORM_OWNER_HEADER = 'Instructions from the ZAP CRM BR team:';
+
+/**
+ * A trusted header as a pattern: its words in any case, with any run of
+ * whitespace between them, up to the colon (`[^:\n]{0,40}` tolerates
+ * decoration before it). Built from the constant, never from a copy of it.
+ */
+function headerPattern(header: string): RegExp {
+  const words = header
+    .replace(/:\s*$/, '')
+    .split(/\s+/)
+    .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return new RegExp(`${words.join('\\s+')}[^:\\n]{0,40}:`, 'gi');
+}
+
+const BUSINESS_HEADER_RE = headerPattern(BUSINESS_CONTEXT_HEADER);
+const PLATFORM_OWNER_HEADER_RE = headerPattern(PLATFORM_OWNER_HEADER);
 
 /** The words of the control phrase, in any case, with `-` or spaces inside. */
 // `\s*-?\s*` would be quadratic on a long run of spaces; two alternatives are not.
@@ -5130,10 +5170,8 @@ function neutralizeNormalized(n: string): string {
         /(?:<|&lt;|&#0*60;|&#x0*3c;)(\s*\/?\s*)(knowledge[\s_-]*excerpt|example|tool[\s_-]*result)/gi,
         (_m, slash: string, tag: string) => `‹${slash}${tag}`
       )
-      .replace(
-        /business\s+context\s+and\s+instructions[^:\n]{0,40}:/gi,
-        '(quoted) business context:'
-      )
+      .replace(BUSINESS_HEADER_RE, '(quoted) business context:')
+      .replace(PLATFORM_OWNER_HEADER_RE, '(quoted) team instructions:')
   );
 }
 
@@ -5144,7 +5182,8 @@ function neutralizeNormalized(n: string): string {
  *     number of brackets) becomes the inert `[HANDOFF]`;
  *   - an opening or closing tag of any wrapper the prompt uses
  *     (`knowledge_excerpt`, `example`, `tool_result`) loses its `<`;
- *   - a forged copy of the business-instructions header is defused.
+ *   - a forged copy of a trusted header (the business instructions, or the
+ *     platform owner's) is defused.
  *
  * NFKC (full-width brackets, small `<`…) and the removal of invisible format
  * characters (a zero-width space inside `knowledge_excerpt`) are applied to a
@@ -6678,11 +6717,24 @@ export async function requireAiFeature(
 
 ### B.7.3 `src/lib/ai/usage.ts`
 
-**Cópia literal** (72 linhas). Reaproveitável. Uma linha por resposta; engole os próprios erros.
+**Cópia literal** (89 linhas). Reaproveitável. Uma linha por resposta; engole os próprios erros.
 
 ```ts
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { AiProvider, AiUsage } from './types';
+
+/**
+ * Limits of the `CHECK` in migration 105 (`steps` 1..20, `tool_calls`
+ * 0..200). The trace also counts refused calls (`too_many_calls`), so a
+ * model that asks for 250 calls in one step would otherwise fail the whole
+ * insert and lose the tokens and cost of the turn (SPEC 092 D-8). Clamped
+ * here, the only write point, instead of in each caller.
+ */
+const MAX_LOGGED_TOOL_CALLS = 200;
+const MAX_LOGGED_STEPS = 20;
+
+const clamp = (n: number, min: number, max: number): number =>
+  Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : min;
 
 export interface LogAiUsageArgs {
   accountId: string;
@@ -6703,9 +6755,9 @@ export interface LogAiUsageArgs {
 }
 
 /**
- * Best-effort append to `ai_usage_log` — one row per LLM call, for cost
- * visibility on the account's BYO key. NEVER throws: usage accounting
- * must not fail a reply the customer is waiting on, so any DB error is
+ * Best-effort append to `ai_usage_log` — one row per reply (tokens summed
+ * across the steps of a tool turn), for cost visibility on the account's
+ * BYO key. NEVER throws: usage accounting must not fail a reply the customer is waiting on, so any DB error is
  * logged and swallowed. Skips entirely when the provider didn't report
  * usage (we'd only be writing zeros).
  *
@@ -6741,8 +6793,12 @@ export async function logAiUsage(
         ? { knowledge_document_ids: args.knowledgeDocumentIds }
         : {}),
       // Only on tool turns (columns from migration 105).
-      ...(args.steps !== undefined ? { steps: args.steps } : {}),
-      ...(args.toolCalls !== undefined ? { tool_calls: args.toolCalls } : {}),
+      ...(args.steps !== undefined
+        ? { steps: clamp(args.steps, 1, MAX_LOGGED_STEPS) }
+        : {}),
+      ...(args.toolCalls !== undefined
+        ? { tool_calls: clamp(args.toolCalls, 0, MAX_LOGGED_TOOL_CALLS) }
+        : {}),
     });
     if (error) {
       // A CHECK / NOT NULL violation carries the failing row in `details`:
@@ -6761,7 +6817,7 @@ O orquestrador. É onde todas as portas do CRM se encontram: conta bloqueada, pl
 
 ### B.8.1 `src/lib/ai/auto-reply.ts`
 
-**Cópia literal** (353 linhas). Estrutura reaproveitável; as consultas a `automations` e `conversations` e os imports `@/lib/...` são do CRM (referência, seção 6).
+**Cópia literal** (460 linhas). Estrutura reaproveitável; as consultas a `automations` e `conversations` e os imports `@/lib/...` são do CRM (referência, seção 6).
 
 ```ts
 import { supabaseAdmin } from './admin-client';
@@ -6780,6 +6836,26 @@ import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
 import { isAssignableMember } from '@/lib/inbox/assignment';
 import { isAccountBlocked } from '@/lib/platform/blocked';
 import { hasAiFeature } from './plan-gate';
+import { automationChannelFilter } from '@/lib/automations/channel-scope';
+
+/** A turn slower than this logs a `slow turn` line (SPEC 092 D-9). */
+const SLOW_TURN_MS = 45_000;
+
+/**
+ * Short, log-safe identifier of an error (SPEC 092 D-6): its `code` when it
+ * looks like one, else its `name`, else `unknown`. NEVER the message — a
+ * send error can carry the contact's phone number (`channels/send.ts`).
+ */
+function safeErrorCode(err: unknown): string {
+  if (err && typeof err === 'object') {
+    const { code, name } = err as { code?: unknown; name?: unknown };
+    if (typeof code === 'string' && /^[A-Za-z0-9_.-]{1,40}$/.test(code)) {
+      return code;
+    }
+    if (typeof name === 'string' && name) return name;
+  }
+  return 'unknown';
+}
 
 interface DispatchArgs {
   /** Tenancy key — drives config, contact, and whatsapp_config lookups. */
@@ -6789,6 +6865,12 @@ interface DispatchArgs {
   /** The account's WhatsApp config owner, used for the outbound send's
    *  audit columns (mirrors how the flow runner passes it through). */
   configOwnerUserId: string;
+  /**
+   * Channel the inbound message arrived on (SPEC 092 D-5). The automations
+   * gate looks at the same scope as the automations engine: the ones with
+   * no channel and the ones of this channel. Unknown = per account.
+   */
+  channelId?: string | null;
 }
 
 /**
@@ -6814,6 +6896,16 @@ export async function dispatchInboundToAiReply(
   args: DispatchArgs
 ): Promise<void> {
   const { accountId, conversationId, contactId, configOwnerUserId } = args;
+  const startedAt = Date.now();
+  // SPEC 092 D-9: the measure of how close the turns get to the route's
+  // `maxDuration`. Duration only, never content. Also logged when the turn
+  // throws: an `agent_timeout` is the turn that came closest to the limit.
+  const logIfSlow = (): void => {
+    const ms = Date.now() - startedAt;
+    if (ms > SLOW_TURN_MS) {
+      console.warn('[ai auto-reply] slow turn', { ms });
+    }
+  };
 
   try {
     const db = supabaseAdmin();
@@ -6842,19 +6934,35 @@ export async function dispatchInboundToAiReply(
     // avoid double-texting the customer. (Relationship triggers like
     // `first_inbound_message` don't count — they're not per-message
     // auto-responders.)
-    const { data: autoResponders } = await db
+    //
+    // SPEC 092 D-5: the engine only runs the automations with no channel and
+    // the ones of the message's channel (SPEC 065 D-4), so only those count
+    // here — one restricted to ANOTHER number must not silence the AI on
+    // this one. SPEC 092 D-4: a failing query closes the gate (the message
+    // stays in the inbox) instead of risking a double reply.
+    const gateQuery = db
       .from('automations')
       .select('id')
       .eq('account_id', accountId)
       .eq('is_active', true)
-      .in('trigger_type', ['new_message_received', 'keyword_match'])
-      .limit(1);
+      .in('trigger_type', ['new_message_received', 'keyword_match']);
+    const channelFilter = automationChannelFilter(args.channelId);
+    const { data: autoResponders, error: gateErr } = await (
+      channelFilter ? gateQuery.or(channelFilter) : gateQuery
+    ).limit(1);
+    if (gateErr) {
+      console.error('[ai auto-reply] automations gate query failed', {
+        code: gateErr.code ?? 'unknown',
+      });
+      return;
+    }
     if (autoResponders && autoResponders.length > 0) return;
 
     const { data: conv, error: convErr } = await db
       .from('conversations')
       .select('assigned_agent_id, ai_autoreply_disabled, ai_reply_count')
       .eq('id', conversationId)
+      .eq('account_id', accountId)
       .maybeSingle();
     if (convErr || !conv) return;
     if (conv.assigned_agent_id) return; // a human owns this thread
@@ -6954,16 +7062,46 @@ export async function dispatchInboundToAiReply(
           );
         }
       }
-      await db.from('conversations').update(update).eq('id', conversationId);
+      // SPEC 092 D-3/D-7: scoped to the account, and the result is read.
+      // The pause is tried twice; a failure goes to the log (code only) and
+      // the assignment still runs — an assigned conversation also keeps the
+      // AI out, so it is the better fallback than leaving both undone.
+      const pause = () =>
+        db
+          .from('conversations')
+          .update(update)
+          .eq('id', conversationId)
+          .eq('account_id', accountId)
+          .select('id');
+      let { data: paused, error: pauseErr } = await pause();
+      if (pauseErr) ({ data: paused, error: pauseErr } = await pause());
+      if (pauseErr) {
+        console.error('[ai auto-reply] handoff pause not recorded', {
+          conversationId,
+          code: pauseErr.code ?? 'unknown',
+        });
+      } else if (!paused?.length) {
+        console.error('[ai auto-reply] handoff pause matched no conversation', {
+          conversationId,
+        });
+      }
       // `conv` was read before a turn of up to 60 s: a human may have taken
       // the thread since. Assign only if it is STILL unowned (SPEC 089 F8).
       if (assignTo) {
-        await db
+        const { error: assignErr } = await db
           .from('conversations')
           .update({ assigned_agent_id: assignTo })
           .eq('id', conversationId)
+          .eq('account_id', accountId)
           .is('assigned_agent_id', null);
+        if (assignErr) {
+          console.error('[ai auto-reply] handoff assignment not recorded', {
+            conversationId,
+            code: assignErr.code ?? 'unknown',
+          });
+        }
       }
+      logIfSlow();
     };
 
     // SPEC 089 F8: eligibility (no human, bot not paused) was read once,
@@ -7105,16 +7243,41 @@ export async function dispatchInboundToAiReply(
     if (!claimBeforeLoop && !(await claimSlot())) return;
     if (!(await stillOurs())) return;
 
-    await engineSendText({
-      accountId,
-      userId: configOwnerUserId,
-      conversationId,
-      contactId,
-      text,
-      aiGenerated: true,
-    });
+    // SPEC 092 D-6: the slot is spent. A send that throws may have been
+    // accepted by Meta already (`channels/send.ts`: "sent to Meta but DB
+    // insert failed"), so there is no retry and the slot is not returned —
+    // a human is told instead of the customer being left without an answer.
+    try {
+      await engineSendText({
+        accountId,
+        userId: configOwnerUserId,
+        conversationId,
+        contactId,
+        text,
+        aiGenerated: true,
+      });
+    } catch (err) {
+      console.error('[ai auto-reply] send failed, handing off', {
+        conversationId,
+        code: safeErrorCode(err),
+      });
+      await handOff(
+        buildHandoffSummary({
+          messages,
+          replyCount: conv.ai_reply_count ?? 0,
+          note: 'send_failed',
+        })
+      );
+      return;
+    }
+    logIfSlow();
   } catch (err) {
-    console.error('[ai auto-reply] dispatch failed:', err);
+    // Code only: the message of a send error can carry the contact's phone.
+    console.error('[ai auto-reply] dispatch failed', {
+      conversationId,
+      code: safeErrorCode(err),
+    });
+    logIfSlow();
   }
 }
 ```

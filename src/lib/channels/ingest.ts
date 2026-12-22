@@ -618,6 +618,9 @@ export async function ingestInbound(
       conversationId: conversation.id,
       contactId: contactRecord.id,
       configOwnerUserId: ctx.ownerUserId,
+      // SPEC 092 D-5: o portão da IA olha o mesmo escopo do motor de
+      // automações (as sem canal + as deste canal).
+      channelId: ctx.channelId,
     });
   }
 

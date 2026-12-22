@@ -1,6 +1,19 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { AiProvider, AiUsage } from './types';
 
+/**
+ * Limits of the `CHECK` in migration 105 (`steps` 1..20, `tool_calls`
+ * 0..200). The trace also counts refused calls (`too_many_calls`), so a
+ * model that asks for 250 calls in one step would otherwise fail the whole
+ * insert and lose the tokens and cost of the turn (SPEC 092 D-8). Clamped
+ * here, the only write point, instead of in each caller.
+ */
+const MAX_LOGGED_TOOL_CALLS = 200;
+const MAX_LOGGED_STEPS = 20;
+
+const clamp = (n: number, min: number, max: number): number =>
+  Number.isFinite(n) ? Math.min(max, Math.max(min, Math.round(n))) : min;
+
 export interface LogAiUsageArgs {
   accountId: string;
   /** Null for a draft not tied to one thread, or when the row was
@@ -20,9 +33,9 @@ export interface LogAiUsageArgs {
 }
 
 /**
- * Best-effort append to `ai_usage_log` — one row per LLM call, for cost
- * visibility on the account's BYO key. NEVER throws: usage accounting
- * must not fail a reply the customer is waiting on, so any DB error is
+ * Best-effort append to `ai_usage_log` — one row per reply (tokens summed
+ * across the steps of a tool turn), for cost visibility on the account's
+ * BYO key. NEVER throws: usage accounting must not fail a reply the customer is waiting on, so any DB error is
  * logged and swallowed. Skips entirely when the provider didn't report
  * usage (we'd only be writing zeros).
  *
@@ -58,8 +71,12 @@ export async function logAiUsage(
         ? { knowledge_document_ids: args.knowledgeDocumentIds }
         : {}),
       // Only on tool turns (columns from migration 105).
-      ...(args.steps !== undefined ? { steps: args.steps } : {}),
-      ...(args.toolCalls !== undefined ? { tool_calls: args.toolCalls } : {}),
+      ...(args.steps !== undefined
+        ? { steps: clamp(args.steps, 1, MAX_LOGGED_STEPS) }
+        : {}),
+      ...(args.toolCalls !== undefined
+        ? { tool_calls: clamp(args.toolCalls, 0, MAX_LOGGED_TOOL_CALLS) }
+        : {}),
     });
     if (error) {
       // A CHECK / NOT NULL violation carries the failing row in `details`:

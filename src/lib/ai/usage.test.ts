@@ -114,3 +114,40 @@ describe('logAiUsage — error log (LGPD review)', () => {
     }
   });
 });
+
+describe('logAiUsage — limits of the CHECK in migration 105 (SPEC 092 D-8)', () => {
+  const base = {
+    accountId: 'acct-1',
+    conversationId: 'conv-1',
+    mode: 'auto_reply' as const,
+    provider: 'openai' as const,
+    model: 'gpt-x',
+    usage: { promptTokens: 1, completionTokens: 1, totalTokens: 2 },
+  };
+
+  it('cuts tool_calls at 200 (the trace counts refused calls too)', async () => {
+    const { db, insert } = fakeDb();
+    await logAiUsage(db, { ...base, steps: 3, toolCalls: 250 });
+    expect(insert.mock.calls[0][0]).toMatchObject({
+      tool_calls: 200,
+      steps: 3,
+    });
+  });
+
+  it('keeps steps within 1..20 and tool_calls within 0..200', async () => {
+    const { db, insert } = fakeDb();
+    await logAiUsage(db, { ...base, steps: 0, toolCalls: -4 });
+    await logAiUsage(db, { ...base, steps: 99, toolCalls: 0 });
+    expect(insert.mock.calls[0][0]).toMatchObject({ steps: 1, tool_calls: 0 });
+    expect(insert.mock.calls[1][0]).toMatchObject({ steps: 20, tool_calls: 0 });
+  });
+
+  it('rounds fractions and leaves the columns out when not given', async () => {
+    const { db, insert } = fakeDb();
+    await logAiUsage(db, { ...base, steps: 2.6, toolCalls: 1.4 });
+    expect(insert.mock.calls[0][0]).toMatchObject({ steps: 3, tool_calls: 1 });
+    await logAiUsage(db, base);
+    expect(insert.mock.calls[1][0]).not.toHaveProperty('steps');
+    expect(insert.mock.calls[1][0]).not.toHaveProperty('tool_calls');
+  });
+});

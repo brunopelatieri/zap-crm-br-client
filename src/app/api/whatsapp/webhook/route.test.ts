@@ -503,7 +503,8 @@ vi.mock('@supabase/supabase-js', () => ({
   }),
 }));
 
-import { POST } from './route';
+import { POST, maxDuration } from './route';
+import { DEFAULT_AGENT_LIMITS } from '@/lib/ai/agent-loop';
 import { META_WEBHOOK_MAX_BODY_BYTES } from '@/lib/whatsapp/webhook-body';
 import { MAX_ITEMS_PER_POST } from '@/lib/whatsapp/webhook-post-guard';
 import {
@@ -3245,5 +3246,16 @@ describe('POST /api/whatsapp/webhook — um POST não gasta o processo inteiro (
       '"entry":0,"change":0,"unit":"status","index":0'
     );
     expect(lines()[0]).not.toContain('16315551181');
+  });
+});
+
+// SPEC 092 D-9: o laço do agente (60 s) roda dentro do `after()` desta rota,
+// junto com ingestão, composição e envio. Quem baixar o `maxDuration` sem
+// ajustar o laço quebra aqui.
+describe('POST /api/whatsapp/webhook — folga de tempo do after()', () => {
+  it('maxDuration deixa pelo menos 30 s além do prazo do laço do agente', () => {
+    expect(
+      maxDuration * 1000 - DEFAULT_AGENT_LIMITS.deadlineMs
+    ).toBeGreaterThanOrEqual(30_000);
   });
 });

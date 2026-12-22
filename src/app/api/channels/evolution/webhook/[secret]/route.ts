@@ -155,6 +155,14 @@ async function verifyAndResolve(
   };
 }
 
+// O `after()` desta rota roda a ingestão e, com a IA ligada, o laço do agente
+// (até 60 s: `deadlineMs` em `agent-loop.ts`) mais composição e envio. SPEC 092
+// D-9: 120 s deixam pelo menos 30 s além do laço (um teste prende a conta);
+// só plataforma que aplica `maxDuration` corta nesse valor, o servidor
+// standalone não. O valor fica literal: o Next lê a config de segmento de
+// forma estática.
+export const maxDuration = 120;
+
 export async function POST(request: Request, { params }: Params) {
   const { secret } = await params;
   const rawBody = await request.text();

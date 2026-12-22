@@ -1140,3 +1140,17 @@ describe('mídia recebida', () => {
     expect(event.mediaPath).toBeTruthy();
   });
 });
+
+// SPEC 092 D-9: mesma conta da rota da Meta (o `after()` roda o laço do
+// agente de IA); a rota da Evolution declarava nada e herdava o padrão.
+describe('POST /api/channels/evolution/webhook/[secret] — folga de tempo do after()', () => {
+  it('maxDuration deixa pelo menos 30 s além do prazo do laço do agente', async () => {
+    const { maxDuration } = (await import('./route')) as unknown as {
+      maxDuration: number;
+    };
+    const { DEFAULT_AGENT_LIMITS } = await import('@/lib/ai/agent-loop');
+    expect(
+      maxDuration * 1000 - DEFAULT_AGENT_LIMITS.deadlineMs
+    ).toBeGreaterThanOrEqual(30_000);
+  });
+});
