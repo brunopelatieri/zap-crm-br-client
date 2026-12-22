@@ -47,10 +47,14 @@ import {
 } from '@/lib/whatsapp/billing-signal';
 
 // The `after()` callback in POST runs within this route's max duration.
-// Inbound processing can fan out to per-media Meta verification calls, so
-// give it headroom beyond the platform default (Vercel clamps this to the
-// plan's ceiling). Tune as needed.
-export const maxDuration = 60;
+// Inbound processing can fan out to per-media Meta verification calls, and
+// the AI auto-reply runs its agent loop here (up to 60 s: `deadlineMs` in
+// `agent-loop.ts`) on top of the ingestion, the prompt composition and the
+// send. SPEC 092 D-9: 120 s leaves at least 30 s beyond the loop (a test
+// pins it); only a platform that enforces it (Vercel, clamped to the plan's
+// ceiling) cuts at this value — the standalone server does not. The literal
+// is required: Next reads segment config statically.
+export const maxDuration = 120;
 
 // Lazy-initialized to avoid build-time crash when env vars are missing
 // eslint-disable-next-line @typescript-eslint/no-explicit-any

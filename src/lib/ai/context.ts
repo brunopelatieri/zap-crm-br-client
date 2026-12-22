@@ -15,6 +15,12 @@ interface DbMessage {
  *
  * Ordered oldest-first (chronological) so the transcript reads
  * naturally and the most recent customer message lands last.
+ *
+ * Precondition (SPEC 092 D-3): the caller has already confirmed that
+ * `conversationId` belongs to the account — the auto-reply by its read
+ * filtered by `account_id`, the draft route by RLS, the capture by the
+ * authorized route. `messages` has no `account_id` column, so this query
+ * filters by conversation only and does not check tenancy itself.
  */
 export async function buildConversationContext(
   db: SupabaseClient,

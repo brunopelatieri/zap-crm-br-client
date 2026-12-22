@@ -11,7 +11,30 @@ const h = vi.hoisted(() => ({
   hasAiFeature: vi.fn(),
   state: {
     conv: null as Record<string, unknown> | null,
-    autoResponders: [] as { id: string }[],
+    autoResponders: [] as { id: string; channel_id?: string | null }[],
+    /** Erro da consulta do portão de automações (SPEC 092 D-4). */
+    automationsError: null as { code?: string; message?: string } | null,
+    /** Expressões `.or()` recebidas pela consulta do portão (D-5). */
+    automationOrs: [] as string[],
+    /**
+     * Cada leitura/UPDATE em `conversations`, com os `.eq()` recebidos
+     * (SPEC 092 D-3). `kind` separa a pausa do handoff da atribuição.
+     */
+    convOps: [] as {
+      verb: 'select' | 'update';
+      columns?: string;
+      kind?: 'pause' | 'assign';
+      eqs: [string, unknown][];
+    }[],
+    /** Resultados do UPDATE da pausa, na ordem (vazio = sucesso). */
+    pauseResults: [] as {
+      data?: { id: string }[];
+      error: { code?: string; message?: string } | null;
+    }[],
+    /** Quantos UPDATE de pausa foram feitos. */
+    pauseCalls: 0,
+    /** Erro do UPDATE da atribuição. */
+    assignError: null as { code?: string; message?: string } | null,
     claim: true as boolean,
     updatePayload: null as Record<string, unknown> | null,
     rpcCalls: [] as { name: string; args: unknown }[],
@@ -74,13 +97,34 @@ vi.mock('./admin-client', () => ({
         };
       }
       if (table === 'automations') {
-        // .select().eq().eq().in().limit() → active auto-responders
+        // .select().eq().eq().in()[.or()].limit() → active auto-responders
+        let orExpr: string | null = null;
         const chain = {
           select: () => chain,
           eq: () => chain,
           in: () => chain,
-          limit: () =>
-            Promise.resolve({ data: h.state.autoResponders, error: null }),
+          or: (expr: string) => {
+            orExpr = expr;
+            h.state.automationOrs.push(expr);
+            return chain;
+          },
+          limit: () => {
+            if (h.state.automationsError) {
+              return Promise.resolve({
+                data: null,
+                error: h.state.automationsError,
+              });
+            }
+            let rows = h.state.autoResponders;
+            if (orExpr) {
+              // O que o PostgREST faria com `channel_id.is.null,channel_id.eq.X`.
+              const wanted = /channel_id\.eq\.([^,]+)$/.exec(orExpr)?.[1];
+              rows = rows.filter(
+                (r) => !r.channel_id || r.channel_id === wanted
+              );
+            }
+            return Promise.resolve({ data: rows, error: null });
+          },
         };
         return chain;
       }
@@ -108,56 +152,88 @@ vi.mock('./admin-client', () => ({
         };
         return chain;
       }
-      // conversations — two different call shapes hit this table:
-      //   1) the eligibility read (`.select('assigned_agent_id, …')
-      //      .eq('id',…).maybeSingle()`) — ONE `.eq()`.
-      //   2) resolveChannelTypeForConversation's channel lookup
-      //      (`.select('channel_id').eq('id',…).eq('account_id',…)
-      //      .maybeSingle()`) — TWO chained `.eq()` calls.
-      // Both resolve to the SAME terminal `.maybeSingle()`, so a single
-      // chain object that supports repeated `.eq()` answers both; which
-      // fields the caller asked for doesn't matter to this fake.
-      const chain = {
-        select: () => chain,
-        eq: () => chain,
-        maybeSingle: () =>
-          Promise.resolve({
-            data: h.state.conv
-              ? { ...h.state.conv, channel_id: h.state.conversationChannelId }
-              : null,
-            error: null,
-          }),
-      };
+      // conversations — leituras e UPDATE, todos registrados em
+      // `h.state.convOps` com os `.eq()` recebidos (SPEC 092 D-3). A leitura
+      // de elegibilidade, `stillOurs` e a busca de canal chegam todas ao
+      // mesmo `.maybeSingle()`; quais colunas o chamador pediu não importa
+      // para este fake, só aparece em `columns`.
       return {
-        ...chain,
+        select: (columns?: string) => {
+          const op: (typeof h.state.convOps)[number] = {
+            verb: 'select',
+            columns,
+            eqs: [],
+          };
+          h.state.convOps.push(op);
+          const chain = {
+            eq: (col: string, val: unknown) => {
+              op.eqs.push([col, val]);
+              return chain;
+            },
+            maybeSingle: () =>
+              Promise.resolve({
+                data: h.state.conv
+                  ? {
+                      ...h.state.conv,
+                      channel_id: h.state.conversationChannelId,
+                    }
+                  : null,
+                error: null,
+              }),
+          };
+          return chain;
+        },
         update: (payload: Record<string, unknown>) => {
-          // Handoff writes in two steps since SPEC 089 F8 (pause + summary,
-          // then the assignee only if the thread is still unowned): the
-          // payloads are merged so a test sees the end state.
-          const assignOnlyIfFree = 'assigned_agent_id' in payload;
-          const apply = () => {
-            if (assignOnlyIfFree && h.state.conv?.assigned_agent_id) return;
+          // O handoff grava em dois passos (SPEC 089 F8): a pausa com o
+          // resumo e, depois, o responsável só se a conversa ainda não tem
+          // dono. Os payloads se fundem para o teste ver o estado final.
+          const kind = 'assigned_agent_id' in payload ? 'assign' : 'pause';
+          const op: (typeof h.state.convOps)[number] = {
+            verb: 'update',
+            kind,
+            eqs: [],
+          };
+          h.state.convOps.push(op);
+          const merge = () => {
             h.state.updatePayload = {
               ...(h.state.updatePayload ?? {}),
               ...payload,
             };
           };
-          const done = Promise.resolve({ error: null });
-          return {
-            eq: () => ({
-              is: () => {
-                apply();
-                return done;
-              },
-              then: (
-                ok: (v: { error: null }) => unknown,
-                ko?: (e: unknown) => unknown
-              ) => {
-                apply();
-                return done.then(ok, ko);
-              },
-            }),
+          const exec = (withRows: boolean) => {
+            if (kind === 'pause') {
+              h.state.pauseCalls++;
+              const next = h.state.pauseResults.shift();
+              if (next?.error) return Promise.resolve({ ...next });
+              merge();
+              return Promise.resolve({
+                data: next?.data ?? (withRows ? [{ id: 'conv-1' }] : undefined),
+                error: null,
+              });
+            }
+            if (h.state.assignError) {
+              return Promise.resolve({ error: h.state.assignError });
+            }
+            // `.is('assigned_agent_id', null)`: não pisa em quem já assumiu.
+            if (!h.state.conv?.assigned_agent_id) merge();
+            return Promise.resolve({ error: null });
           };
+          const q = {
+            eq: (col: string, val: unknown) => {
+              op.eqs.push([col, val]);
+              return q;
+            },
+            is: () => q,
+            select: () => ({
+              then: (
+                ok: (v: unknown) => unknown,
+                ko?: (e: unknown) => unknown
+              ) => exec(true).then(ok, ko),
+            }),
+            then: (ok: (v: unknown) => unknown, ko?: (e: unknown) => unknown) =>
+              exec(false).then(ok, ko),
+          };
+          return q;
         },
       };
     },
@@ -170,6 +246,7 @@ vi.mock('./admin-client', () => ({
 }));
 
 import { dispatchInboundToAiReply } from './auto-reply';
+import { __resetRateLimitForTests } from '@/lib/rate-limit';
 
 const ARGS = {
   accountId: 'acct-1',
@@ -195,12 +272,21 @@ function aiConfig(overrides: Partial<AiConfig> = {}): AiConfig {
 }
 
 beforeEach(() => {
+  // The per-account throttle (30/min) is in-memory: with this many cases it
+  // would start skipping turns.
+  __resetRateLimitForTests();
   h.state.conv = {
     assigned_agent_id: null,
     ai_autoreply_disabled: false,
     ai_reply_count: 0,
   };
   h.state.autoResponders = [];
+  h.state.automationsError = null;
+  h.state.automationOrs = [];
+  h.state.convOps = [];
+  h.state.pauseResults = [];
+  h.state.pauseCalls = 0;
+  h.state.assignError = null;
   h.state.claim = true;
   h.state.updatePayload = null;
   h.state.rpcCalls = [];
@@ -730,5 +816,347 @@ describe('dispatchInboundToAiReply — handoff', () => {
     expect(h.state.updatePayload?.ai_handoff_summary).toBeTruthy();
     // E a conversa fica SEM dono, portanto visível na fila.
     expect(h.state.updatePayload).not.toHaveProperty('assigned_agent_id');
+  });
+});
+
+// ---------------------------------------------------------------------
+// SPEC 092 F2 — D-3 a D-9
+// ---------------------------------------------------------------------
+
+/** `.eq()` de cada leitura/UPDATE em `conversations`, por tipo de operação. */
+const convEqs = (pick: (op: (typeof h.state.convOps)[number]) => boolean) =>
+  h.state.convOps.filter(pick).map((op) => op.eqs);
+
+describe('dispatchInboundToAiReply — filtro de conta (SPEC 092 D-3)', () => {
+  it('a leitura da conversa filtra por account_id', async () => {
+    await dispatchInboundToAiReply(ARGS);
+    const reads = h.state.convOps.filter(
+      (op) =>
+        op.verb === 'select' && op.columns?.includes('ai_reply_count') === true
+    );
+    expect(reads).toHaveLength(1);
+    expect(reads[0].eqs).toEqual(
+      expect.arrayContaining([
+        ['id', 'conv-1'],
+        ['account_id', 'acct-1'],
+      ])
+    );
+  });
+
+  it('os dois UPDATE do handoff filtram por account_id', async () => {
+    h.loadAiConfig.mockResolvedValue(aiConfig({ handoffAgentId: 'agent-7' }));
+    h.generateReply.mockResolvedValue({ text: '', handoff: true });
+    await dispatchInboundToAiReply(ARGS);
+
+    const updates = convEqs((op) => op.verb === 'update');
+    expect(updates).toHaveLength(2);
+    for (const eqs of updates) {
+      expect(eqs).toEqual(
+        expect.arrayContaining([
+          ['id', 'conv-1'],
+          ['account_id', 'acct-1'],
+        ])
+      );
+    }
+  });
+});
+
+describe('dispatchInboundToAiReply — portão de automações (SPEC 092 D-4 e D-5)', () => {
+  const CH = 'chan-a';
+
+  it('stands down when the automations query fails (fail closed)', async () => {
+    h.state.automationsError = {
+      code: '57014',
+      message: 'timeout +5511999998888',
+    };
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await dispatchInboundToAiReply(ARGS);
+      expect(h.generateReply).not.toHaveBeenCalled();
+      expect(h.engineSendText).not.toHaveBeenCalled();
+      expect(spy).toHaveBeenCalledWith(
+        '[ai auto-reply] automations gate query failed',
+        { code: '57014' }
+      );
+      // Só o código: nunca a mensagem do erro.
+      expect(JSON.stringify(spy.mock.calls)).not.toContain('5511999998888');
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('answers when the only message automation is scoped to another channel', async () => {
+    h.state.autoResponders = [{ id: 'auto-1', channel_id: 'chan-b' }];
+    await dispatchInboundToAiReply({ ...ARGS, channelId: CH });
+    expect(h.state.automationOrs).toEqual([
+      `channel_id.is.null,channel_id.eq.${CH}`,
+    ]);
+    expect(h.engineSendText).toHaveBeenCalled();
+  });
+
+  it('stands down for an automation of this channel', async () => {
+    h.state.autoResponders = [{ id: 'auto-1', channel_id: CH }];
+    await dispatchInboundToAiReply({ ...ARGS, channelId: CH });
+    expect(h.generateReply).not.toHaveBeenCalled();
+    expect(h.engineSendText).not.toHaveBeenCalled();
+  });
+
+  it('stands down for an unscoped automation', async () => {
+    h.state.autoResponders = [{ id: 'auto-1', channel_id: null }];
+    await dispatchInboundToAiReply({ ...ARGS, channelId: CH });
+    expect(h.generateReply).not.toHaveBeenCalled();
+    expect(h.engineSendText).not.toHaveBeenCalled();
+  });
+
+  it('without a known channel the gate stays per account (the conservative side)', async () => {
+    h.state.autoResponders = [{ id: 'auto-1', channel_id: 'chan-b' }];
+    await dispatchInboundToAiReply({ ...ARGS, channelId: null });
+    expect(h.state.automationOrs).toEqual([]);
+    expect(h.engineSendText).not.toHaveBeenCalled();
+  });
+
+  it('a channel id that could rewrite the filter is not used in it', async () => {
+    h.state.autoResponders = [{ id: 'auto-1', channel_id: 'chan-b' }];
+    await dispatchInboundToAiReply({
+      ...ARGS,
+      channelId: 'x,channel_id.not.is.null',
+    });
+    expect(h.state.automationOrs).toEqual([]);
+    expect(h.engineSendText).not.toHaveBeenCalled();
+  });
+});
+
+describe('dispatchInboundToAiReply — envio que falha (SPEC 092 D-6)', () => {
+  const sendError = () =>
+    Object.assign(new Error('Failed to send to +5511987654321'), {
+      code: 'send_failed_x',
+    });
+
+  it('a send that throws after the slot hands off with the send_failed note', async () => {
+    h.engineSendText.mockRejectedValue(sendError());
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await dispatchInboundToAiReply(ARGS);
+      // A vaga foi gasta e não há nova tentativa (a Meta pode ter aceitado).
+      expect(h.engineSendText).toHaveBeenCalledTimes(1);
+      expect(
+        h.state.rpcCalls.filter((c) => c.name === 'claim_ai_reply_slot')
+      ).toHaveLength(1);
+      expect(h.state.updatePayload).toMatchObject({
+        ai_autoreply_disabled: true,
+      });
+      expect(h.state.updatePayload?.ai_handoff_summary).toContain(
+        'The automatic reply may not have been delivered.'
+      );
+      expect(spy).toHaveBeenCalledWith(
+        '[ai auto-reply] send failed, handing off',
+        { conversationId: 'conv-1', code: 'send_failed_x' }
+      );
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('the dispatch log carries the error code, never the message', async () => {
+    h.generateReply.mockRejectedValue(sendError());
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await dispatchInboundToAiReply(ARGS);
+      expect(spy).toHaveBeenCalledWith('[ai auto-reply] dispatch failed', {
+        conversationId: 'conv-1',
+        code: 'send_failed_x',
+      });
+      expect(JSON.stringify(spy.mock.calls)).not.toContain('5511987654321');
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('an error with no usable code is logged by its name; a code with odd characters is not trusted', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      h.generateReply.mockRejectedValueOnce(
+        new TypeError('boom +5511987654321')
+      );
+      await dispatchInboundToAiReply(ARGS);
+      h.generateReply.mockRejectedValueOnce(
+        Object.assign(new Error('x'), { code: 'bad code +5511987654321' })
+      );
+      await dispatchInboundToAiReply(ARGS);
+      h.generateReply.mockRejectedValueOnce('a string, not an Error');
+      await dispatchInboundToAiReply(ARGS);
+      const codes = spy.mock.calls
+        .filter((c) => c[0] === '[ai auto-reply] dispatch failed')
+        .map((c) => (c[1] as { code: string }).code);
+      expect(codes).toEqual(['TypeError', 'Error', 'unknown']);
+      expect(JSON.stringify(spy.mock.calls)).not.toContain('5511987654321');
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});
+
+describe('dispatchInboundToAiReply — resultado dos UPDATE do handoff (SPEC 092 D-7)', () => {
+  const dbErr = { code: '08006', message: 'connection failure' };
+  const handoff = () =>
+    h.generateReply.mockResolvedValue({ text: '', handoff: true });
+
+  it('retries the pause once and logs the code when it still fails', async () => {
+    handoff();
+    h.state.pauseResults = [{ error: dbErr }, { error: dbErr }];
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await dispatchInboundToAiReply(ARGS);
+      expect(h.state.pauseCalls).toBe(2);
+      expect(spy).toHaveBeenCalledWith(
+        '[ai auto-reply] handoff pause not recorded',
+        { conversationId: 'conv-1', code: '08006' }
+      );
+      expect(JSON.stringify(spy.mock.calls)).not.toContain(
+        'connection failure'
+      );
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('a pause that fails once and then lands is recorded without a log', async () => {
+    handoff();
+    h.state.pauseResults = [{ error: dbErr }];
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await dispatchInboundToAiReply(ARGS);
+      expect(h.state.pauseCalls).toBe(2);
+      expect(h.state.updatePayload).toMatchObject({
+        ai_autoreply_disabled: true,
+      });
+      expect(
+        spy.mock.calls.filter(
+          (c) => typeof c[0] === 'string' && c[0].startsWith('[ai auto-reply]')
+        )
+      ).toEqual([]);
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('logs when the pause matched no conversation', async () => {
+    handoff();
+    h.state.pauseResults = [{ data: [], error: null }];
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await dispatchInboundToAiReply(ARGS);
+      expect(h.state.pauseCalls).toBe(1);
+      expect(spy).toHaveBeenCalledWith(
+        '[ai auto-reply] handoff pause matched no conversation',
+        { conversationId: 'conv-1' }
+      );
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('still assigns when the pause failed', async () => {
+    handoff();
+    h.loadAiConfig.mockResolvedValue(aiConfig({ handoffAgentId: 'agent-7' }));
+    h.state.pauseResults = [{ error: dbErr }, { error: dbErr }];
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await dispatchInboundToAiReply(ARGS);
+      expect(h.state.updatePayload).toEqual({ assigned_agent_id: 'agent-7' });
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('logs when the assignment fails', async () => {
+    handoff();
+    h.loadAiConfig.mockResolvedValue(aiConfig({ handoffAgentId: 'agent-7' }));
+    h.state.assignError = { code: '23503', message: 'fk violation' };
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await dispatchInboundToAiReply(ARGS);
+      expect(spy).toHaveBeenCalledWith(
+        '[ai auto-reply] handoff assignment not recorded',
+        { conversationId: 'conv-1', code: '23503' }
+      );
+      expect(JSON.stringify(spy.mock.calls)).not.toContain('fk violation');
+    } finally {
+      spy.mockRestore();
+    }
+  });
+});
+
+describe('dispatchInboundToAiReply — turno lento (SPEC 092 D-9)', () => {
+  it('logs a slow turn with its duration only', async () => {
+    let now = 1_800_000_000_000;
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      h.generateReply.mockImplementation(async () => {
+        now += 50_000;
+        return { text: 'Hello!', handoff: false };
+      });
+      await dispatchInboundToAiReply(ARGS);
+      expect(h.engineSendText).toHaveBeenCalled();
+      expect(warn).toHaveBeenCalledWith('[ai auto-reply] slow turn', {
+        ms: 50_000,
+      });
+    } finally {
+      clock.mockRestore();
+      warn.mockRestore();
+    }
+  });
+
+  it('also logs it when the turn ends in a handoff', async () => {
+    let now = 1_800_000_000_000;
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      h.generateReply.mockImplementation(async () => {
+        now += 46_000;
+        return { text: '', handoff: true };
+      });
+      await dispatchInboundToAiReply(ARGS);
+      expect(warn).toHaveBeenCalledWith('[ai auto-reply] slow turn', {
+        ms: 46_000,
+      });
+    } finally {
+      clock.mockRestore();
+      warn.mockRestore();
+    }
+  });
+
+  it('also logs it when the turn throws (a timeout is the slowest turn)', async () => {
+    let now = 1_800_000_000_000;
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      h.generateReply.mockImplementation(async () => {
+        now += 61_000;
+        throw new AiError('too slow', { code: 'agent_timeout' });
+      });
+      await dispatchInboundToAiReply(ARGS);
+      expect(warn).toHaveBeenCalledWith('[ai auto-reply] slow turn', {
+        ms: 61_000,
+      });
+    } finally {
+      clock.mockRestore();
+      warn.mockRestore();
+      err.mockRestore();
+    }
+  });
+
+  it('a normal turn logs nothing', async () => {
+    const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+    try {
+      await dispatchInboundToAiReply(ARGS);
+      expect(
+        warn.mock.calls.filter((c) => c[0] === '[ai auto-reply] slow turn')
+      ).toEqual([]);
+    } finally {
+      warn.mockRestore();
+    }
   });
 });

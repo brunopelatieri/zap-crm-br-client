@@ -20,8 +20,14 @@ const MAX_QUOTE_LEN = 160;
 export function buildHandoffSummary(args: {
   messages: ChatMessage[];
   replyCount: number;
+  /**
+   * `send_failed` (SPEC 092 D-6): the reply was generated but sending it
+   * threw, so the customer may be waiting. The note is internal text, in
+   * English like the rest of the summary (not translated on screen).
+   */
+  note?: 'send_failed';
 }): string {
-  const { messages, replyCount } = args;
+  const { messages, replyCount, note } = args;
 
   const lastCustomer = [...messages]
     .reverse()
@@ -32,7 +38,11 @@ export function buildHandoffSummary(args: {
       ? 'without replying'
       : `after ${replyCount} ${replyCount === 1 ? 'reply' : 'replies'}`;
 
-  const base = `🤖 AI agent handed off ${replies}.`;
+  const base = `🤖 AI agent handed off ${replies}.${
+    note === 'send_failed'
+      ? ' The automatic reply may not have been delivered.'
+      : ''
+  }`;
 
   if (!lastCustomer) return base;
 

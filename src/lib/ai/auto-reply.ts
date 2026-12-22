@@ -14,6 +14,26 @@ import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
 import { isAssignableMember } from '@/lib/inbox/assignment';
 import { isAccountBlocked } from '@/lib/platform/blocked';
 import { hasAiFeature } from './plan-gate';
+import { automationChannelFilter } from '@/lib/automations/channel-scope';
+
+/** A turn slower than this logs a `slow turn` line (SPEC 092 D-9). */
+const SLOW_TURN_MS = 45_000;
+
+/**
+ * Short, log-safe identifier of an error (SPEC 092 D-6): its `code` when it
+ * looks like one, else its `name`, else `unknown`. NEVER the message — a
+ * send error can carry the contact's phone number (`channels/send.ts`).
+ */
+function safeErrorCode(err: unknown): string {
+  if (err && typeof err === 'object') {
+    const { code, name } = err as { code?: unknown; name?: unknown };
+    if (typeof code === 'string' && /^[A-Za-z0-9_.-]{1,40}$/.test(code)) {
+      return code;
+    }
+    if (typeof name === 'string' && name) return name;
+  }
+  return 'unknown';
+}
 
 interface DispatchArgs {
   /** Tenancy key — drives config, contact, and whatsapp_config lookups. */
@@ -23,6 +43,12 @@ interface DispatchArgs {
   /** The account's WhatsApp config owner, used for the outbound send's
    *  audit columns (mirrors how the flow runner passes it through). */
   configOwnerUserId: string;
+  /**
+   * Channel the inbound message arrived on (SPEC 092 D-5). The automations
+   * gate looks at the same scope as the automations engine: the ones with
+   * no channel and the ones of this channel. Unknown = per account.
+   */
+  channelId?: string | null;
 }
 
 /**
@@ -48,6 +74,16 @@ export async function dispatchInboundToAiReply(
   args: DispatchArgs
 ): Promise<void> {
   const { accountId, conversationId, contactId, configOwnerUserId } = args;
+  const startedAt = Date.now();
+  // SPEC 092 D-9: the measure of how close the turns get to the route's
+  // `maxDuration`. Duration only, never content. Also logged when the turn
+  // throws: an `agent_timeout` is the turn that came closest to the limit.
+  const logIfSlow = (): void => {
+    const ms = Date.now() - startedAt;
+    if (ms > SLOW_TURN_MS) {
+      console.warn('[ai auto-reply] slow turn', { ms });
+    }
+  };
 
   try {
     const db = supabaseAdmin();
@@ -76,19 +112,35 @@ export async function dispatchInboundToAiReply(
     // avoid double-texting the customer. (Relationship triggers like
     // `first_inbound_message` don't count — they're not per-message
     // auto-responders.)
-    const { data: autoResponders } = await db
+    //
+    // SPEC 092 D-5: the engine only runs the automations with no channel and
+    // the ones of the message's channel (SPEC 065 D-4), so only those count
+    // here — one restricted to ANOTHER number must not silence the AI on
+    // this one. SPEC 092 D-4: a failing query closes the gate (the message
+    // stays in the inbox) instead of risking a double reply.
+    const gateQuery = db
       .from('automations')
       .select('id')
       .eq('account_id', accountId)
       .eq('is_active', true)
-      .in('trigger_type', ['new_message_received', 'keyword_match'])
-      .limit(1);
+      .in('trigger_type', ['new_message_received', 'keyword_match']);
+    const channelFilter = automationChannelFilter(args.channelId);
+    const { data: autoResponders, error: gateErr } = await (
+      channelFilter ? gateQuery.or(channelFilter) : gateQuery
+    ).limit(1);
+    if (gateErr) {
+      console.error('[ai auto-reply] automations gate query failed', {
+        code: gateErr.code ?? 'unknown',
+      });
+      return;
+    }
     if (autoResponders && autoResponders.length > 0) return;
 
     const { data: conv, error: convErr } = await db
       .from('conversations')
       .select('assigned_agent_id, ai_autoreply_disabled, ai_reply_count')
       .eq('id', conversationId)
+      .eq('account_id', accountId)
       .maybeSingle();
     if (convErr || !conv) return;
     if (conv.assigned_agent_id) return; // a human owns this thread
@@ -188,16 +240,46 @@ export async function dispatchInboundToAiReply(
           );
         }
       }
-      await db.from('conversations').update(update).eq('id', conversationId);
+      // SPEC 092 D-3/D-7: scoped to the account, and the result is read.
+      // The pause is tried twice; a failure goes to the log (code only) and
+      // the assignment still runs — an assigned conversation also keeps the
+      // AI out, so it is the better fallback than leaving both undone.
+      const pause = () =>
+        db
+          .from('conversations')
+          .update(update)
+          .eq('id', conversationId)
+          .eq('account_id', accountId)
+          .select('id');
+      let { data: paused, error: pauseErr } = await pause();
+      if (pauseErr) ({ data: paused, error: pauseErr } = await pause());
+      if (pauseErr) {
+        console.error('[ai auto-reply] handoff pause not recorded', {
+          conversationId,
+          code: pauseErr.code ?? 'unknown',
+        });
+      } else if (!paused?.length) {
+        console.error('[ai auto-reply] handoff pause matched no conversation', {
+          conversationId,
+        });
+      }
       // `conv` was read before a turn of up to 60 s: a human may have taken
       // the thread since. Assign only if it is STILL unowned (SPEC 089 F8).
       if (assignTo) {
-        await db
+        const { error: assignErr } = await db
           .from('conversations')
           .update({ assigned_agent_id: assignTo })
           .eq('id', conversationId)
+          .eq('account_id', accountId)
           .is('assigned_agent_id', null);
+        if (assignErr) {
+          console.error('[ai auto-reply] handoff assignment not recorded', {
+            conversationId,
+            code: assignErr.code ?? 'unknown',
+          });
+        }
       }
+      logIfSlow();
     };
 
     // SPEC 089 F8: eligibility (no human, bot not paused) was read once,
@@ -339,15 +421,40 @@ export async function dispatchInboundToAiReply(
     if (!claimBeforeLoop && !(await claimSlot())) return;
     if (!(await stillOurs())) return;
 
-    await engineSendText({
-      accountId,
-      userId: configOwnerUserId,
-      conversationId,
-      contactId,
-      text,
-      aiGenerated: true,
-    });
+    // SPEC 092 D-6: the slot is spent. A send that throws may have been
+    // accepted by Meta already (`channels/send.ts`: "sent to Meta but DB
+    // insert failed"), so there is no retry and the slot is not returned —
+    // a human is told instead of the customer being left without an answer.
+    try {
+      await engineSendText({
+        accountId,
+        userId: configOwnerUserId,
+        conversationId,
+        contactId,
+        text,
+        aiGenerated: true,
+      });
+    } catch (err) {
+      console.error('[ai auto-reply] send failed, handing off', {
+        conversationId,
+        code: safeErrorCode(err),
+      });
+      await handOff(
+        buildHandoffSummary({
+          messages,
+          replyCount: conv.ai_reply_count ?? 0,
+          note: 'send_failed',
+        })
+      );
+      return;
+    }
+    logIfSlow();
   } catch (err) {
-    console.error('[ai auto-reply] dispatch failed:', err);
+    // Code only: the message of a send error can carry the contact's phone.
+    console.error('[ai auto-reply] dispatch failed', {
+      conversationId,
+      code: safeErrorCode(err),
+    });
+    logIfSlow();
   }
 }

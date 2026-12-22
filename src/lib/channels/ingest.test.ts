@@ -460,6 +460,18 @@ describe('ingestInbound — gatilhos', () => {
     expect(dispatchInboundToAiReply).not.toHaveBeenCalled();
   });
 
+  // SPEC 092 D-5: o portão da IA olha o mesmo escopo do motor de automações
+  // (as sem canal + as DESTE canal), então precisa saber o canal.
+  it('repassa o canal da mensagem ao auto-reply da IA', async () => {
+    const db = existingThread();
+
+    await ingestInbound(ctxFor(db), textMessage());
+
+    expect(dispatchInboundToAiReply).toHaveBeenCalledWith(
+      expect.objectContaining({ channelId: 'chan-1' })
+    );
+  });
+
   it('dispara new_message_received + keyword_match quando ninguém consumiu', async () => {
     const db = existingThread();
 
