@@ -26,6 +26,7 @@ import {
   auditUrlParts,
   isUrlHostAllowed,
   parseUrlHostAllowlist,
+  parseUrlHostAllowlistDetailed,
   URL_ALLOWLIST_ENV,
 } from './url-allowlist';
 
@@ -51,6 +52,19 @@ describe('parseUrlHostAllowlist', () => {
         'https://a.com,b.com:8080,c.com/x,*.d.com,u@e.com,ok.com'
       )
     ).toEqual(['ok.com']);
+  });
+
+  it('devolve também as entradas descartadas, sem credencial nem query', () => {
+    const r = parseUrlHostAllowlistDetailed(
+      'https://u:s3cret@a.com/p?token=x,b.com:8080,bücher.de,ok.com'
+    );
+    expect(r.hosts).toEqual(['ok.com']);
+    expect(r.discarded).toHaveLength(3);
+    const logged = r.discarded.join(' ');
+    expect(logged).not.toContain('s3cret');
+    expect(logged).not.toContain('token=x');
+    expect(logged).toContain('bücher.de');
+    expect(logged).toContain('b.com:8080');
   });
 
   it('comparação exata: subdomínio e sufixo não passam', () => {
@@ -126,6 +140,76 @@ describe('createPlatformDocument com source_type url (F4B-2 B2, F4B-4)', () => {
     });
     expect(extract).not.toHaveBeenCalled();
     expect(writes()).toEqual([]);
+  });
+
+  // Item 6 da revisão de 2026-12-22: variável preenchida, mas sem nenhum host válido.
+  it('variável preenchida só com entradas inválidas: erro "nenhum host válido" e aviso com as entradas', async () => {
+    process.env[URL_ALLOWLIST_ENV] =
+      'https://u:s3cret@docs.example.com/x, bücher.de';
+    const { api, writes } = setup();
+    const r = await createPlatformDocument(api(), {
+      source_type: 'url',
+      url: EXFIL,
+    } as never);
+    expect(r).toMatchObject({
+      ok: false,
+      status: 400,
+      code: 'url_host_not_allowed',
+    });
+    const message = (r as { error: string }).error;
+    expect(message).toMatch(/no valid host/i);
+    expect(message).toContain(URL_ALLOWLIST_ENV);
+    expect(message).toMatch(/punycode/i);
+    expect(message).not.toMatch(/set PLATFORM_ASSISTANT_URL_ALLOWLIST/);
+    expect(extract).not.toHaveBeenCalled();
+    expect(writes()).toEqual([]);
+    const logged = JSON.stringify(vi.mocked(console.warn).mock.calls);
+    expect(logged).toContain('bücher.de');
+    expect(logged).toContain('docs.example.com');
+    expect(logged).not.toContain('s3cret');
+  });
+
+  it('variável com hosts válidos e inválidos: importa e avisa das entradas descartadas', async () => {
+    process.env[URL_ALLOWLIST_ENV] = 'docs.example.com, bücher.de';
+    const { api } = setup();
+    const r = await createPlatformDocument(api(), {
+      source_type: 'url',
+      url: 'https://docs.example.com/guia',
+    } as never);
+    expect(r).toMatchObject({ ok: true });
+    const logged = JSON.stringify(vi.mocked(console.warn).mock.calls);
+    expect(logged).toContain('bücher.de');
+  });
+
+  it('variável ausente continua pedindo para configurá-la', async () => {
+    delete process.env[URL_ALLOWLIST_ENV];
+    const { api } = setup();
+    const r = await createPlatformDocument(api(), {
+      source_type: 'url',
+      url: EXFIL,
+    } as never);
+    expect((r as { error: string }).error).toMatch(
+      /set PLATFORM_ASSISTANT_URL_ALLOWLIST/
+    );
+  });
+
+  it('pela API a importação só aceita https na porta 443 (B-3); o console não muda', async () => {
+    process.env[URL_ALLOWLIST_ENV] = 'docs.example.com';
+    const { api } = setup();
+    await createPlatformDocument(api(), {
+      source_type: 'url',
+      url: 'https://docs.example.com/guia',
+    } as never);
+    expect(extract.mock.calls[0][2]).toMatchObject({ httpsOnly: true });
+
+    delete process.env[URL_ALLOWLIST_ENV];
+    extract.mockClear();
+    const fake = setup();
+    await createPlatformDocument(
+      consoleAdminCtx(fake.db, { email: 'dono@zap.com', userId: 'u1' }),
+      { source_type: 'url', url: 'http://qualquer.example:8080/p' } as never
+    );
+    expect(extract.mock.calls[0][2]).toEqual({});
   });
 
   it('pela API com host fora da lista: recusa, loga só o host, nada gravado', async () => {

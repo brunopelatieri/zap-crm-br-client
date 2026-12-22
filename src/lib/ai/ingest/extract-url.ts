@@ -131,6 +131,13 @@ export interface ExtractUrlOptions {
    * antes de abrir o socket.
    */
   allowHost?: (hostname: string) => boolean;
+  /**
+   * Só `https` na porta 443 (SPEC 091 B-3), na URL inicial e em cada salto:
+   * senão `url_https_only`. Pela API de plataforma, onde a lista de hosts já
+   * limita o destino; o console `/admin/assistant` não usa (o dono digita a
+   * URL e pode precisar de http ou de 8080/8443).
+   */
+  httpsOnly?: boolean;
 }
 
 /**
@@ -154,6 +161,15 @@ export async function extractUrlText(
           : 'The page redirects to a host that is not on the list of hosts allowed for import.'
       );
     }
+    if (options.httpsOnly && (url.protocol !== 'https:' || url.port !== '')) {
+      // `URL.port` é '' na porta padrão do esquema (https → 443, inclusive `:443`).
+      throw new IngestError(
+        'url_https_only',
+        hop === 0
+          ? 'Only https URLs on port 443 can be imported through the API.'
+          : 'The page redirects to an address that is not https on port 443.'
+      );
+    }
     // Um prazo só para todos os saltos.
     const remaining = URL_FETCH_TIMEOUT_MS - (Date.now() - startedAt);
     if (remaining <= 0) throw new IngestError('url_timeout', TIMEOUT_MESSAGE);
@@ -169,7 +185,7 @@ export async function extractUrlText(
         },
         timeoutMs: remaining,
         maxBytes: MAX_URL_BODY_BYTES,
-        allowHttp: true,
+        allowHttp: options.httpsOnly !== true,
         acceptContentTypes: ['text/html', 'text/plain'],
         redirect: 'return',
       });

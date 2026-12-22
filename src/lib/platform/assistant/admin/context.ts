@@ -13,7 +13,10 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { consoleActorTag } from '@/lib/platform/audit';
 
-import { readUrlHostAllowlist } from './url-allowlist';
+import {
+  readUrlHostAllowlist,
+  readUrlHostAllowlistDiscarded,
+} from './url-allowlist';
 
 export interface AssistantAdminCtx {
   db: SupabaseClient;
@@ -27,6 +30,11 @@ export interface AssistantAdminCtx {
    * (console) = sem lista.
    */
   urlHostAllowlist?: readonly string[];
+  /**
+   * Entradas da variável da lista que foram descartadas por inválidas
+   * (já sem credencial), só para o aviso no log e a mensagem de erro.
+   */
+  urlHostAllowlistDiscarded?: readonly string[];
 }
 
 /** Contexto do console: o ator é o e-mail do proprietário autenticado. */
@@ -52,6 +60,7 @@ export function apiAdminCtx(key: {
     actor: key.actor,
     userId: null,
     urlHostAllowlist: readUrlHostAllowlist(),
+    urlHostAllowlistDiscarded: readUrlHostAllowlistDiscarded(),
   };
 }
 

@@ -51,9 +51,14 @@ import {
   describeChanges,
   quoted,
   requireConfirm,
+  type Preview,
 } from './confirm.js';
 import { errorResult } from './shared.js';
-import { untrustedErrorResult, untrustedJsonResult } from './untrusted.js';
+import {
+  untrustedErrorResult,
+  untrustedJsonResult,
+  untrustedValue,
+} from './untrusted.js';
 
 export type PlatformToolCategory = 'read' | 'write';
 
@@ -204,7 +209,7 @@ async function accountName(
 export function requireAccountConfirm(
   args: { confirm?: boolean; expected_account_name?: string },
   actualName: string,
-  preview: { action: string; details?: unknown }
+  preview: Preview
 ): CallToolResult | null {
   const refusal = requireConfirm(args.confirm, preview);
   if (refusal) return refusal;
@@ -239,7 +244,7 @@ async function gated(
 ): Promise<CallToolResult> {
   const name = await accountName(client, args.account_id);
   const gate = requireAccountConfirm(args, name, {
-    action: action(quoted(name)),
+    action: action(untrustedValue(name)),
     details,
   });
   if (gate) return gate;
@@ -606,8 +611,8 @@ export const platformTools: PlatformToolDefinition[] = [
       const gate = requireAccountConfirm(a, name, {
         action:
           a.decision === 'approved'
-            ? `Approve the plan change request of account ${quoted(name)}: its plan becomes ${quoted(request?.plans?.code)}.`
-            : `Reject the plan change request of account ${quoted(name)}.`,
+            ? `Approve the plan change request of account ${untrustedValue(name)}: its plan becomes ${quoted(request?.plans?.code)}.`
+            : `Reject the plan change request of account ${untrustedValue(name)}.`,
         details: { status: request?.status ?? null, note: a.note ?? null },
       });
       if (gate) return gate;
@@ -806,13 +811,15 @@ export const platformTools: PlatformToolDefinition[] = [
           details: found
             ? {
                 created_at: found.created_at ?? null,
-                note: found.note ?? null,
                 chars:
                   typeof found.system_prompt === 'string'
                     ? found.system_prompt.length
                     : null,
               }
             : { warning: 'That version was not found in the last 50.' },
+          // The note was written by whoever saved that version: third-party
+          // text, in its own block (B-1).
+          ...(found ? { untrusted: { note: found.note ?? null } } : {}),
         })!;
       }
       return untrustedJsonResult(
@@ -934,7 +941,7 @@ export const platformTools: PlatformToolDefinition[] = [
           data?: { title?: unknown };
         };
         return requireConfirm(confirm, {
-          action: `Edit the knowledge document ${quoted(doc.data?.title)} of the platform assistant.`,
+          action: `Edit the knowledge document ${untrustedValue(doc.data?.title)} of the platform assistant.`,
           details: describeChanges(withPairsText(body)),
         })!;
       }
@@ -958,7 +965,7 @@ export const platformTools: PlatformToolDefinition[] = [
           data?: { title?: unknown; status?: unknown };
         };
         return requireConfirm(a.confirm, {
-          action: `Delete the knowledge document ${quoted(doc.data?.title)} from the platform assistant’s knowledge base. It cannot be undone.`,
+          action: `Delete the knowledge document ${untrustedValue(doc.data?.title)} from the platform assistant’s knowledge base. It cannot be undone.`,
           details: { status: doc.data?.status ?? null },
         })!;
       }

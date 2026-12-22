@@ -183,6 +183,7 @@ describe('o ator da chave chega à gravação e à auditoria (A-14)', () => {
       userId: null,
       // F4B-2: a lista de hosts da importação por URL vem do servidor.
       urlHostAllowlist: expect.any(Array),
+      urlHostAllowlistDiscarded: expect.any(Array),
     });
     expect(
       consoleAdminCtx(fake.db, { email: 'dono@zap.com', userId: 'u1' })

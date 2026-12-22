@@ -25,13 +25,18 @@ import {
   KNOWLEDGE_TOP_K,
   neutralizeUntrusted,
 } from '@/lib/ai/defaults';
+import { PLATFORM_OWNER_HEADER } from '@/lib/ai/untrusted';
 import type { KnowledgeStore } from '@/lib/ai/knowledge-store';
 import type { PlatformSearchOptions } from '@/lib/ai/platform-store';
 import { buildRetrievalQuery } from '@/lib/ai/query';
 import type { ChatMessage, EmbeddingsTarget } from '@/lib/ai/types';
 
-/** Cabeçalho das instruções do proprietário (confiáveis, por último). */
-export const PLATFORM_OWNER_HEADER = 'Instructions from the ZAP CRM BR team:';
+/**
+ * Cabeçalho das instruções do proprietário (confiáveis, por último). A
+ * constante mora em `@/lib/ai/untrusted` para o neutralizador desarmar uma
+ * cópia forjada dele (SPEC 091 B-2); reexportada para não mudar imports.
+ */
+export { PLATFORM_OWNER_HEADER };
 /** Caracteres por trecho da base no prompt. */
 const EXCERPT_MAX = 1200;
 

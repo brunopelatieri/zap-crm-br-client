@@ -15,7 +15,9 @@
 --   select count(*) from platform_audit_log where actor like 'zz-seed-%';  -- 0
 --
 -- A lista de planos-alvo abaixo tem de ser IGUAL à de
--- `supabase/setup/plans-seed-assistente.sql`.
+-- `supabase/setup/plans-seed-assistente.sql`. O Grátis (`free`) fica FORA de
+-- propósito (liberá-lo libera cadastros anônimos; ver o aviso no seed): o
+-- ensaio confere que ele não está na lista e que o claim nele dá `feature_off`.
 --
 -- Usa uma conta-sonda real (owner/admin, não bloqueada, com account_plans)
 -- e a move de plano DENTRO do teste para cobrir planos sem conta
@@ -73,7 +75,7 @@ DECLARE
 BEGIN
   SELECT jsonb_object_agg(code, quota) INTO v_alvos
     FROM (VALUES
-      ('free',         20),
+      -- ('free', 20) FICA FORA: ver o aviso no cabeçalho do seed (cadastros anônimos)
       ('essential',    100),
       ('professional', 300),
       ('enterprise',   1000),
@@ -122,6 +124,24 @@ BEGIN
   END LOOP;
 
   -- ---------- 2) o seed: mesclagem por code ----------
+  -- O Grátis não é alvo: se alguém o puser na lista, o ensaio acusa.
+  v_r := v_r || CASE WHEN NOT (v_alvos ? 'free') THEN 'ok   ' ELSE 'FALHA' END
+        || ' 2-. plano free (Gratis) fora da lista do seed' || E'\n';
+
+  -- Alvos que já têm uma das chaves com valor DIFERENTE do alvo: o seed
+  -- abortaria (SEED_ASSISTENTE_ABORTADO) sem `v_sobrescrever := true`.
+  FOR r IN SELECT p.code,
+                  p.features -> c_feature AS f,
+                  p.limits -> c_quota AS q,
+                  (v_alvos ->> p.code)::integer AS alvo
+             FROM plans p WHERE v_alvos ? p.code ORDER BY p.code LOOP
+    IF (r.f IS NOT NULL AND r.f IS DISTINCT FROM 'true'::jsonb)
+       OR (r.q IS NOT NULL AND r.q IS DISTINCT FROM to_jsonb(r.alvo)) THEN
+      v_r := v_r || format('info  2-. %s ja tem recurso=%s quota=%s (alvo true e %s): o seed abortaria sem v_sobrescrever',
+        r.code, COALESCE(r.f, 'null'::jsonb), COALESCE(r.q, 'null'::jsonb), r.alvo) || E'\n';
+    END IF;
+  END LOOP;
+
   SELECT COALESCE(md5(string_agg(to_jsonb(p)::text, '|' ORDER BY p.code)), '')
     INTO v_hash_a FROM plans p WHERE NOT (v_alvos ? p.code);
   FOR r IN SELECT key AS code FROM jsonb_each(v_alvos) LOOP
