@@ -35,7 +35,7 @@ import {
   testAssistantProvider,
   updateAssistantConfig,
 } from './config-service';
-import { consoleAdminCtx } from './context';
+import { apiAdminCtx, consoleAdminCtx } from './context';
 import { makeFakeDb, type RecordedOp } from './test-support';
 
 const OWNER = { email: 'dono@zap.com', userId: 'u1' };
@@ -298,7 +298,8 @@ describe('testAssistantProvider', () => {
       apiKey: SECRET_CHAT,
     });
     expect(generateReply).toHaveBeenCalledTimes(1);
-    expect(writes()).toHaveLength(0);
+    // Nada de configuração gravada: só a linha de auditoria do teste (F4B-4).
+    expect(writes().map((o) => o.table)).toEqual(['platform_audit_log']);
     expect(JSON.stringify(r)).not.toContain(SECRET_CHAT);
   });
 
@@ -310,7 +311,11 @@ describe('testAssistantProvider', () => {
     const { ctx, writes } = setup();
     const r = await testAssistantProvider(ctx, {});
     expect(r.ok).toBe(true);
-    const [usage] = writes();
+    const usageWrites = writes().filter(
+      (o) => o.table === 'platform_assistant_usage'
+    );
+    expect(usageWrites).toHaveLength(1);
+    const [usage] = usageWrites;
     expect(usage).toMatchObject({
       table: 'platform_assistant_usage',
       op: 'insert',
@@ -324,7 +329,6 @@ describe('testAssistantProvider', () => {
         steps: 1,
       },
     });
-    expect(writes()).toHaveLength(1);
     expect(JSON.stringify(usage)).not.toContain(SECRET_CHAT);
   });
 
@@ -338,12 +342,76 @@ describe('testAssistantProvider', () => {
     generateReply.mockRejectedValue(err);
     const { ctx, writes } = setup();
     await testAssistantProvider(ctx, {});
-    expect(writes()).toEqual([
+    expect(writes().filter((o) => o.table !== 'platform_audit_log')).toEqual([
       expect.objectContaining({
         table: 'platform_assistant_usage',
         payload: expect.objectContaining({ total_tokens: 5, account_id: null }),
       }),
     ]);
+  });
+
+  describe('F4B-4: auditoria do teste (assistant.test)', () => {
+    it('sucesso: uma linha com ator, provedor, modelo e ok:true — sem chave', async () => {
+      const { ctx, audits } = setup();
+      await testAssistantProvider(ctx, {});
+      expect(audits()).toMatchObject([
+        {
+          actor: 'console:dono@zap.com',
+          action: 'assistant.test',
+          payload: {
+            provider: 'openrouter',
+            model: 'anthropic/claude-haiku-5.5',
+            ok: true,
+          },
+        },
+      ]);
+      expect(JSON.stringify(audits())).not.toContain(SECRET_CHAT);
+    });
+
+    it('modelo informado e id da chave de API aparecem; o ator é a chave', async () => {
+      const fake = setup();
+      const ctx = apiAdminCtx({
+        db: fake.db,
+        actor: 'api:zapcrm_platform_AbCd1234',
+        keyId: 'key-123',
+      });
+      await testAssistantProvider(ctx, { model: 'outro/modelo' });
+      expect(fake.audits()).toMatchObject([
+        {
+          actor: 'api:zapcrm_platform_AbCd1234',
+          action: 'assistant.test',
+          payload: {
+            provider: 'openrouter',
+            model: 'outro/modelo',
+            ok: true,
+            keyId: 'key-123',
+          },
+        },
+      ]);
+    });
+
+    it('falha do provedor também deixa rastro (ok:false e o código)', async () => {
+      generateReply.mockRejectedValue(
+        new AiError('No such model.', { code: 'model_not_found' })
+      );
+      const { ctx, audits } = setup();
+      await testAssistantProvider(ctx, {});
+      expect(audits()).toEqual([
+        expect.objectContaining({
+          action: 'assistant.test',
+          payload: expect.objectContaining({
+            ok: false,
+            code: 'model_not_found',
+          }),
+        }),
+      ]);
+    });
+
+    it('sem chave nenhuma o provedor nem é chamado e não há linha', async () => {
+      const { ctx, audits } = setup(null);
+      await testAssistantProvider(ctx, {});
+      expect(audits()).toEqual([]);
+    });
   });
 
   it('modelo inexistente (falha na geração) vira 400 sem vazar a chave', async () => {

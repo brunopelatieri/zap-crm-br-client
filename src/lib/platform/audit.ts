@@ -73,7 +73,11 @@ export type PlatformAuditAction =
   | 'assistant.thread_delete'
   // SPEC 091 S-1 — o proprietário resolveu uma escalada (console ou API).
   // Payload só com ids (escalada, fio e se o fio foi fechado), nunca o resumo.
-  | 'assistant.escalation.resolve';
+  | 'assistant.escalation.resolve'
+  // SPEC 091 F4B-4 — o ping do provedor (`POST /assistant/test`, console e API)
+  // gasta tokens da chave da plataforma. Payload: provedor, modelo, `ok`, o
+  // código da falha e o id da chave de API; nunca a chave do provedor.
+  | 'assistant.test';
 
 export function consoleActorTag(ownerEmail: string): string {
   return `console:${ownerEmail}`;

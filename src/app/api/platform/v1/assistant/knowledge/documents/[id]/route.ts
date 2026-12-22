@@ -1,7 +1,7 @@
 // ============================================================
 // GET    /api/platform/v1/assistant/knowledge/documents/{id} — assistant:read
-// PATCH  /api/platform/v1/assistant/knowledge/documents/{id} — assistant:write
-// DELETE /api/platform/v1/assistant/knowledge/documents/{id} — assistant:write
+// PATCH  /api/platform/v1/assistant/knowledge/documents/{id} — assistant:content
+// DELETE /api/platform/v1/assistant/knowledge/documents/{id} — assistant:content
 // (SPEC 091 A-7, A-19, §5.5)
 //
 //   DELETE apaga SÓ o documento da base do assistente (trechos em cascata).
@@ -42,7 +42,7 @@ export const GET = platformRoute<Params>(
 );
 
 export const PATCH = platformRoute<Params>(
-  'platform:assistant:write',
+  'platform:assistant:content',
   async (key, request, params) => {
     const id = uuidOr404(params.id);
     if (!id) return notFound('Document not found');
@@ -59,7 +59,7 @@ export const PATCH = platformRoute<Params>(
 );
 
 export const DELETE = platformRoute<Params>(
-  'platform:assistant:write',
+  'platform:assistant:content',
   async (key, _request, params) => {
     const id = uuidOr404(params.id);
     if (!id) return notFound('Document not found');

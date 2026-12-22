@@ -32,32 +32,37 @@ Authorization: Bearer zapcrm_platform_<43 caracteres base64url>
 
 Qualquer falha de autenticação responde **`404 not_found`**, com o mesmo corpo, para não revelar que a API existe:
 
-| Situação                                           | Resposta                               |
-| -------------------------------------------------- | -------------------------------------- |
-| `PLATFORM_OWNER_EMAILS` vazio ou ausente           | `404`                                  |
-| Sem cabeçalho `Authorization`                      | `404`                                  |
-| Chave fora do formato (inclui chave de conta)      | `404`                                  |
-| Chave desconhecida                                 | `404`                                  |
-| Chave revogada                                     | `404`                                  |
-| Criador da chave fora de `PLATFORM_OWNER_EMAILS`   | `404`                                  |
-| Tabela ausente (116 não aplicada) ou erro de banco | `404`                                  |
-| Chave válida **sem o escopo** do endpoint          | `403 forbidden`                        |
-| Mais de 60 chamadas por minuto na mesma chave      | `429 rate_limited` (com `Retry-After`) |
+| Situação                                                                  | Resposta                                           |
+| ------------------------------------------------------------------------- | -------------------------------------------------- |
+| `PLATFORM_OWNER_EMAILS` vazio ou ausente                                  | `404`                                              |
+| Sem cabeçalho `Authorization`                                             | `404`                                              |
+| Chave fora do formato (inclui chave de conta)                             | `404`                                              |
+| Chave desconhecida                                                        | `404`                                              |
+| Chave revogada                                                            | `404`                                              |
+| Criador da chave fora de `PLATFORM_OWNER_EMAILS`                          | `404`                                              |
+| Tabela ausente (116 não aplicada) ou erro de banco                        | `404`                                              |
+| Chave válida **sem o escopo** do endpoint                                 | `403 forbidden`                                    |
+| Mais de 60 chamadas por minuto na mesma chave                             | `429 rate_limited` (com `Retry-After`)             |
+| Mais de 300 chamadas por minuto do mesmo IP com chave bem formada (F4B-7) | `429 rate_limited`, **antes** de consultar a chave |
+| Corpo JSON acima de 4 MiB (F4B-8)                                         | `413 payload_too_large`                            |
 
 `403` só aparece para chave válida: quem não tem chave nunca o vê.
 
 ## Escopos
 
-| Escopo                     | Dá acesso a                                                                      | Concedido pelo console |
-| -------------------------- | -------------------------------------------------------------------------------- | ---------------------- |
-| `platform:read`            | Os `GET` de contas, planos, solicitações e auditoria                             | Sim                    |
-| `platform:accounts:write`  | Bloquear, desbloquear, trocar plano, vencimento, pagamento, resolver solicitação | Sim                    |
-| `platform:assistant:read`  | Ler o assistente: estado, versões do prompt, base, uso, ferramentas, conversas   | Sim                    |
-| `platform:assistant:write` | Alterar o assistente: prompt, modelo, orçamento, base, ferramentas, teste        | Sim                    |
+| Escopo                       | Dá acesso a                                                                                                 | Concedido pelo console |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------- |
+| `platform:read`              | Os `GET` de contas, planos, solicitações e auditoria                                                        | Sim                    |
+| `platform:accounts:write`    | Bloquear, desbloquear, trocar plano, vencimento, pagamento, resolver solicitação                            | Sim                    |
+| `platform:assistant:read`    | Ler o assistente: estado, versões do prompt, base, uso, ferramentas, conversas                              | Sim                    |
+| `platform:assistant:content` | Alterar o que o assistente sabe: prompt do sistema, base de conhecimento, escalações                        | Sim                    |
+| `platform:assistant:config`  | Alterar como ele se comporta e o que gasta: modelo, orçamento, liga/desliga, ferramentas, teste do provedor | Sim                    |
 
-Os quatro escopos são independentes: `platform:read` **não** abre `/assistant/**`, e `platform:assistant:*` não abre contas. Uma chave só de leitura do assistente recebe `403` em toda escrita dele.
+**`platform:assistant:write` deixou de existir (F4B-5, migração 123).** Ele abria o assistente inteiro. Foi dividido em dois: `content` (prompt, base, escalações) e `config` (modelo, orçamento, liga/desliga, ferramentas, teste). Uma chave com **os dois** equivale ao console `/admin/assistant`; uma só com `content` não consegue trocar modelo, orçamento nem ligar/desligar, nem gastar tokens do provedor. Nenhuma das duas troca a chave ou o provedor (só o console, com a sessão do proprietário). Quem só lê usa `platform:assistant:read`. A migração converte uma chave antiga com `write` em `content` + `config` (o `vn` não tinha nenhuma).
 
-O `CHECK` da tabela aceita só estes quatro valores. Não existe escopo de exclusão.
+Os cinco escopos são independentes: `platform:read` **não** abre `/assistant/**`, e `platform:assistant:*` não abre contas. Uma chave só de leitura do assistente recebe `403` em toda escrita dele.
+
+O `CHECK` da tabela aceita só estes cinco valores. Não existe escopo de exclusão.
 
 ## Envelope
 
@@ -119,13 +124,13 @@ Nada de contato, conversa ou mensagem de conta passa por esta API.
 
 ## Assistente da plataforma — `/assistant/**` (F4b)
 
-Cada endpoint chama **a mesma função de serviço** que o console `/admin/assistant` usa (`src/lib/platform/assistant/admin/*`), com `actor = 'api:<prefixo da chave>'`: mesma regra, mesma validação, mesma auditoria (`assistant.config.update`, `assistant.prompt.update`, `assistant.prompt.restore`, `assistant.document.create|update|delete|reindex`, `assistant.tool.update`). As versões do prompt gravadas por aqui levam `source = 'api'`.
+Cada endpoint chama **a mesma função de serviço** que o console `/admin/assistant` usa (`src/lib/platform/assistant/admin/*`), com `actor = 'api:<prefixo da chave>'`: mesma regra, mesma validação, mesma auditoria (`assistant.config.update`, `assistant.prompt.update`, `assistant.prompt.restore`, `assistant.document.create|update|delete|reindex`, `assistant.tool.update`, `assistant.test`). As versões do prompt gravadas por aqui levam `source = 'api'`.
 
 Não há conta-alvo nestas rotas, então a guarda A-17 não se aplica.
 
 ### A chave do provedor nunca passa por aqui
 
-- **Entrada:** qualquer campo do corpo que pareça credencial (`api_key`, `embeddings_api_key`, `apiKey`, `secret`, `password`, `token`…) responde `400 key_not_accepted`, sem gravar nada e sem repetir o valor. A chave do provedor (e a de embeddings) só se troca no console, com a sessão do proprietário.
+- **Entrada:** qualquer campo do corpo que pareça credencial (`api_key`, `embeddings_api_key`, `apiKey`, `secret`, `password`, `token`…) responde `400 key_not_accepted`, sem gravar nada e sem repetir o valor. A chave do provedor (e a de embeddings) só se troca no console, com a sessão do proprietário. A recusa (`key_not_accepted` ou `console_only`) vai ao log do servidor com o ator e o código, nunca o corpo (F4B-4). Vale também dentro do `config` de `PATCH /assistant/tools`, em qualquer nível (F4B-10).
 - **Saída:** o estado traz `hasKey` e `hasEmbeddingsKey` (booleanos), nunca a chave, nem cifrada. A lista de campos devolvidos é explícita no código (`toV1State`).
 - `POST /assistant/test` só aceita `model`: o teste usa o provedor e a chave **gravados**. Trocar de provedor mandaria a chave gravada a outro host.
 
@@ -148,7 +153,15 @@ Conversas saem **sem o nome de quem perguntou** (`user_name` removido; fica o `u
 | `GET /assistant/tools`                    | `{ tools }`: estado das ferramentas de diagnóstico (A-8).                                                                                                                                                                                                                                                                                                |
 | `GET /assistant/escalations`              | `{ escalations, hasMore }`: pedidos de suporte do widget, mais novo primeiro (`id`, `account_id`, `account_name`, `user_id`, `thread_id`, `source`, `locale`, `summary` mascarado, `state`, `created_at`, `resolved_at`). Query: `state` (`open`\|`resolved`\|`all`, padrão `open`), `limit` (1–100), `offset`. Nunca o e-mail nem o nome de quem pediu. |
 
-### Escrita — `platform:assistant:write`
+### Escrita — `platform:assistant:content` e `platform:assistant:config`
+
+Cada rota pede o escopo do seu grupo; `403 forbidden` sem ele, antes de qualquer gravação.
+
+| Escopo    | Rotas                                                                                                                                                                                                                                                                      |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `content` | `POST /assistant/prompt-versions/{id}/restore`, `POST`/`PATCH`/`DELETE` de documentos e `POST …/reindex`, `PATCH /assistant/escalations/{id}`                                                                                                                              |
+| `config`  | `PATCH /assistant/tools`, `POST /assistant/test`                                                                                                                                                                                                                           |
+| os dois   | `PATCH /assistant` entra com qualquer um e confere **por campo**: `system_prompt`/`prompt_note` pedem `content`; `model`, `daily_token_budget`, `deny_data_collection` e `is_active` pedem `config`. Corpo com os dois grupos pede os dois, e nada é gravado se faltar um. |
 
 | Método e rota                                      | Corpo                                                                                                                                                                                                                                                                                    | Retorna                                                             |
 | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
@@ -170,10 +183,12 @@ Detalhes:
 - `source_type: 'url'` faz o **servidor** buscar a página (com a mesma proteção contra endereço interno do console) e, **pela API, só de hosts listados** na variável de servidor `PLATFORM_ASSISTANT_URL_ALLOWLIST` (nomes exatos ou IPv4 separados por vírgula; subdomínio precisa ser listado; esquema, porta, caminho, `*` e IPv6 entre colchetes são ignorados; **nome internacionalizado (IDN) entra em punycode**, `xn--bcher-kva.de` e não `bücher.de`, e a forma Unicode é ignorada). Sem a variável, com ela vazia ou com **nenhuma entrada válida**, a importação por URL pela API fica **desligada**: no último caso o servidor registra um `warn` com as entradas descartadas (sem credencial) e o erro diz "no valid host" em vez de pedir para configurar a variável. Host fora da lista, inclusive num salto de redirecionamento, responde `400 url_host_not_allowed` sem gravar nada (SPEC 091 F4B-2: uma URL pública com dados na query seria um canal de saída). Pela API, além disso, **só `https` na porta 443**, na URL inicial e em cada salto (`400 url_https_only`). O console `/admin/assistant` não usa a lista nem essa restrição.
 - A auditoria `assistant.document.create` de um documento `url` grava `sourceHost` e `sourcePath` (host e caminho da URL final, sem query nem fragmento; F4B-4). A recusa por host vai ao log do servidor com o ator e o host.
 - Conteúdo idêntico a um documento existente responde `409 duplicate_content` (com o `existing`).
+- A base aceita no máximo **500 documentos** (o mesmo teto da listagem; F4B-8): além disso, `409 document_limit_reached` até excluir algum. O console tem o mesmo teto.
+- O corpo JSON tem teto de **4 MiB** (`413 payload_too_large`, conferido pelo `Content-Length` e, quando ele falta ou mente, pelos bytes lidos).
 - `DELETE` apaga só o documento e os trechos dele; `404` se não existir.
 - `PATCH /assistant/escalations/{id}` (SPEC 091 S-1) grava `resolved_at`, fecha o fio da escalada (`status: closed`) se ele ainda existir e audita `assistant.escalation.resolve` com o ator `api:<prefixo>` e só ids. A retenção apaga a escalada resolvida 90 dias depois; a aberta sai junto com a conversa, em cerca de 90 dias (até 180 só se o usuário continuar escrevendo na conversa); a sem fio (conversa apagada pelo usuário), 90 dias depois de aberta.
-- `POST /assistant/test` gasta alguns tokens do provedor e por isso conta no orçamento diário do assistente (linha de uso sem conta e sem usuário), como o teste do console.
-- Rate limit extra nas escritas, no teste e na busca: 30 por minuto por chave (além dos 60 gerais).
+- `POST /assistant/test` gasta alguns tokens do provedor e por isso conta no orçamento diário do assistente (linha de uso sem conta e sem usuário), como o teste do console, e grava `assistant.test` na auditoria (provedor, modelo, `ok`, o código da falha e `keyId` quando vem pela API; nunca a chave do provedor).
+- Rate limit extra nas escritas, no teste, na busca e em `GET /assistant/usage` (que lê até 50 000 linhas): 30 por minuto por chave (além dos 60 gerais). O balde é por processo (em memória); com mais de uma instância o limite multiplica.
 
 Exemplos:
 
@@ -217,6 +232,8 @@ curl -s "$BASE/assistant/threads?escalated=true&limit=20" -H "Authorization: Bea
 | `stored_key_unreadable`                                                                                                                           | 400    | A chave gravada não decifra (`ENCRYPTION_KEY` trocada): digite-a de novo no console.                                                                                       |
 | `not_configured`                                                                                                                                  | 409    | Ligar sem provedor, modelo e chave; ou reindexar com chave de embeddings ilegível.                                                                                         |
 | `duplicate_content`                                                                                                                               | 409    | Documento idêntico já existe.                                                                                                                                              |
+| `document_limit_reached`                                                                                                                          | 409    | A base já tem 500 documentos.                                                                                                                                              |
+| `payload_too_large`                                                                                                                               | 413    | O corpo JSON passa de 4 MiB.                                                                                                                                               |
 | `url_host_not_allowed`                                                                                                                            | 400    | Importação por URL: host (ou salto de redirecionamento) fora de `PLATFORM_ASSISTANT_URL_ALLOWLIST`, ou a variável ausente, vazia ou sem host válido (a mensagem diz qual). |
 | `url_https_only`                                                                                                                                  | 400    | Importação por URL: só `https` na porta 443 pela API, na URL inicial e em cada salto.                                                                                      |
 | `invalid_url`                                                                                                                                     | 400    | A URL está ausente, é inválida, não é http(s) ou traz usuário e senha.                                                                                                     |

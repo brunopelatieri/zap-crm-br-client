@@ -6,7 +6,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 //   - sem chave, sem `PLATFORM_OWNER_EMAILS` ou chave revogada → 404;
 //   - chave válida de outro escopo (`platform:read`, `platform:accounts:write`)
 //     não abre o assistente: 403, e o serviço não roda;
-//   - `assistant:read` não escreve; `assistant:write` não lê.
+//   - `assistant:read` não escreve; `content` e `config` não leem; cada escrita pede o escopo do seu grupo.
 
 import {
   makeFakeDb,
@@ -152,7 +152,7 @@ describe('quem não tem chave de plataforma válida só ouve 404', () => {
   });
 
   it('chave revogada → 404', async () => {
-    const { key } = installKey(['platform:assistant:write'], {
+    const { key } = installKey(['platform:assistant:config'], {
       revoked_at: '2026-12-01T00:00:00Z',
     });
     expect(
@@ -188,11 +188,84 @@ describe('escopo errado → 403 (só para chave válida) e o serviço não roda'
     }
   });
 
-  it('assistant:write não lê', async () => {
-    for (const [name, call] of READS) {
-      const { key } = installKey(['platform:assistant:write']);
-      expect((await call(`Bearer ${key.plaintext}`)).status, name).toBe(403);
+  it.each(['platform:assistant:content', 'platform:assistant:config'])(
+    '%s não lê',
+    async (scope) => {
+      for (const [name, call] of READS) {
+        const { key } = installKey([scope]);
+        expect((await call(`Bearer ${key.plaintext}`)).status, name).toBe(403);
+      }
     }
+  );
+
+  // F4B-5: o escopo único `write` virou `content` (prompt, base, escalações) e
+  // `config` (modelo, orçamento, liga/desliga, ferramentas, teste).
+  const CONTENT_ONLY: [string, Call][] = WRITES.filter(([n]) =>
+    [
+      'POST /restore',
+      'POST /knowledge/documents',
+      'DELETE /knowledge/documents/{id}',
+      'PATCH /escalations/{id}',
+    ].includes(n)
+  );
+  const CONFIG_ONLY: [string, Call][] = WRITES.filter(
+    ([n]) => n === 'POST /test'
+  );
+
+  it('rotas de conteúdo: a chave só com config leva 403 e nada além da chave é consultado', async () => {
+    expect(CONTENT_ONLY).toHaveLength(4);
+    for (const [name, call] of CONTENT_ONLY) {
+      const { key, fake } = installKey(['platform:assistant:config']);
+      expect((await call(`Bearer ${key.plaintext}`)).status, name).toBe(403);
+      expect(new Set(touched(fake)), name).toEqual(
+        new Set(['platform_api_keys'])
+      );
+    }
+  });
+
+  it('rotas de configuração: a chave só com content leva 403', async () => {
+    expect(CONFIG_ONLY).toHaveLength(1);
+    for (const [name, call] of CONFIG_ONLY) {
+      const { key, fake } = installKey(['platform:assistant:content']);
+      expect((await call(`Bearer ${key.plaintext}`)).status, name).toBe(403);
+      expect(new Set(touched(fake)), name).toEqual(
+        new Set(['platform_api_keys'])
+      );
+    }
+  });
+
+  it('PATCH /assistant: cada campo pede o escopo do seu grupo, antes de gravar', async () => {
+    const patch = (scopes: string[], body: unknown) => {
+      const { key, fake } = installKey(scopes);
+      return patchAssistant(
+        req(`Bearer ${key.plaintext}`, 'PATCH', body),
+        none
+      ).then((res) => ({ res, fake }));
+    };
+    // content-only mandando modelo/orçamento/liga: 403, nada gravado.
+    for (const body of [
+      { model: 'm' },
+      { is_active: true },
+      { daily_token_budget: 10 },
+      { system_prompt: 'p', is_active: true },
+    ]) {
+      const { res, fake } = await patch(['platform:assistant:content'], body);
+      expect(res.status, JSON.stringify(body)).toBe(403);
+      expect(new Set(touched(fake))).toEqual(new Set(['platform_api_keys']));
+    }
+    // config-only mandando prompt: 403.
+    for (const body of [
+      { system_prompt: 'p' },
+      { system_prompt: 'p', model: 'm' },
+    ]) {
+      const { res, fake } = await patch(['platform:assistant:config'], body);
+      expect(res.status, JSON.stringify(body)).toBe(403);
+      expect(new Set(touched(fake))).toEqual(new Set(['platform_api_keys']));
+    }
+    // Sem nenhum dos dois: 403 antes de ler o corpo.
+    expect(
+      (await patch(['platform:assistant:read'], { model: 'm' })).res.status
+    ).toBe(403);
   });
 
   it('assistant:read abre a leitura de verdade (cadeia real até o serviço)', async () => {

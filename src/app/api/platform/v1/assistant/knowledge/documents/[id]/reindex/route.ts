@@ -1,5 +1,5 @@
 // POST /api/platform/v1/assistant/knowledge/documents/{id}/reindex —
-// platform:assistant:write. Volta o documento a `pending` e agenda a
+// platform:assistant:content. Volta o documento a `pending` e agenda a
 // indexação (a `reindexPlatformDocument` do console).
 
 import {
@@ -16,7 +16,7 @@ import { schedulePlatformIndexing } from '@/lib/platform/assistant/admin/route';
 export const maxDuration = 300;
 
 export const POST = platformRoute<{ id: string }>(
-  'platform:assistant:write',
+  'platform:assistant:content',
   async (key, _request, params) => {
     const id = uuidOr404(params.id);
     if (!id) return notFound('Document not found');

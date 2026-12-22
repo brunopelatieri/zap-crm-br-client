@@ -79,6 +79,35 @@ describe('parseToolPatch', () => {
     expect(r).toMatchObject({ ok: false, status: 400 });
   });
 
+  it('F4B-10: config com chave que parece credencial (em qualquer nível) é 400 key_not_accepted', () => {
+    for (const config of [
+      { api_key: 'sk-x' },
+      { token_secret: 'x' },
+      { nested: { password: 'x' } },
+      { lista: [{ authorization_bearer: 'x' }] },
+      { a: { b: { c: { secret: 'x' } } } },
+    ]) {
+      const r = parseToolPatch({ tool: 'get_plan_and_usage', config });
+      expect(r, JSON.stringify(config)).toMatchObject({
+        ok: false,
+        status: 400,
+        code: 'key_not_accepted',
+      });
+    }
+  });
+
+  it('F4B-10: config legítima (inclusive daily_token_budget-like) continua passando', () => {
+    for (const config of [
+      { limit: 5 },
+      { max_tokens: 100, daily_token_budget: 5 },
+      { nested: { days: 7 }, lista: [1, 2, { limit: 3 }] },
+    ]) {
+      expect(
+        parseToolPatch({ tool: 'get_plan_and_usage', config })
+      ).toMatchObject({ ok: true });
+    }
+  });
+
   it('aceita enabled e config', () => {
     expect(
       parseToolPatch({

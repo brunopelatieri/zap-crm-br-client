@@ -39,12 +39,18 @@ import { useConsoleErrorMessage } from './use-console-error';
 /** Espelho de `CONSOLE_GRANTABLE_SCOPES` (o módulo é server-only). */
 const GRANTABLE: {
   scope: PlatformScope;
-  descKey: 'read' | 'accountsWrite' | 'assistantRead' | 'assistantWrite';
+  descKey:
+    | 'read'
+    | 'accountsWrite'
+    | 'assistantRead'
+    | 'assistantContent'
+    | 'assistantConfig';
 }[] = [
   { scope: 'platform:read', descKey: 'read' },
   { scope: 'platform:accounts:write', descKey: 'accountsWrite' },
   { scope: 'platform:assistant:read', descKey: 'assistantRead' },
-  { scope: 'platform:assistant:write', descKey: 'assistantWrite' },
+  { scope: 'platform:assistant:content', descKey: 'assistantContent' },
+  { scope: 'platform:assistant:config', descKey: 'assistantConfig' },
 ];
 
 export function PlatformApiKeysCard() {

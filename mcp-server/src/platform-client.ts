@@ -218,7 +218,8 @@ export class PlatformClient {
     return this.http.call('GET', `/assistant/threads/${pathSegment(id)}`);
   }
 
-  // --- Assistant writes (platform:assistant:write) -------------------
+  // --- Assistant writes (platform:assistant:content; testAssistant:
+  // platform:assistant:config) ----------------------------------------
   // None is repeated on a network error: a created document or a restored
   // version would be doubled, and the API does not dedupe by key.
 

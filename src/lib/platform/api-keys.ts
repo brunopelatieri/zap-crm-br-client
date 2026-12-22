@@ -35,6 +35,7 @@ import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { ApiError, rateLimited } from '@/lib/api/v1/respond';
+import { getClientIp } from '@/lib/contact-portal/request';
 import { checkRateLimit, RATE_LIMITS } from '@/lib/rate-limit';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 
@@ -55,15 +56,20 @@ export const PLATFORM_KEY_PREFIX = 'zapcrm_platform_';
 const DISPLAY_BODY_CHARS = 8;
 
 /**
- * Os quatro escopos de plataforma (SPEC 091 §5.5). Os dois do assistente
- * abrem `/api/platform/v1/assistant/**` (F4b). NÃO existe escopo de
- * exclusão (A-19).
+ * Os cinco escopos de plataforma (SPEC 091 §5.5). Os três do assistente abrem
+ * `/api/platform/v1/assistant/**` (F4b): `read` lê tudo; `content` escreve o
+ * que o assistente SABE (prompt, base de conhecimento, escalações); `config`
+ * escreve como ele SE COMPORTA e o que ele GASTA (modelo, orçamento,
+ * liga/desliga, ferramentas, teste do provedor). O escopo único
+ * `platform:assistant:write` foi dividido em dois (F4B-5, migração 123).
+ * NÃO existe escopo de exclusão (A-19).
  */
 export const PLATFORM_SCOPES = [
   'platform:read',
   'platform:accounts:write',
   'platform:assistant:read',
-  'platform:assistant:write',
+  'platform:assistant:content',
+  'platform:assistant:config',
 ] as const;
 
 export type PlatformScope = (typeof PLATFORM_SCOPES)[number];
@@ -76,7 +82,8 @@ export const CONSOLE_GRANTABLE_SCOPES: readonly PlatformScope[] = [
   'platform:read',
   'platform:accounts:write',
   'platform:assistant:read',
-  'platform:assistant:write',
+  'platform:assistant:content',
+  'platform:assistant:config',
 ];
 
 export function isPlatformScope(value: unknown): value is PlatformScope {
@@ -157,6 +164,16 @@ interface PlatformKeyAuthRow {
   revoked_at: string | null;
 }
 
+function missingScope(wanted: readonly PlatformScope[]): ApiError {
+  return new ApiError(
+    'forbidden',
+    wanted.length === 1
+      ? `This platform API key is missing the '${wanted[0]}' scope`
+      : `This platform API key needs one of these scopes: ${wanted.map((w) => `'${w}'`).join(', ')}`,
+    403
+  );
+}
+
 /** 404 do contrato de plataforma — o mesmo corpo para toda falha de autenticação. */
 export function platformNotFound(): ApiError {
   return new ApiError('not_found', 'Not found', 404);
@@ -179,16 +196,17 @@ const DUMMY_HASH = '0'.repeat(64);
  * `ApiError` (a rota converte com `toApiErrorResponse`):
  *
  *   404 not_found    — qualquer falha de autenticação (ver o cabeçalho);
- *   429 rate_limited — orçamento da chave (`RATE_LIMITS.platformApi`);
+ *   429 rate_limited — orçamento do IP (`platformApiPreAuth`, antes da
+ *                      consulta) ou da chave (`RATE_LIMITS.platformApi`);
  *   403 forbidden    — chave válida sem `scope`.
  *
- * Ordem: variável → formato → busca pelo hash (comparado em tempo
+ * Ordem: variável → formato → limite por IP (F4B-7) → busca pelo hash (comparado em tempo
  * constante) → revogada → criador ainda proprietário → limite → escopo →
  * `last_used_at` (melhor esforço, nunca derruba a chamada).
  */
 export async function requirePlatformApiKey(
   request: Request,
-  scope: PlatformScope
+  scope: PlatformScope | readonly PlatformScope[]
 ): Promise<PlatformApiKeyContext> {
   if (parseOwnerEmails(process.env.PLATFORM_OWNER_EMAILS).length === 0) {
     throw platformNotFound();
@@ -197,6 +215,18 @@ export async function requirePlatformApiKey(
   const presented = extractBearer(request);
   if (!presented || !looksLikePlatformKey(presented)) {
     throw platformNotFound();
+  }
+
+  // F4B-7: balde por IP ANTES da consulta. Só chave bem formada gasta (lixo
+  // já saiu acima, sem tocar no banco). Sem IP identificável não há balde:
+  // um balde "unknown" único deixaria um cliente derrubar todos os outros.
+  const ip = getClientIp(request);
+  if (ip !== 'unknown') {
+    const ipLimit = checkRateLimit(
+      `platform-api-ip:${ip}`,
+      RATE_LIMITS.platformApiPreAuth
+    );
+    if (!ipLimit.success) throw rateLimited(ipLimit);
   }
 
   const hash = hashPlatformKey(presented);
@@ -238,12 +268,11 @@ export async function requirePlatformApiKey(
   if (!limit.success) throw rateLimited(limit);
 
   const scopes = row.scopes.filter(isPlatformScope);
-  if (!scopes.includes(scope)) {
-    throw new ApiError(
-      'forbidden',
-      `This platform API key is missing the '${scope}' scope`,
-      403
-    );
+  // Uma lista é "basta um deles" (rota que mistura grupos, como o
+  // `PATCH /assistant`, e confere o resto por campo com `requireKeyScope`).
+  const wanted = typeof scope === 'string' ? [scope] : scope;
+  if (!wanted.some((w) => scopes.includes(w))) {
+    throw missingScope(wanted);
   }
 
   void db

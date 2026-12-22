@@ -16,7 +16,11 @@ import {
   PLATFORM_DIAGNOSTIC_TOOLS,
   type PlatformDiagnosticTool,
 } from '../diagnostic-tools';
-import { isPlainObject, type AssistantAdminCtx } from './context';
+import {
+  findSecretishKey,
+  isPlainObject,
+  type AssistantAdminCtx,
+} from './context';
 
 export const PLATFORM_TOOLS_TABLE = 'platform_assistant_tools';
 /** Teto do JSON da configuração de uma ferramenta (o banco só exige objeto). */
@@ -107,6 +111,16 @@ export function parseToolPatch(body: unknown): ConsoleResult<ToolPatch> {
         400,
         'bad_request',
         `'config' is over ${PLATFORM_TOOL_CONFIG_MAX_CHARS} characters`
+      );
+    }
+    // F4B-10: a API aceita e devolve este objeto livre; nada o lê hoje, mas
+    // credencial não entra por aqui (a chave do provedor é só do console).
+    const secretish = findSecretishKey(body.config);
+    if (secretish) {
+      return fail(
+        400,
+        'key_not_accepted',
+        `'config' cannot hold credentials: '${secretish}' is not accepted here.`
       );
     }
     patch.config = body.config;

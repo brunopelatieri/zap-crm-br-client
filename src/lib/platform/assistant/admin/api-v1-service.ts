@@ -24,7 +24,11 @@
 
 import { fail, type ConsoleResult } from '@/lib/platform/console-result';
 
-import { isPlainObject, type AssistantAdminCtx } from './context';
+import {
+  isPlainObject,
+  SECRETISH_FIELD,
+  type AssistantAdminCtx,
+} from './context';
 import {
   getAssistantAdminState,
   parseAssistantConfigPatch,
@@ -40,10 +44,6 @@ import {
 } from './prompt-service';
 import type { ThreadListItem } from './threads-service';
 
-/** Campos que parecem credencial: a API nunca os aceita (`daily_token_budget` não casa). */
-const SECRETISH_FIELD =
-  /key|secret|password|passwd|credential|bearer|(^|_)token$/i;
-
 function keyRefusal(field: string): ReturnType<typeof fail> {
   return fail(
     400,
@@ -55,6 +55,28 @@ function keyRefusal(field: string): ReturnType<typeof fail> {
 /** Primeiro campo do corpo com cara de credencial, ou `null`. */
 export function findSecretishField(body: Record<string, unknown>) {
   return Object.keys(body).find((k) => SECRETISH_FIELD.test(k)) ?? null;
+}
+
+/**
+ * Rastro das tentativas de mandar chave ou trocar de provedor pela API
+ * (F4B-4): `console.warn` estruturado com o ator (`api:<prefixo>`) e o
+ * código, nunca o corpo nem o valor. As demais recusas (campo desconhecido,
+ * valor inválido) não entram: seriam ruído.
+ */
+export function logRefusedWrite(
+  actor: string,
+  route: string,
+  result: ConsoleResult<unknown>
+): void {
+  if (result.ok) return;
+  if (result.code !== 'key_not_accepted' && result.code !== 'console_only') {
+    return;
+  }
+  console.warn('[platform/api-v1] write refused', {
+    actor,
+    route,
+    code: result.code,
+  });
 }
 
 // ------------------------------------------------------------

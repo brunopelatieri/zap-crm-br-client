@@ -50,7 +50,7 @@ Escrita em contas (só com `ZAPCRM_PLATFORM_ENABLE_WRITES=true`):
 
 ### Assistente da plataforma (F4b)
 
-O assistente é o que responde aos clientes dentro do CRM. Estas ferramentas leem e ajustam o que ele sabe e como se comporta. **Nenhuma aceita nem devolve a chave do provedor** (a API recusa com `400 key_not_accepted`; o estado só diz `hasKey`). Escopos da chave: `platform:assistant:read` e `platform:assistant:write` (criados em `/admin/settings`).
+O assistente é o que responde aos clientes dentro do CRM. Estas ferramentas leem e ajustam o que ele sabe e como se comporta. **Nenhuma aceita nem devolve a chave do provedor** (a API recusa com `400 key_not_accepted`; o estado só diz `hasKey`). Escopos da chave: `platform:assistant:read`, `platform:assistant:content` (prompt, base, escalações) e `platform:assistant:config` (modelo, orçamento, liga/desliga, ferramentas, teste), criados em `/admin/settings`. F4B-5: o escopo único `write` foi dividido. As ferramentas do MCP que mexem em prompt, base e documentos pedem só `content`; só `test_assistant` pede `config`. Uma chave só com `content` não consegue, nem direto na API, trocar modelo, orçamento nem ligar/desliga.
 
 Leitura (sempre registradas com a chave; `platform:assistant:read`):
 
@@ -63,7 +63,7 @@ Leitura (sempre registradas com a chave; `platform:assistant:read`):
 | `get_assistant_usage`            | Tokens e custo por conta e por dia, total do mês, % do orçamento (`days` 1–90).                                                                            |
 | `list_assistant_threads`         | Conversas (só leitura, texto mascarado, sem o nome de quem perguntou). `escalated=true` filtra as escaladas; com `thread_id`, lê **uma** com as mensagens. |
 
-Escrita (só com `ZAPCRM_PLATFORM_ENABLE_WRITES=true`; `platform:assistant:write`; **`confirm: true`**, sem `expected_account_name` porque não há conta-alvo):
+Escrita (só com `ZAPCRM_PLATFORM_ENABLE_WRITES=true`; `platform:assistant:content` (e `platform:assistant:config` só no `test_assistant`); **`confirm: true`**, sem `expected_account_name` porque não há conta-alvo):
 
 | Ferramenta                         | O que faz                                                                                                                                                    |
 | ---------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -153,7 +153,7 @@ Com `ZAPCRM_API_KEY` e `ZAPCRM_PLATFORM_KEY` na mesma entrada, o processo regist
 ## Criar a chave
 
 1. Entre em `/admin/settings` com um e-mail de `PLATFORM_OWNER_EMAILS`.
-2. "Chaves de API da plataforma" → **Nova chave**. Dê um nome (ex.: a máquina) e marque só o que precisa: `platform:read` (contas), `platform:accounts:write` (escrever em contas), `platform:assistant:read` e `platform:assistant:write` (assistente). Uma chave de leitura recebe `403` nas escritas, mesmo com o opt-in ligado. As escritas do assistente também leem antes (para mostrar o resumo a confirmar): a chave que as usa precisa de `platform:assistant:read` além de `platform:assistant:write`.
+2. "Chaves de API da plataforma" → **Nova chave**. Dê um nome (ex.: a máquina) e marque só o que precisa: `platform:read` (contas), `platform:accounts:write` (escrever em contas), `platform:assistant:read`, `platform:assistant:content` e, só se for testar o provedor, `platform:assistant:config` (assistente). Uma chave de leitura recebe `403` nas escritas, mesmo com o opt-in ligado. As escritas do assistente também leem antes (para mostrar o resumo a confirmar): a chave que as usa precisa de `platform:assistant:read` além de `platform:assistant:write`.
 3. Copie o segredo na hora: ele não aparece de novo.
 4. Revogue pela mesma tela. A chave para de funcionar na próxima chamada.
 

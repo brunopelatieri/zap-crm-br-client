@@ -419,6 +419,27 @@ async function insertDocument(
     );
   }
 
+  // F4B-8: teto de quantidade. A listagem já trunca em PLATFORM_KB_LIST_LIMIT,
+  // então um documento além dele ficaria invisível no console e na API.
+  const { count, error: countErr } = await ctx.db
+    .from(PLATFORM_KB_DOCUMENTS_TABLE)
+    .select('id', { count: 'exact', head: true });
+  if (countErr) {
+    console.error(
+      '[platform knowledge] count failed (code',
+      countErr.code ?? 'unknown',
+      ')'
+    );
+    return fail(500, 'internal_error', 'Failed to save the document');
+  }
+  if ((count ?? 0) >= PLATFORM_KB_LIST_LIMIT) {
+    return fail(
+      409,
+      'document_limit_reached',
+      `The knowledge base holds at most ${PLATFORM_KB_LIST_LIMIT} documents. Delete one first.`
+    );
+  }
+
   const { data, error } = await ctx.db
     .from(PLATFORM_KB_DOCUMENTS_TABLE)
     .insert({

@@ -1,6 +1,6 @@
 // ============================================================
 // GET  /api/platform/v1/assistant/knowledge/documents — assistant:read
-// POST /api/platform/v1/assistant/knowledge/documents — assistant:write
+// POST /api/platform/v1/assistant/knowledge/documents — assistant:content
 // (SPEC 091 A-7, §5.5)
 //
 //   GET   lista (sem o corpo; o `{id}` devolve o texto).
@@ -32,7 +32,7 @@ export const GET = platformRoute('platform:assistant:read', async (key) =>
 );
 
 export const POST = platformRoute(
-  'platform:assistant:write',
+  'platform:assistant:content',
   async (key, request) => {
     enforceAdminBucket(key);
     const input = parsePlatformKbCreate(await readJson(request));

@@ -1,4 +1,12 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+  type MockInstance,
+} from 'vitest';
 
 // /api/platform/v1/assistant (SPEC 091 F4b): cada rota pede o escopo certo à
 // `requirePlatformApiKey` ANTES de qualquer outra coisa, devolve 404 sem tocar
@@ -136,7 +144,11 @@ const KEY = {
   keyId: 'k-assistant',
   keyPrefix: 'zapcrm_platform_AbCd1234',
   actor: ACTOR,
-  scopes: ['platform:assistant:read', 'platform:assistant:write'],
+  scopes: [
+    'platform:assistant:read',
+    'platform:assistant:content',
+    'platform:assistant:config',
+  ],
   createdBy: 'owner-user',
   createdByEmail: 'bruno@zapcrmbr.com',
 };
@@ -154,10 +166,15 @@ const get = (qs = '') =>
 type Call = () => Promise<Response>;
 
 const READ = 'platform:assistant:read';
-const WRITE = 'platform:assistant:write';
+// F4B-5: o escopo único `write` virou `content` (prompt, base, escalações) e
+// `config` (modelo, orçamento, liga/desliga, ferramentas, teste). O
+// `PATCH /assistant` mistura os dois: entra com qualquer um e confere por campo.
+const CONTENT = 'platform:assistant:content';
+const CONFIG = 'platform:assistant:config';
+const EITHER = [CONTENT, CONFIG];
 
 // Matriz escopo × endpoint (SPEC 091 §5.5). Escrita à mão de propósito.
-const MATRIX: [string, string, Call][] = [
+const MATRIX: [string, string | string[], Call][] = [
   ['GET /assistant', READ, () => getAssistant(get(), none)],
   ['GET /assistant/prompt-versions', READ, () => getVersions(get(), none)],
   ['GET /assistant/knowledge/documents', READ, () => getDocuments(get(), none)],
@@ -178,22 +195,22 @@ const MATRIX: [string, string, Call][] = [
   ['GET /assistant/escalations', READ, () => getEscalations(get(), none)],
   [
     'PATCH /assistant/escalations/{id}',
-    WRITE,
+    CONTENT,
     () => patchEscalation(json({ resolved: true }, 'PATCH'), withId()),
   ],
   [
     'PATCH /assistant',
-    WRITE,
+    EITHER,
     () => patchAssistant(json({ is_active: false }, 'PATCH'), none),
   ],
   [
     'POST /assistant/prompt-versions/{id}/restore',
-    WRITE,
+    CONTENT,
     () => postRestore(json({}), withId()),
   ],
   [
     'POST /assistant/knowledge/documents',
-    WRITE,
+    CONTENT,
     () =>
       postDocument(
         json({ source_type: 'text', title: 'T', content: 'C' }),
@@ -202,29 +219,29 @@ const MATRIX: [string, string, Call][] = [
   ],
   [
     'PATCH /assistant/knowledge/documents/{id}',
-    WRITE,
+    CONTENT,
     () => patchDocument(json({ title: 'x' }, 'PATCH'), withId()),
   ],
   [
     'DELETE /assistant/knowledge/documents/{id}',
-    WRITE,
+    CONTENT,
     () => deleteDocument(json({}, 'DELETE'), withId()),
   ],
   [
     'POST /assistant/knowledge/documents/{id}/reindex',
-    WRITE,
+    CONTENT,
     () => postReindex(json({}), withId()),
   ],
   [
     'PATCH /assistant/tools',
-    WRITE,
+    CONFIG,
     () =>
       patchTools(
         json({ tool: 'get_plan_and_usage', enabled: true }, 'PATCH'),
         none
       ),
   ],
-  ['POST /assistant/test', WRITE, () => postTest(json({}), none)],
+  ['POST /assistant/test', CONFIG, () => postTest(json({}), none)],
 ];
 
 beforeEach(() => {
@@ -243,7 +260,7 @@ describe('chave recusada → 404 e nada roda', () => {
     expect(await res.json()).toEqual({
       error: { code: 'not_found', message: 'Not found' },
     });
-    expect(requirePlatformApiKey.mock.calls[0][1]).toBe(scope);
+    expect(requirePlatformApiKey.mock.calls[0][1]).toEqual(scope);
     for (const fn of Object.values(lib)) expect(fn).not.toHaveBeenCalled();
     expect(scheduleIndexing).not.toHaveBeenCalled();
   });
@@ -261,16 +278,188 @@ describe('escopo ausente → 403 e nada roda', () => {
 });
 
 describe('escopos pedidos', () => {
-  it('leituras pedem assistant:read; escritas, assistant:write (nunca platform:read ou accounts:write)', async () => {
+  it('leituras pedem assistant:read; escritas, content ou config (nunca platform:read, accounts:write nem o antigo write)', async () => {
     requirePlatformApiKey.mockRejectedValue(
       new ApiError('not_found', 'Not found', 404)
     );
     for (const [name, scope, call] of MATRIX) {
       await call();
       const asked = requirePlatformApiKey.mock.calls.at(-1)![1];
-      expect(asked, name).toBe(scope);
-      expect(asked, name).toMatch(/^platform:assistant:(read|write)$/);
+      expect(asked, name).toEqual(scope);
+      for (const a of [asked].flat()) {
+        expect(a, name).toMatch(/^platform:assistant:(read|content|config)$/);
+      }
     }
+  });
+});
+
+// F4B-6: "se eu apago o `enforceAdminBucket` de uma rota, algum teste falha?"
+// Antes, nenhum. Cada rota que escreve (ou gasta o provedor/embedding, ou lê
+// até 50 000 linhas, F4B-8) tem de dar 429 na 31ª chamada do minuto.
+describe('balde de 30/min por chave (enforceAdminBucket)', () => {
+  const BUCKETED = MATRIX.filter(
+    ([name, scope]) =>
+      scope !== READ ||
+      name === 'POST /assistant/knowledge/search' ||
+      name === 'GET /assistant/usage'
+  );
+
+  it('a lista cobre todas as escritas e as duas leituras caras', () => {
+    expect(BUCKETED.map(([name]) => name)).toEqual(
+      expect.arrayContaining([
+        'PATCH /assistant',
+        'POST /assistant/test',
+        'PATCH /assistant/tools',
+        'PATCH /assistant/escalations/{id}',
+        'POST /assistant/prompt-versions/{id}/restore',
+        'POST /assistant/knowledge/documents',
+        'PATCH /assistant/knowledge/documents/{id}',
+        'DELETE /assistant/knowledge/documents/{id}',
+        'POST /assistant/knowledge/documents/{id}/reindex',
+        'POST /assistant/knowledge/search',
+        'GET /assistant/usage',
+      ])
+    );
+    expect(BUCKETED).toHaveLength(11);
+  });
+
+  it.each(BUCKETED)(
+    '%s: a 31ª chamada no minuto é 429',
+    async (name, _s, call) => {
+      // Chave própria por rota: o balde é por chave e vive no processo.
+      requirePlatformApiKey.mockResolvedValue({ ...KEY, keyId: `rl-${name}` });
+      for (const fn of Object.values(lib)) {
+        fn.mockResolvedValue({ ok: true, data: {} });
+      }
+      for (let i = 0; i < 30; i++) {
+        const res = await call();
+        expect(res.status, `${name} #${i + 1}`).not.toBe(429);
+      }
+      for (const fn of Object.values(lib)) fn.mockClear();
+      scheduleIndexing.mockClear();
+
+      const res = await call();
+      expect(res.status).toBe(429);
+      expect((await res.json()).error.code).toBe('rate_limited');
+      expect(res.headers.get('retry-after')).toBeTruthy();
+      for (const fn of Object.values(lib)) expect(fn).not.toHaveBeenCalled();
+      expect(scheduleIndexing).not.toHaveBeenCalled();
+    }
+  );
+
+  it('leituras comuns não gastam o balde (só as caras e as escritas)', async () => {
+    requirePlatformApiKey.mockResolvedValue({ ...KEY, keyId: 'rl-leitura' });
+    lib.listAssistantThreads.mockResolvedValue({ ok: true, data: {} });
+    for (let i = 0; i < 40; i++) {
+      expect((await getThreads(get(), none)).status).not.toBe(429);
+    }
+  });
+});
+
+// F4B-4: a recusa de chave/provedor deixa rastro no log (ator + código, sem
+// corpo), para responder "alguém tentou mandar uma chave pela API?".
+describe('recusas key_not_accepted / console_only vão ao log (F4B-4)', () => {
+  let warn: MockInstance<typeof console.warn>;
+  beforeEach(() => {
+    requirePlatformApiKey.mockResolvedValue({ ...KEY, keyId: 'refusal' });
+    warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+  });
+  afterEach(() => warn.mockRestore());
+
+  const logged = () =>
+    warn.mock.calls.map((c: unknown[]) => JSON.stringify(c)).join('\n');
+
+  it('PATCH /assistant com api_key → warn com ator e código, sem o valor', async () => {
+    const res = await patchAssistant(
+      json({ model: 'm', api_key: SECRET }, 'PATCH'),
+      none
+    );
+    expect(res.status).toBe(400);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(logged()).toContain(ACTOR);
+    expect(logged()).toContain('key_not_accepted');
+    expect(logged()).not.toContain(SECRET);
+  });
+
+  it('PATCH /assistant com provider → warn console_only', async () => {
+    await patchAssistant(json({ provider: 'openai' }, 'PATCH'), none);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(logged()).toContain(ACTOR);
+    expect(logged()).toContain('console_only');
+  });
+
+  it('POST /assistant/test com api_key → warn key_not_accepted', async () => {
+    await postTest(json({ api_key: SECRET }), none);
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(logged()).toContain('key_not_accepted');
+    expect(logged()).not.toContain(SECRET);
+  });
+
+  it('PATCH /assistant/tools com credencial no config → 400 e warn (F4B-10)', async () => {
+    const res = await patchTools(
+      json(
+        { tool: 'get_plan_and_usage', config: { api_key: SECRET } },
+        'PATCH'
+      ),
+      none
+    );
+    expect(res.status).toBe(400);
+    expect((await res.json()).error.code).toBe('key_not_accepted');
+    expect(lib.updateAssistantTool).not.toHaveBeenCalled();
+    expect(warn).toHaveBeenCalledTimes(1);
+    expect(logged()).not.toContain(SECRET);
+  });
+
+  it('outros 400 (campo desconhecido, valor inválido) não poluem o log', async () => {
+    await patchAssistant(json({ model: '' }, 'PATCH'), none);
+    await patchAssistant(json({ nao_existe: 1 }, 'PATCH'), none);
+    expect(warn).not.toHaveBeenCalled();
+  });
+});
+
+// F4B-1 no nível da rota: o corpo cru do HTTP (não `JSON.stringify` de um
+// objeto que já nasceu com protótipo) com `__proto__` próprio.
+describe('PATCH /assistant com __proto__ no JSON cru (F4B-1)', () => {
+  beforeEach(() => {
+    requirePlatformApiKey.mockResolvedValue({ ...KEY, keyId: 'proto' });
+  });
+
+  it.each([
+    `{"is_active":true,"__proto__":{"api_key":"${SECRET}"}}`,
+    `{"model":"m","__proto__":{"provider":"anthropic","embeddings_api_key":"${SECRET}"}}`,
+    `{"__proto__":{"embeddings_api_key":null},"model":"m"}`,
+  ])('%s → 400 e nada gravado', async (raw) => {
+    const res = await patchAssistant(
+      new Request('http://localhost/api/platform/v1/assistant', {
+        method: 'PATCH',
+        body: raw,
+      }),
+      none
+    );
+    expect(res.status).toBe(400);
+    expect(await res.text()).not.toContain(SECRET);
+    expect(lib.updateAssistantConfig).not.toHaveBeenCalled();
+    expect(lib.updatePrompt).not.toHaveBeenCalled();
+  });
+});
+
+describe('corpo grande demais (F4B-8)', () => {
+  it('Content-Length acima do teto → 413 payload_too_large, nada roda', async () => {
+    requirePlatformApiKey.mockResolvedValue({ ...KEY, keyId: 'big' });
+    const res = await postDocument(
+      new Request(
+        'http://localhost/api/platform/v1/assistant/knowledge/documents',
+        {
+          method: 'POST',
+          body: '{}',
+          headers: { 'content-length': String(50 * 1024 * 1024) },
+        }
+      ),
+      none
+    );
+    expect(res.status).toBe(413);
+    expect((await res.json()).error.code).toBe('payload_too_large');
+    expect(lib.createPlatformDocument).not.toHaveBeenCalled();
   });
 });
 
@@ -310,6 +499,7 @@ describe('com chave válida', () => {
       db: DB,
       actor: ACTOR,
       userId: null,
+      keyId: 'k-assistant',
       urlHostAllowlist: expect.any(Array),
       urlHostAllowlistDiscarded: expect.any(Array),
     });

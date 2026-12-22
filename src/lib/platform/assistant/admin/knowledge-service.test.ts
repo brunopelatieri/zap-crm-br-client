@@ -18,6 +18,7 @@ vi.mock('../config', async (orig) => ({
 import { consoleAdminCtx } from './context';
 import {
   createPlatformDocument,
+  PLATFORM_KB_LIST_LIMIT,
   deletePlatformDocument,
   parseAudience,
   parsePlatformKbCreate,
@@ -125,11 +126,15 @@ describe('parsePlatformKbCreate / Patch / Search', () => {
 });
 
 describe('createPlatformDocument', () => {
-  function setup(plans: string[] = ['pro'], duplicate = false) {
+  function setup(plans: string[] = ['pro'], duplicate = false, docCount = 0) {
     const fake = makeFakeDb((op: RecordedOp) => {
       if (op.table === 'plans')
         return { data: plans.map((code) => ({ code })) };
       if (op.table === 'platform_kb_documents' && op.op === 'select') {
+        // A contagem (`head`) não filtra; a checagem de duplicata filtra por hash.
+        if (!op.filters.some(([k]) => k === 'content_hash')) {
+          return { count: docCount };
+        }
         return { data: duplicate ? { id: DOC, title: 'Já existe' } : null };
       }
       if (op.table === 'platform_kb_documents' && op.op === 'insert') {
@@ -188,6 +193,65 @@ describe('createPlatformDocument', () => {
       code: 'duplicate_content',
     });
     expect(writes()).toHaveLength(0);
+  });
+});
+
+describe('createPlatformDocument — teto de documentos (F4B-8)', () => {
+  const input = {
+    source_type: 'text' as const,
+    title: 'Guia',
+    content: 'Conteudo qualquer',
+    audience: 'all' as unknown,
+  };
+  function setupCount(docCount: number) {
+    const fake = makeFakeDb((op: RecordedOp) => {
+      if (op.table === 'platform_kb_documents' && op.op === 'select') {
+        if (!op.filters.some(([k]) => k === 'content_hash')) {
+          return { count: docCount };
+        }
+        return { data: null };
+      }
+      if (op.table === 'platform_kb_documents' && op.op === 'insert') {
+        return { data: { id: DOC } };
+      }
+      return { data: null };
+    });
+    return { ...fake, ctx: consoleAdminCtx(fake.db, OWNER) };
+  }
+
+  it('na marca do teto (500) recusa com 409 document_limit_reached e não grava', async () => {
+    const { ctx, writes } = setupCount(PLATFORM_KB_LIST_LIMIT);
+    const r = await createPlatformDocument(ctx, input as never);
+    expect(r).toMatchObject({
+      ok: false,
+      status: 409,
+      code: 'document_limit_reached',
+    });
+    expect(writes()).toHaveLength(0);
+  });
+
+  it('um abaixo do teto ainda grava', async () => {
+    const { ctx, writes } = setupCount(PLATFORM_KB_LIST_LIMIT - 1);
+    const r = await createPlatformDocument(ctx, input as never);
+    expect(r).toEqual({ ok: true, data: { id: DOC, status: 'pending' } });
+    expect(writes().some((o) => o.table === 'platform_kb_documents')).toBe(
+      true
+    );
+  });
+
+  it('erro ao contar não deixa passar (falha fechada)', async () => {
+    const fake = makeFakeDb((op: RecordedOp) =>
+      op.table === 'platform_kb_documents' &&
+      !op.filters.some(([k]) => k === 'content_hash')
+        ? { error: { message: 'boom' } }
+        : { data: null }
+    );
+    const r = await createPlatformDocument(
+      consoleAdminCtx(fake.db, OWNER),
+      input as never
+    );
+    expect(r).toMatchObject({ ok: false, status: 500 });
+    expect(fake.writes()).toHaveLength(0);
   });
 });
 

@@ -491,6 +491,30 @@ async function logTestUsage(
   });
 }
 
+/**
+ * Rastro do ping (F4B-4): quem gastou tokens da chave da plataforma, com que
+ * modelo e se passou. Nunca a chave. Só quando o provedor foi chamado (sem
+ * chave nenhuma, nada foi gasto).
+ */
+async function auditTest(
+  ctx: AssistantAdminCtx,
+  provider: AiProvider,
+  model: string,
+  failureCode?: string
+): Promise<void> {
+  await writePlatformAudit(ctx.db, {
+    actor: ctx.actor,
+    action: 'assistant.test',
+    payload: {
+      provider,
+      model,
+      ok: failureCode === undefined,
+      ...(failureCode ? { code: failureCode } : null),
+      ...(ctx.keyId ? { keyId: ctx.keyId } : null),
+    },
+  });
+}
+
 export async function testAssistantProvider(
   ctx: AssistantAdminCtx,
   input: ProviderTestInput
@@ -550,7 +574,15 @@ export async function testAssistantProvider(
   } catch (err) {
     // O provedor pode ter cobrado mesmo falhando: conta o que reportou.
     await logTestUsage(ctx, provider, model, partialOf(err)?.usage ?? null);
-    return aiFailure(err);
+    const failure = aiFailure(err);
+    await auditTest(
+      ctx,
+      provider,
+      model,
+      failure.ok ? undefined : failure.code
+    );
+    return failure;
   }
+  await auditTest(ctx, provider, model);
   return { ok: true, data: { ok: true, provider, model } };
 }

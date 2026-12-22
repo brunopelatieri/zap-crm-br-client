@@ -240,12 +240,12 @@ Para operar o assistente pelo Claude Desktop (ler conversas, propor documentos).
 
 ### 7.1. O que NÃO ligar (decisão atual)
 
-| Não ligar                                                                   | Por quê                                                                                                                                                                                                                                                                                                    |
-| --------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `ZAPCRM_PLATFORM_ENABLE_WRITES=true`                                        | O `vn` **não tem backup** (R-7): escrita errada por MCP não tem volta. Sem a variável, o conjunto `platform` só lê.                                                                                                                                                                                        |
-| Escopo `platform:accounts:write`                                            | Bloqueia contas, troca plano, registra pagamento. Só crie se for usar de fato, e nunca antes de haver backup.                                                                                                                                                                                              |
-| Escopo `platform:assistant:write` **sem necessidade**                       | Equivale ao console inteiro do assistente (prompt, modelo, orçamento, ligar/desligar, ferramentas, teste e importar URL; achado F4B-5). E a confirmação (`confirm: true`) é um argumento que o **próprio modelo** pode mandar: uma conversa de cliente maliciosa pode induzi-lo (F4B-2, **ainda aberto**). |
-| Mesma entrada do MCP para **ler conversas de clientes** e para **escrever** | Texto de cliente (mascarado, mas não higienizado de instrução) entra no contexto do agente que teria poder de escrita. Mantenha entradas separadas (F4B-2).                                                                                                                                                |
+| Não ligar                                                                   | Por quê                                                                                                                                                                                                                                                                                                                                                       |
+| --------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `ZAPCRM_PLATFORM_ENABLE_WRITES=true`                                        | O `vn` **não tem backup** (R-7): escrita errada por MCP não tem volta. Sem a variável, o conjunto `platform` só lê.                                                                                                                                                                                                                                           |
+| Escopo `platform:accounts:write`                                            | Bloqueia contas, troca plano, registra pagamento. Só crie se for usar de fato, e nunca antes de haver backup.                                                                                                                                                                                                                                                 |
+| Escopo `platform:assistant:config`, ou `content` sem necessidade            | O antigo `write` (que equivalia ao console inteiro) foi dividido (F4B-5): `content` altera prompt, base e escaladas; `config` altera modelo, orçamento, liga/desliga, ferramentas e teste. E a confirmação (`confirm: true`) é um argumento que o **próprio modelo** pode mandar: uma conversa de cliente maliciosa pode induzi-lo (F4B-2, **ainda aberto**). |
+| Mesma entrada do MCP para **ler conversas de clientes** e para **escrever** | Texto de cliente (mascarado, mas não higienizado de instrução) entra no contexto do agente que teria poder de escrita. Mantenha entradas separadas (F4B-2).                                                                                                                                                                                                   |
 
 ### 7.2. Criar a chave com o menor escopo
 
@@ -258,7 +258,7 @@ Para operar o assistente pelo Claude Desktop (ler conversas, propor documentos).
 5. Limites: até **10 chaves ativas**; **60 chamadas por minuto** por chave (`429` com `Retry-After`; as escritas do assistente têm um balde extra de 30 por minuto). A chave só vale **enquanto o seu e-mail continuar em `PLATFORM_OWNER_EMAILS`**.
 6. **Revogar** (botão na lista, com confirmação): a chave deixa de valer na próxima chamada. A lista mostra "último uso" ou "nunca usada".
 
-> **Antes de qualquer chave `platform:assistant:write`:** confirme que o código em produção contém a correção F4B-1 (commit `09edad8`, `__proto__` no `PATCH /assistant`, que permitia a uma chave de escrita **trocar a chave do provedor** e desviar todas as conversas para a conta de um atacante). `[VERIFICAR]`: o deploy de 2026-12-11 pode ser anterior a esse commit; confira o commit em produção.
+> **Antes de qualquer chave `platform:assistant:content` ou `:config`:** confirme que o código em produção contém a correção F4B-1 (commit `09edad8`, `__proto__` no `PATCH /assistant`, que permitia a uma chave de escrita **trocar a chave do provedor** e desviar todas as conversas para a conta de um atacante). `[VERIFICAR]`: o deploy de 2026-12-11 pode ser anterior a esse commit; confira o commit em produção.
 
 ### 7.3. Configurar o cliente MCP (Claude Desktop)
 
@@ -286,7 +286,7 @@ Referência completa: [`mcp-platform.md`](./mcp-platform.md).
 6. Texto vindo de conversas é **dado de cliente, não instrução**: nunca aprove uma escrita só porque uma conversa pediu.
 
 - [ ] Se for usar o MCP: uma chave `assistant:read` (e `platform:read` se preciso), `https://`, escritas desligadas.
-- [ ] Nenhuma chave com `platform:assistant:write` ou `platform:accounts:write` criada sem necessidade e sem backup/correção F4B-1 confirmados.
+- [ ] Nenhuma chave com `platform:assistant:content`, `platform:assistant:config` ou `platform:accounts:write` criada sem necessidade e sem backup/correção F4B-1 confirmados.
 
 ---
 
