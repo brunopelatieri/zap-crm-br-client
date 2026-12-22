@@ -255,7 +255,7 @@ describe('package metadata (M-14, M-15)', () => {
     // Every env var it sets is one loadConfig understands.
     for (const name of Object.keys(manifest.server.mcp_config.env)) {
       expect(name).toMatch(
-        /^ZAPCRM_(BASE_URL|API_KEY|TOOLSETS|TIMEOUT_MS|ENABLE_(WRITES|CONFIG|DELETES|BROADCASTS))$/
+        /^ZAPCRM_(BASE_URL|API_KEY|PLATFORM_KEY|TOOLSETS|TIMEOUT_MS|(PLATFORM_)?ENABLE_(WRITES|CONFIG|DELETES|BROADCASTS))$/
       );
     }
   });

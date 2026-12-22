@@ -54,6 +54,13 @@ No Claude Desktop, **Settings → Extensions**, arraste o arquivo para a
 janela e preencha a URL da instância e a chave (campo sensível, guardado
 fora do JSON). Conjuntos e travas aparecem como opções da extensão.
 
+Só o proprietário da instância: os campos **Chave da plataforma** e
+**Permitir escritas da plataforma** ligam o conjunto `platform`
+(contas e assistente da plataforma). As escritas ficam desligadas por
+padrão, a URL tem de ser `https://` com essa chave e a entrada de
+escrita deve ser separada da de leitura. Detalhes e escopos em
+[`mcp-platform.md`](./mcp-platform.md#extensão-mcpb-claude-desktop).
+
 ### `npx` (depois da publicação)
 
 ```jsonc
