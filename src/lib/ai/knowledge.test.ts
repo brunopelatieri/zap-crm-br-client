@@ -36,6 +36,8 @@ interface FakeState {
   hybrid: unknown[];
   hybridError: { message: string } | null;
   chunkCount: number;
+  countError: { code?: string; message: string } | null;
+  countThrows: boolean;
   rpcCalls: RpcCall[];
   inserted: Record<string, unknown>[] | null;
   insertCalls: number;
@@ -47,6 +49,8 @@ function makeDb() {
     hybrid: [],
     hybridError: null,
     chunkCount: 5, // account has a non-empty KB by default
+    countError: null,
+    countThrows: false,
     rpcCalls: [],
     inserted: null,
     insertCalls: 0,
@@ -66,7 +70,14 @@ function makeDb() {
     from: () => ({
       // retrieveKnowledge's empty-KB count guard.
       select: () => ({
-        eq: () => Promise.resolve({ count: state.chunkCount, error: null }),
+        eq: () => {
+          if (state.countThrows) throw new Error('network');
+          return Promise.resolve(
+            state.countError
+              ? { count: null, error: state.countError }
+              : { count: state.chunkCount, error: null }
+          );
+        },
       }),
       delete: () => {
         const chain = {
@@ -309,6 +320,62 @@ describe('retrieveKnowledge', () => {
       'plano'
     );
     expect(out).toHaveLength(1);
+  });
+
+  describe('when the chunk count fails (SPEC 092 D-11)', () => {
+    it('reports searchFailed instead of "nothing matched" and logs only the code', async () => {
+      const { db, state } = makeDb();
+      state.countError = { code: '57014', message: 'canceling statement' };
+      const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const search = await searchKnowledge(
+        db,
+        'acct',
+        { embeddingsTarget: T },
+        'plano'
+      );
+      expect(search).toMatchObject({
+        hits: [],
+        searchFailed: true,
+        knowledgeEmpty: false,
+      });
+      // Nem embedding nem RPC: a base nem foi consultada.
+      expect(h.embedTexts).not.toHaveBeenCalled();
+      expect(names(state)).toEqual([]);
+      expect(errSpy).toHaveBeenCalledWith('[ai knowledge] chunk count failed', {
+        code: '57014',
+      });
+      errSpy.mockRestore();
+    });
+
+    it('also reports searchFailed when the count itself throws', async () => {
+      const { db, state } = makeDb();
+      state.countThrows = true;
+      const errSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+      const search = await searchKnowledge(
+        db,
+        'acct',
+        { embeddingsTarget: T },
+        'plano'
+      );
+      expect(search.searchFailed).toBe(true);
+      expect(search.hits).toEqual([]);
+      errSpy.mockRestore();
+    });
+
+    it('an empty base is still knowledgeEmpty, not a failure', async () => {
+      const { db, state } = makeDb();
+      state.chunkCount = 0;
+      const search = await searchKnowledge(
+        db,
+        'acct',
+        { embeddingsTarget: T },
+        'plano'
+      );
+      expect(search).toMatchObject({
+        searchFailed: false,
+        knowledgeEmpty: true,
+      });
+    });
   });
 
   describe('when the hybrid RPC fails', () => {

@@ -6,7 +6,7 @@ import {
   rateLimitResponse,
   RATE_LIMITS,
 } from '@/lib/rate-limit';
-import { loadAiConfig } from '@/lib/ai/config';
+import { loadAiConfig, toConfigLoadError } from '@/lib/ai/config';
 import { supabaseAdmin } from '@/lib/ai/admin-client';
 import { callProvider } from '@/lib/ai/generate';
 import { AiError } from '@/lib/ai/types';
@@ -39,11 +39,7 @@ export async function POST() {
     const config = await loadAiConfig(supabaseAdmin(), accountId, {
       requireActive: false,
     }).catch((err) => {
-      console.error('[ai/tools/test] loadAiConfig error:', err);
-      throw new AiError('Stored API key could not be decrypted.', {
-        code: 'key_decrypt_failed',
-        status: 400,
-      });
+      throw toConfigLoadError(err, 'ai/tools/test');
     });
     if (!config) {
       return NextResponse.json(

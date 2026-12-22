@@ -21,6 +21,7 @@ import {
   normalizeFaqPairs,
   parseFaqText,
 } from '@/lib/ai/ingest/faq';
+import { saveDocumentEdit } from '@/lib/ai/ingest/document-edit';
 import { hashContent } from '@/lib/ai/ingest/indexer';
 import {
   ingestErrorResponse,
@@ -76,6 +77,9 @@ export async function GET(_request: Request, { params }: Params) {
  * re-index. A changed title or text sets the document back to `pending`
  * (the title is prefixed to every chunk, D-12) unless the content hash
  * says nothing changed (idempotence, §5.2); indexing runs in `after()`.
+ * A document that is being indexed right now only gets the new text saved
+ * (the running indexer notices the swap and requeues itself, SPEC 092 D-10);
+ * `409 index_busy` if another run keeps winning the race.
  */
 export async function PATCH(request: Request, { params }: Params) {
   try {
@@ -165,10 +169,28 @@ export async function PATCH(request: Request, { params }: Params) {
       }
 
       if (reindex) {
-        update.status = 'pending';
-        update.index_attempts = 0;
-        update.index_error = null;
-        update.index_started_at = null;
+        // SPEC 092 D-10: nunca cria uma segunda execução sobre um documento
+        // que está `indexing` agora (ver `document-edit.ts`).
+        const saved = await saveDocumentEdit(supabase, accountId, id, update);
+        if (saved.kind === 'error') {
+          return NextResponse.json(
+            { error: 'Failed to update document' },
+            { status: 500 }
+          );
+        }
+        if (saved.kind === 'not_found')
+          return NextResponse.json({ error: 'Not found' }, { status: 404 });
+        if (saved.kind === 'busy') {
+          return NextResponse.json(
+            {
+              error: 'Document is being indexed. Try again in a few seconds.',
+              code: 'index_busy',
+            },
+            { status: 409 }
+          );
+        }
+        if (saved.kind === 'requeue') scheduleIndexing(accountId, [id]);
+        return NextResponse.json({ success: true, reindexed: true });
       }
 
       const { data: updated, error } = await supabase
@@ -188,7 +210,6 @@ export async function PATCH(request: Request, { params }: Params) {
       if (!updated)
         return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
-      if (reindex) scheduleIndexing(accountId, [id]);
       return NextResponse.json({ success: true, reindexed: reindex });
     } catch (err) {
       if (err instanceof IngestError) return ingestErrorResponse(err);

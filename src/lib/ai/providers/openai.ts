@@ -5,6 +5,7 @@ import {
   normalizeUsage,
   parseOpenAiChoice,
   providerHttpError,
+  readJsonBody,
   toNetworkError,
   toOpenAiMessages,
   toOpenAiTools,
@@ -62,7 +63,7 @@ export async function generateOpenAi(
     throw await providerHttpError('OpenAI', res);
   }
 
-  const data = (await res.json().catch(() => null)) as OpenAiResponse | null;
+  const data = (await readJsonBody(res)) as OpenAiResponse | null;
   const { text, toolCalls, finishReason } = parseOpenAiChoice(data);
   // A pure tool step has no text; a step with neither is an error.
   if (toolCalls.length === 0 && !text.trim()) {

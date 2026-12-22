@@ -119,7 +119,13 @@ describe('indexPendingPlatformDocuments', () => {
     const { db, ops } = makeDb();
     const counts = await indexPendingPlatformDocuments(db, ['pdoc-1']);
 
-    expect(counts).toEqual({ ready: 1, retry: 0, error: 0, skipped: 0 });
+    expect(counts).toEqual({
+      ready: 1,
+      retry: 0,
+      error: 0,
+      skipped: 0,
+      requeued: 0,
+    });
     expect(new Set(ops.map((o) => o.table))).toEqual(
       new Set(['platform_kb_documents'])
     );

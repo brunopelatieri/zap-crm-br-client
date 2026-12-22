@@ -55,12 +55,22 @@ export interface IndexRow {
   title: string;
   source_type: string;
   content: string;
+  /**
+   * Hash do texto no momento da reivindicação (SPEC 092 D-10): o fechamento
+   * exige o mesmo valor. `undefined` = o backend não seleciona a coluna
+   * (base do produto); aí só o título é conferido.
+   */
+  content_hash?: string | null;
   status: string;
   index_attempts: number;
   index_started_at: string | null;
 }
 
-export type IndexOutcome = 'ready' | 'retry' | 'error' | 'skipped';
+/**
+ * `requeued`: o título ou o texto mudou durante a execução; o documento voltou
+ * a `pending` para ser indexado de novo (SPEC 092 D-10).
+ */
+export type IndexOutcome = 'ready' | 'retry' | 'error' | 'skipped' | 'requeued';
 
 export interface EmbeddingsLoad {
   target: EmbeddingsTarget | null;
@@ -124,27 +134,83 @@ async function claim(
   return data as unknown as IndexRow;
 }
 
+/**
+ * Grava o estado final. Devolve `false` quando o documento NÃO casou mais com
+ * a reivindicação (mudou de dono, voltou a `pending`, ou o título/texto foi
+ * trocado enquanto indexávamos); erro do banco só vai ao log e devolve `true`
+ * (nada a requeue: o documento fica `indexing` e a varredura o retoma).
+ */
 async function finish(
   db: SupabaseClient,
   backend: IndexBackend,
   doc: IndexRow,
   patch: Record<string, unknown>
-): Promise<void> {
+): Promise<boolean> {
   // Só escreve se o documento continua do MESMO claim: um PATCH que voltou
   // o documento a `pending` enquanto indexávamos não é sobrescrito. A
   // guarda é o nº de tentativas (inteiro, cada claim o incrementa), e não o
   // timestamp: igualdade de timestamptz depende do formato que o banco
   // devolve e do arredondamento, e um empate falho deixaria o documento
   // em `indexing` até a varredura.
-  const { error } = await db
+  //
+  // SPEC 092 D-10: o PATCH também pode trocar título e texto SEM voltar o
+  // documento a `pending` (a execução em curso "vê a troca"); então o
+  // fechamento exige o mesmo título e o mesmo hash da reivindicação. Sem isso
+  // o documento ficaria `ready` com fatias do texto antigo.
+  let q = db
     .from(backend.documentsTable)
     .update(patch)
     .eq('id', doc.id)
     .eq('status', 'indexing')
-    .eq('index_attempts', doc.index_attempts);
+    .eq('index_attempts', doc.index_attempts)
+    .eq('title', doc.title);
+  if (doc.content_hash !== undefined) {
+    q =
+      doc.content_hash === null
+        ? q.is('content_hash', null)
+        : q.eq('content_hash', doc.content_hash);
+  }
+  const { data, error } = await q.select('id').maybeSingle();
   if (error) {
     console.error(`${backend.logTag} could not record indexing state:`, error);
+    return true;
   }
+  return data !== null && data !== undefined;
+}
+
+/**
+ * O fechamento não casou: se o documento ainda é desta execução (continua
+ * `indexing` com a mesma contagem de tentativas), devolve-o a `pending` com a
+ * conta zerada para ser indexado de novo com o texto atual. Se não é mais
+ * (outra execução ou um reindex é dono), `skipped`.
+ */
+async function requeueChanged(
+  db: SupabaseClient,
+  backend: IndexBackend,
+  doc: IndexRow
+): Promise<IndexOutcome> {
+  const { data, error } = await db
+    .from(backend.documentsTable)
+    .update({
+      status: 'pending',
+      index_attempts: 0,
+      index_error: null,
+      index_started_at: null,
+    })
+    .eq('id', doc.id)
+    .eq('status', 'indexing')
+    .eq('index_attempts', doc.index_attempts)
+    .select('id')
+    .maybeSingle();
+  if (error) {
+    console.error(`${backend.logTag} could not requeue document:`, error);
+    return 'skipped';
+  }
+  if (!data) return 'skipped';
+  console.log(`${backend.logTag} document changed during indexing, requeued`, {
+    documentId: doc.id,
+  });
+  return 'requeued';
 }
 
 /** Indexa um documento JÁ reivindicado e grava o estado final. */
@@ -155,28 +221,33 @@ async function runClaimed(
   embeddings: EmbeddingsLoad
 ): Promise<IndexOutcome> {
   const exhausted = doc.index_attempts >= MAX_INDEX_ATTEMPTS;
-  const failure = (code: string): Promise<IndexOutcome> =>
-    finish(
-      db,
-      backend,
-      doc,
+  // `null` = o fechamento casou; senão, o documento mudou: `requeued`/`skipped`.
+  const settle = async (
+    patch: Record<string, unknown>
+  ): Promise<IndexOutcome | null> =>
+    (await finish(db, backend, doc, patch))
+      ? null
+      : requeueChanged(db, backend, doc);
+  const failure = async (code: string): Promise<IndexOutcome> =>
+    (await settle(
       exhausted
         ? { status: 'error', index_error: code, index_started_at: null }
         : { status: 'pending', index_error: code, index_started_at: null }
-    ).then(() => (exhausted ? 'error' : 'retry'));
+    )) ?? (exhausted ? 'error' : 'retry');
 
   try {
     const result = await backend.ingest(doc, embeddings);
 
     if (result.chunkCount === 0) {
       // Sem fatia não há o que tentar de novo.
-      await finish(db, backend, doc, {
-        status: 'error',
-        index_error: 'empty_text',
-        chunk_count: 0,
-        index_started_at: null,
-      });
-      return 'error';
+      return (
+        (await settle({
+          status: 'error',
+          index_error: 'empty_text',
+          chunk_count: 0,
+          index_started_at: null,
+        })) ?? 'error'
+      );
     }
 
     if (result.embedError) {
@@ -187,20 +258,22 @@ async function runClaimed(
           : result.embedError
       );
       // As fatias léxicas ficaram gravadas: a busca por palavra já funciona.
-      await finish(db, backend, doc, { chunk_count: result.chunkCount });
+      const changed = await settle({ chunk_count: result.chunkCount });
+      if (changed) return changed;
       return failure(embeddingsErrorCode(result.embedError));
     }
 
-    await finish(db, backend, doc, {
-      status: 'ready',
-      // Chave de embeddings ilegível: indexou só por palavras e diz isso.
-      index_error: embeddings.corrupt ? 'embeddings_key_unreadable' : null,
-      index_attempts: 0,
-      index_started_at: null,
-      chunk_count: result.chunkCount,
-      indexed_at: new Date().toISOString(),
-    });
-    return 'ready';
+    return (
+      (await settle({
+        status: 'ready',
+        // Chave de embeddings ilegível: indexou só por palavras e diz isso.
+        index_error: embeddings.corrupt ? 'embeddings_key_unreadable' : null,
+        index_attempts: 0,
+        index_started_at: null,
+        chunk_count: result.chunkCount,
+        indexed_at: new Date().toISOString(),
+      })) ?? 'ready'
+    );
   } catch (err) {
     console.error(
       `${backend.logTag} indexing failed for document ${doc.id} (attempt ${doc.index_attempts}):`,
@@ -211,7 +284,7 @@ async function runClaimed(
 }
 
 function emptyCounts(): Record<IndexOutcome, number> {
-  return { ready: 0, retry: 0, error: 0, skipped: 0 };
+  return { ready: 0, retry: 0, error: 0, skipped: 0, requeued: 0 };
 }
 
 /**
@@ -233,7 +306,7 @@ export async function indexPendingWith(
   const counts = emptyCounts();
   try {
     let embeddings: EmbeddingsLoad | null = preload ? await preload() : null;
-    for (const id of documentIds) {
+    const processOne = async (id: string): Promise<IndexOutcome> => {
       let q = db
         .from(backend.documentsTable)
         .select(backend.rowColumns)
@@ -245,12 +318,16 @@ export async function indexPendingWith(
       const claimed = row
         ? await claim(db, backend, row, now, new Date(now.getTime()))
         : null;
-      if (!claimed) {
-        counts.skipped++;
-        continue;
-      }
+      if (!claimed) return 'skipped';
       embeddings ??= await backend.loadEmbeddings(claimed);
-      counts[await runClaimed(db, backend, claimed, embeddings)]++;
+      return runClaimed(db, backend, claimed, embeddings);
+    };
+    for (const id of documentIds) {
+      const outcome = await processOne(id);
+      counts[outcome]++;
+      // O texto mudou no meio: indexa de novo, UMA vez, nesta mesma chamada
+      // (SPEC 092 D-10). Se mudar outra vez, o próximo ciclo da varredura pega.
+      if (outcome === 'requeued') counts[await processOne(id)]++;
     }
   } catch (err) {
     console.error(`${backend.logTag} indexing batch failed:`, err);
@@ -342,7 +419,7 @@ export async function sweepWith(
       }
       const outcome = await runClaimed(db, backend, claimed, embeddings);
       if (outcome === 'ready') result.ready++;
-      else if (outcome === 'retry') result.retried++;
+      else if (outcome === 'retry' || outcome === 'requeued') result.retried++;
       else result.failed++;
     }
   } catch (err) {
@@ -359,7 +436,7 @@ function accountIndexBackend(db: SupabaseClient): IndexBackend {
   return {
     documentsTable: 'ai_knowledge_documents',
     rowColumns:
-      'id, account_id, title, source_type, content, status, index_attempts, index_started_at',
+      'id, account_id, title, source_type, content, content_hash, status, index_attempts, index_started_at',
     logTag: '[ai knowledge]',
     embeddingsKey: (row) => row.account_id ?? '',
     loadEmbeddings: (row) => loadEmbeddingsTarget(db, row.account_id ?? ''),

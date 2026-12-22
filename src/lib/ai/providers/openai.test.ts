@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { generateOpenAi } from './openai';
+import { failingBodyResponse } from './body-test-helpers';
 import { MAX_OUTPUT_TOKENS } from '../defaults';
 import { AiError, type ToolSpec } from '../types';
 
@@ -140,6 +141,37 @@ describe('generateOpenAi', () => {
     await generateOpenAi({ ...ARGS, tools: [] });
     expect(sentBody()).not.toHaveProperty('tools');
     expect(sentBody()).not.toHaveProperty('tool_choice');
+  });
+
+  it('a body whose reading fails on the deadline is a timeout, not empty_response (SPEC 092 D-14)', async () => {
+    fetchMock.mockImplementation(async () =>
+      failingBodyResponse(
+        new DOMException('The operation timed out.', 'TimeoutError')
+      )
+    );
+    await expect(generateOpenAi(ARGS)).rejects.toMatchObject({
+      code: 'timeout',
+      status: 504,
+    });
+  });
+
+  it('a body whose reading fails on the network is network_error (SPEC 092 D-14)', async () => {
+    fetchMock.mockImplementation(async () =>
+      failingBodyResponse(new TypeError('terminated'))
+    );
+    await expect(generateOpenAi(ARGS)).rejects.toMatchObject({
+      code: 'network_error',
+      status: 502,
+    });
+  });
+
+  it('a malformed JSON body is still empty_response (SPEC 092 D-14)', async () => {
+    fetchMock.mockImplementation(
+      async () => new Response('<html>oops', { status: 200 })
+    );
+    await expect(generateOpenAi(ARGS)).rejects.toMatchObject({
+      code: 'empty_response',
+    });
   });
 
   it('rejects a response with neither text nor tool calls as empty_response', async () => {

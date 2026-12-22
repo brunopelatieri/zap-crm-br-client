@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import fs from 'node:fs';
 import path from 'node:path';
 
@@ -22,6 +22,10 @@ const h = vi.hoisted(() => ({
     filters: [string, unknown][];
   }[],
   insertError: null as null | { message: string },
+  // Roda antes de cada UPDATE em ai_knowledge_documents (n = 1, 2, ...): simula a
+  // execução de indexação mudando o documento entre dois passos da rota.
+  beforeUpdate: null as null | ((n: number, rows: Row[]) => void),
+  updateCount: 0,
   afters: [] as (() => Promise<void> | void)[],
   indexPending: vi.fn(),
   target: { target: null as unknown, corrupt: false },
@@ -32,15 +36,18 @@ const h = vi.hoisted(() => ({
 function fakeSupabase() {
   const from = (table: string) => {
     const filters: [string, unknown][] = [];
+    const preds: ((r: Row) => boolean)[] = [];
     const orExpressions = h.orExpressions;
     let pendingUpdate: Row | null = null;
     let pendingInsert: Row | null = null;
     const rows = () =>
-      (h.tables[table] ?? []).filter((r) =>
-        filters.every(([k, v]) =>
-          Array.isArray(v) ? v.includes(r[k]) : r[k] === v
+      (h.tables[table] ?? [])
+        .filter((r) =>
+          filters.every(([k, v]) =>
+            Array.isArray(v) ? v.includes(r[k]) : r[k] === v
+          )
         )
-      );
+        .filter((r) => preds.every((p) => p(r)));
     const exec = () => {
       if (pendingInsert) {
         if (h.insertError) return { data: null, error: h.insertError };
@@ -50,6 +57,10 @@ function fakeSupabase() {
         return { data: row, error: null };
       }
       if (pendingUpdate) {
+        if (table === 'ai_knowledge_documents') {
+          h.updateCount++;
+          h.beforeUpdate?.(h.updateCount, h.tables[table] ?? []);
+        }
         h.writes.push({
           op: 'update',
           payload: pendingUpdate,
@@ -71,10 +82,33 @@ function fakeSupabase() {
         filters.push([k, v]);
         return chain;
       },
-      // O `or` do PostgREST não é interpretado aqui: só registrado, para o
-      // teste conferir que a rota o mandou. (Fica de fora do filtro de linhas.)
+      neq: (k: string, v: unknown) => {
+        preds.push((r) => r[k] !== v);
+        return chain;
+      },
+      gte: (k: string, v: string) => {
+        preds.push((r) => r[k] != null && String(r[k]) >= v);
+        return chain;
+      },
+      // `or` plano do PostgREST (`col.op.valor,col.op.valor`): registrado, para
+      // o teste conferir o que a rota mandou, e interpretado (eq, neq, lt, gte).
       or: (expr: string) => {
         orExpressions.push(expr);
+        const terms = expr.split(',').map((t) => {
+          const [col, op, ...rest] = t.split('.');
+          return { col, op, val: rest.join('.') };
+        });
+        preds.push((r) =>
+          terms.some(({ col, op, val }) => {
+            const v = r[col];
+            if (op === 'eq') return v === val;
+            if (op === 'neq') return v !== val;
+            if (v == null) return false;
+            if (op === 'lt') return String(v) < val;
+            if (op === 'gte') return String(v) >= val;
+            return false;
+          })
+        );
         return chain;
       },
       order: () => chain,
@@ -650,6 +684,118 @@ describe('PATCH /api/ai/knowledge/[id]', () => {
     h.tables.ai_knowledge_documents[0].source_type = 'faq';
     await patch({ pairs: [{ question: 'P?', answer: 'R' }] });
     expect(h.writes[0].payload.content).toBe('Q: P?\nA: R');
+  });
+
+  describe('D-10: edit while indexing', () => {
+    const minutesAgo = (m: number) =>
+      new Date(Date.now() - m * 60_000).toISOString();
+    const row = () => h.tables.ai_knowledge_documents[0];
+
+    beforeEach(() => {
+      h.updateCount = 0;
+      h.beforeUpdate = null;
+    });
+    afterEach(() => {
+      h.beforeUpdate = null;
+    });
+
+    it('a document indexing now saves the text and does NOT requeue it', async () => {
+      Object.assign(row(), {
+        status: 'indexing',
+        index_started_at: minutesAgo(1),
+        index_attempts: 1,
+      });
+      const res = await patch({ content: 'texto novo' });
+      expect(res.status).toBe(200);
+      expect(await res.json()).toEqual({ success: true, reindexed: true });
+      // A execução em curso vê a troca; o status e a contagem não mudam.
+      expect(row()).toMatchObject({
+        content: 'texto novo',
+        content_hash: hashContent('texto novo'),
+        status: 'indexing',
+        index_attempts: 1,
+      });
+      expect(h.afters).toHaveLength(0);
+    });
+
+    it('a stale indexing document (over 10 minutes) goes back to pending and is re-indexed', async () => {
+      Object.assign(row(), {
+        status: 'indexing',
+        index_started_at: minutesAgo(20),
+        index_attempts: 2,
+      });
+      const res = await patch({ content: 'texto novo' });
+      expect(await res.json()).toEqual({ success: true, reindexed: true });
+      expect(row()).toMatchObject({
+        content: 'texto novo',
+        status: 'pending',
+        index_attempts: 0,
+        index_started_at: null,
+      });
+      expect(h.afters).toHaveLength(1);
+    });
+
+    it('tags saved together with the edit also land while indexing', async () => {
+      Object.assign(row(), {
+        status: 'indexing',
+        index_started_at: minutesAgo(1),
+      });
+      await patch({ title: 'Outro título', tags: 'a' });
+      expect(row()).toMatchObject({
+        title: 'Outro título',
+        tags: ['a'],
+        status: 'indexing',
+      });
+    });
+
+    it('retries once when the run finishes between the two steps', async () => {
+      Object.assign(row(), {
+        status: 'indexing',
+        index_started_at: minutesAgo(1),
+      });
+      // A execução termina entre o passo 1 e o 2: no passo 2 já é `ready`.
+      h.beforeUpdate = (n, rows) => {
+        if (n === 2) rows[0].status = 'ready';
+      };
+      const res = await patch({ content: 'texto novo' });
+      expect(await res.json()).toEqual({ success: true, reindexed: true });
+      expect(row()).toMatchObject({ status: 'pending', content: 'texto novo' });
+      expect(h.afters).toHaveLength(1);
+    });
+
+    it('returns 409 index_busy when another run starts again after the retries', async () => {
+      Object.assign(row(), {
+        status: 'indexing',
+        index_started_at: minutesAgo(1),
+      });
+      h.beforeUpdate = (n, rows) => {
+        if (n === 2) rows[0].status = 'ready'; // termina antes do passo 2
+        if (n === 3) {
+          // outra execução começa antes da repetição do passo 1
+          rows[0].status = 'indexing';
+          rows[0].index_started_at = new Date().toISOString();
+        }
+      };
+      const res = await patch({ content: 'texto novo' });
+      expect(res.status).toBe(409);
+      expect(await res.json()).toEqual({
+        error: 'Document is being indexed. Try again in a few seconds.',
+        code: 'index_busy',
+      });
+      expect(h.afters).toHaveLength(0);
+    });
+
+    it('returns 404 when the document disappears during the retries', async () => {
+      Object.assign(row(), {
+        status: 'indexing',
+        index_started_at: minutesAgo(1),
+      });
+      h.beforeUpdate = (n, rows) => {
+        if (n === 2) rows[0].status = 'ready';
+        if (n === 3) rows.splice(0, 1);
+      };
+      expect((await patch({ content: 'texto novo' })).status).toBe(404);
+    });
   });
 
   it('GET returns the pairs of a faq document', async () => {

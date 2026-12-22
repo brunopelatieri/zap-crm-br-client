@@ -1,10 +1,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { decrypt } from '@/lib/whatsapp/encryption';
-import type {
-  AiConfig,
-  AiProvider,
-  EmbeddingsProvider,
-  EmbeddingsTarget,
+import {
+  AiError,
+  type AiConfig,
+  type AiProvider,
+  type EmbeddingsProvider,
+  type EmbeddingsTarget,
 } from './types';
 import { resolveEmbeddingsTarget } from './embeddings';
 import { parseProviderOptions } from './provider-options';
@@ -46,9 +47,10 @@ function isMissingToolsConfig(error: unknown): boolean {
  * Load and decrypt the account's AI config for *use* (draft or
  * auto-reply). Returns `null` when there's no row or the master switch
  * (`is_active`) is off — both mean "AI is not available", which callers
- * treat identically. Throws only if the stored key can't be decrypted
- * (mismatched `ENCRYPTION_KEY`), so that distinct failure surfaces
- * rather than looking like "not configured".
+ * treat identically. Throws a typed `AiError` (SPEC 092 D-13), so the routes
+ * hand it on as it came: `key_decrypt_failed` (400) when the stored chat key
+ * can't be decrypted (mismatched `ENCRYPTION_KEY`), and `database_error`
+ * (500) when the read fails — neither looks like "not configured".
  *
  * `db` DEVE ser o cliente de service role (`supabaseAdmin()`): desde a
  * migração 111 (P-14) `authenticated` não tem SELECT em `api_key` nem em
@@ -75,7 +77,17 @@ export async function loadAiConfig(
     ({ data, error } = await select(BASE_COLUMNS));
   }
 
-  if (error) throw error;
+  if (error) {
+    // Só o código vai ao log: a mensagem do banco não é para o cliente nem
+    // para o arquivo de log.
+    console.error('[ai config] load failed', {
+      code: (error as { code?: string }).code,
+    });
+    throw new AiError('Could not load the AI configuration.', {
+      code: 'database_error',
+      status: 500,
+    });
+  }
   if (!data) return null;
 
   const row = data as unknown as AiConfigRow;
@@ -90,7 +102,10 @@ export async function loadAiConfig(
   // The embeddings key is optional and independent of the chat key —
   // a corrupt/undecryptable one should downgrade to lexical KB, not
   // take down draft/auto-reply, so decrypt failures are swallowed here.
+  // SPEC 092 D-12: nem por isso cai na chave do chat (OpenRouter): sem alvo,
+  // igual ao `loadEmbeddingsTarget` que o indexador usa.
   let embeddingsApiKey: string | null = null;
+  let embeddingsKeyUnreadable = false;
   if (row.embeddings_api_key) {
     try {
       embeddingsApiKey = decrypt(row.embeddings_api_key);
@@ -101,10 +116,19 @@ export async function loadAiConfig(
         `[ai config] embeddings key for account ${accountId} could not be decrypted — check ENCRYPTION_KEY; semantic search is disabled until it is re-entered.`
       );
       embeddingsApiKey = null;
+      embeddingsKeyUnreadable = true;
     }
   }
 
-  const apiKey = decrypt(row.api_key);
+  let apiKey: string;
+  try {
+    apiKey = decrypt(row.api_key);
+  } catch {
+    throw new AiError('Stored API key could not be decrypted.', {
+      code: 'key_decrypt_failed',
+      status: 400,
+    });
+  }
   return {
     provider: row.provider,
     model: row.model,
@@ -114,15 +138,35 @@ export async function loadAiConfig(
     autoReplyEnabled: row.auto_reply_enabled,
     autoReplyMaxPerConversation: row.auto_reply_max_per_conversation,
     handoffAgentId: row.handoff_agent_id,
-    embeddingsTarget: resolveEmbeddingsTarget({
-      provider: row.provider,
-      apiKey,
-      embeddingsProvider: row.embeddings_provider ?? 'openai',
-      embeddingsApiKey,
-    }),
+    embeddingsTarget: embeddingsKeyUnreadable
+      ? null
+      : resolveEmbeddingsTarget({
+          provider: row.provider,
+          apiKey,
+          embeddingsProvider: row.embeddings_provider ?? 'openai',
+          embeddingsApiKey,
+        }),
     providerOptions: parseProviderOptions(row.provider_options),
     toolsConfig: parseToolsConfig(row.tools_config),
   };
+}
+
+/**
+ * Para o `.catch` das rotas que chamam `loadAiConfig` (SPEC 092 D-13): repassa
+ * o `AiError` como veio; qualquer outro erro vira `database_error` 500. Só o
+ * código vai ao log, nunca a mensagem nem o erro inteiro.
+ */
+export function toConfigLoadError(err: unknown, route: string): AiError {
+  const code =
+    err && typeof err === 'object' && 'code' in err
+      ? String((err as { code?: unknown }).code)
+      : undefined;
+  console.error(`[${route}] loadAiConfig error:`, { code });
+  if (err instanceof AiError) return err;
+  return new AiError('Could not load the AI configuration.', {
+    code: 'database_error',
+    status: 500,
+  });
 }
 
 /**

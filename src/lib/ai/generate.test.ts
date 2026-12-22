@@ -18,12 +18,9 @@ function config(overrides: Partial<AiConfig> = {}): AiConfig {
   };
 }
 
+// A real `Response`: the adapters read the body with `res.text()` (SPEC 092 D-14).
 function okResponse(json: unknown): Response {
-  return {
-    ok: true,
-    status: 200,
-    json: async () => json,
-  } as unknown as Response;
+  return new Response(JSON.stringify(json), { status: 200 });
 }
 
 function errResponse(status: number, json: unknown): Response {

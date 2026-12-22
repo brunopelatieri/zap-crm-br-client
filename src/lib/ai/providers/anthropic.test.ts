@@ -2,6 +2,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { generateAnthropic } from './anthropic';
+import { failingBodyResponse } from './body-test-helpers';
 import { AiError, type AgentMessage, type ToolSpec } from '../types';
 
 // Fixtures de tool use: payload REAL da API da Anthropic, capturado em
@@ -373,6 +374,43 @@ describe('generateAnthropic — response parsing', () => {
       { id: 'toolu_9', name: 'search_knowledge', arguments: '{"query":"x"}' },
     ]);
     expect(res.finishReason).toBe('tool_calls');
+  });
+
+  it('a body whose reading fails on the deadline is a timeout, not empty_response (SPEC 092 D-14)', async () => {
+    fetchMock.mockImplementation(async () =>
+      failingBodyResponse(
+        new DOMException('The operation timed out.', 'TimeoutError')
+      )
+    );
+    await expect(
+      generateAnthropic(args([{ role: 'user', content: 'Oi' }]))
+    ).rejects.toMatchObject({
+      code: 'timeout',
+      status: 504,
+    });
+  });
+
+  it('a body whose reading fails on the network is network_error (SPEC 092 D-14)', async () => {
+    fetchMock.mockImplementation(async () =>
+      failingBodyResponse(new TypeError('terminated'))
+    );
+    await expect(
+      generateAnthropic(args([{ role: 'user', content: 'Oi' }]))
+    ).rejects.toMatchObject({
+      code: 'network_error',
+      status: 502,
+    });
+  });
+
+  it('a malformed JSON body is still empty_response (SPEC 092 D-14)', async () => {
+    fetchMock.mockImplementation(
+      async () => new Response('<html>oops', { status: 200 })
+    );
+    await expect(
+      generateAnthropic(args([{ role: 'user', content: 'Oi' }]))
+    ).rejects.toMatchObject({
+      code: 'empty_response',
+    });
   });
 
   it('throws empty_response with neither text nor tool calls', async () => {

@@ -785,6 +785,26 @@ describe('testAgent', () => {
       code: 'internal',
       status: 500,
     });
+    // SPEC 092 D-13: `loadAiConfig` now throws a typed AiError.
+    h.loadAiConfig.mockRejectedValueOnce(
+      new AiError('Could not load the AI configuration.', {
+        code: 'database_error',
+        status: 500,
+      })
+    );
+    await expect(testAgent(apiCtx(db), msgs)).rejects.toMatchObject({
+      code: 'internal',
+      status: 500,
+    });
+    h.loadAiConfig.mockRejectedValueOnce(
+      new AiError('Stored API key could not be decrypted.', {
+        code: 'key_decrypt_failed',
+        status: 400,
+      })
+    );
+    await expect(testAgent(apiCtx(db), msgs)).rejects.toMatchObject({
+      code: 'not_configured',
+    });
     h.loadAiConfig.mockResolvedValueOnce({ toolsConfig: {} });
     h.compose.mockResolvedValueOnce({ sources: [], messages: [], tools: [] });
     h.generate.mockRejectedValueOnce(

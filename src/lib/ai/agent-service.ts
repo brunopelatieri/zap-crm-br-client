@@ -638,9 +638,15 @@ export async function testAgent(
       requireActive: false,
     });
   } catch (err) {
-    // A leitura falhou (erro do PostgREST: tem `code` e `details`) → 500;
-    // senão foi o `decrypt` da chave → 409. A mensagem do erro não sai.
-    if (isDbError(err)) throw internalError('ai config load failed', err);
+    // A leitura falhou (`AiError` `database_error` do `loadAiConfig`, ou erro
+    // cru do PostgREST: tem `code` e `details`) → 500; senão foi o `decrypt`
+    // da chave → 409. A mensagem do erro não sai.
+    if (
+      (err instanceof AiError && err.code === 'database_error') ||
+      isDbError(err)
+    ) {
+      throw internalError('ai config load failed', err);
+    }
     console.error(
       '[ai agent-service] test config key unreadable:',
       (err as Error)?.name

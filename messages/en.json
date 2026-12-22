@@ -3252,6 +3252,7 @@
         "faq_invalid": "Check the pairs: every question and answer is required, with at most 200 pairs.",
         "invalid_input": "Check the fields and try again.",
         "duplicate_content": "An identical document already exists: “{title}”.",
+        "index_busy": "This document is being indexed right now. Save again in a few seconds.",
         "quota_exceeded": "Your plan’s limit of {limit} knowledge documents has been reached.",
         "generic": "Something went wrong. Try again.",
         "file_too_complex": "The file is too complex to process. Export a simpler version and try again."

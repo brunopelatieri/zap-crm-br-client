@@ -105,6 +105,28 @@ export function toNetworkError(err: unknown): AiError {
   });
 }
 
+/**
+ * Read a 2xx response body as JSON (SPEC 092 D-14). The request deadline
+ * (`AbortSignal.timeout`) can fire AFTER the headers arrived, while the body
+ * is still streaming: that rejection from `res.text()` is a typed network
+ * error (`timeout` when it is the deadline), not "the provider returned
+ * nothing". A body that arrived but is not JSON yields `null`, which the
+ * adapters report as `empty_response`.
+ */
+export async function readJsonBody(res: Response): Promise<unknown | null> {
+  let text: string;
+  try {
+    text = await res.text();
+  } catch (err) {
+    throw toNetworkError(err);
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
+}
+
 /** Which routing filter OpenRouter's 404 failed on (SPEC 089 F0 §1.4/§1.8). */
 const TOOLS_STEP = 'Filter by Tool Compatibility';
 const DATA_POLICY_STEP = 'Filter by Data Policy';

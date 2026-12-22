@@ -608,7 +608,7 @@ Adaptadores em `fetch`, sem SDK. Só o OpenRouter foi medido com chave real em t
 
 ### B.2.1 `src/lib/ai/providers/shared.ts`
 
-**Cópia literal** (394 linhas). Reaproveitável. Erros HTTP, normalização de uso e de turnos (`mergeConsecutive`, `normalizeTurnOrder`, `splitToolTail`), formato OpenAI de mensagens e ferramentas.
+**Cópia literal** (416 linhas). Reaproveitável. Erros HTTP, normalização de uso e de turnos (`mergeConsecutive`, `normalizeTurnOrder`, `splitToolTail`), formato OpenAI de mensagens e ferramentas.
 
 ```ts
 import {
@@ -716,6 +716,28 @@ export function toNetworkError(err: unknown): AiError {
     code: 'network_error',
     status: 502,
   });
+}
+
+/**
+ * Read a 2xx response body as JSON (SPEC 092 D-14). The request deadline
+ * (`AbortSignal.timeout`) can fire AFTER the headers arrived, while the body
+ * is still streaming: that rejection from `res.text()` is a typed network
+ * error (`timeout` when it is the deadline), not "the provider returned
+ * nothing". A body that arrived but is not JSON yields `null`, which the
+ * adapters report as `empty_response`.
+ */
+export async function readJsonBody(res: Response): Promise<unknown | null> {
+  let text: string;
+  try {
+    text = await res.text();
+  } catch (err) {
+    throw toNetworkError(err);
+  }
+  try {
+    return JSON.parse(text);
+  } catch {
+    return null;
+  }
 }
 
 /** Which routing filter OpenRouter's 404 failed on (SPEC 089 F0 §1.4/§1.8). */
@@ -1009,7 +1031,7 @@ export function parseOpenAiChoice(data: unknown): ParsedOpenAiChoice {
 
 ### B.2.2 `src/lib/ai/providers/openai.ts`
 
-**Cópia literal** (79 linhas). Reaproveitável. Chat Completions da OpenAI.
+**Cópia literal** (80 linhas). Reaproveitável. Chat Completions da OpenAI.
 
 ```ts
 import { AiError, type ProviderResult } from '../types';
@@ -1019,6 +1041,7 @@ import {
   normalizeUsage,
   parseOpenAiChoice,
   providerHttpError,
+  readJsonBody,
   toNetworkError,
   toOpenAiMessages,
   toOpenAiTools,
@@ -1076,7 +1099,7 @@ export async function generateOpenAi(
     throw await providerHttpError('OpenAI', res);
   }
 
-  const data = (await res.json().catch(() => null)) as OpenAiResponse | null;
+  const data = (await readJsonBody(res)) as OpenAiResponse | null;
   const { text, toolCalls, finishReason } = parseOpenAiChoice(data);
   // A pure tool step has no text; a step with neither is an error.
   if (toolCalls.length === 0 && !text.trim()) {
@@ -1095,7 +1118,7 @@ export async function generateOpenAi(
 
 ### B.2.3 `src/lib/ai/providers/anthropic.ts`
 
-**Cópia literal** (227 linhas). Reaproveitável. Messages API da Anthropic.
+**Cópia literal** (228 linhas). Reaproveitável. Messages API da Anthropic.
 
 ```ts
 import {
@@ -1110,6 +1133,7 @@ import {
   normalizeTurnOrder,
   normalizeUsage,
   providerHttpError,
+  readJsonBody,
   splitToolTail,
   toNetworkError,
   type ProviderArgs,
@@ -1289,7 +1313,7 @@ export async function generateAnthropic(
     throw await providerHttpError('Anthropic', res);
   }
 
-  const data = (await res.json().catch(() => null)) as AnthropicResponse | null;
+  const data = (await readJsonBody(res)) as AnthropicResponse | null;
   const blocks = data?.content ?? [];
   const text = blocks
     .filter((b) => b.type === 'text' && typeof b.text === 'string')
@@ -1329,7 +1353,7 @@ export async function generateAnthropic(
 
 ### B.2.4 `src/lib/ai/providers/openrouter.ts`
 
-**Cópia literal** (185 linhas). Reaproveitável, **trocando** o título fixo do aplicativo e a URL de reserva do cabeçalho `HTTP-Referer`, que são do projeto original.
+**Cópia literal** (184 linhas). Reaproveitável, **trocando** o título fixo do aplicativo e a URL de reserva do cabeçalho `HTTP-Referer`, que são do projeto original.
 
 ```ts
 import { AiError, type ProviderResult } from '../types';
@@ -1339,6 +1363,7 @@ import {
   normalizeUsage,
   parseOpenAiChoice,
   providerHttpError,
+  readJsonBody,
   toNetworkError,
   toOpenAiMessages,
   toOpenAiTools,
@@ -1458,9 +1483,7 @@ export async function generateOpenRouter(
     }
   }
 
-  const data = (await res
-    .json()
-    .catch(() => null)) as OpenRouterResponse | null;
+  const data = (await readJsonBody(res)) as OpenRouterResponse | null;
   const { text, toolCalls, finishReason, rawMessage } = parseOpenAiChoice(data);
   // A pure tool step (tool_calls with null/empty content) is a valid answer.
   if (toolCalls.length === 0 && !text.trim()) {
@@ -5038,7 +5061,7 @@ export function findDisallowedLinks(
 
 ### B.5.6 `src/lib/ai/untrusted.ts`
 
-**Cópia literal** (117 linhas). Reaproveitável. Módulo folha, sem import de outro arquivo da feature: o neutralizador único do texto de terceiros (sentinela de handoff, tags de embrulho e cabeçalho das instruções). Copie **antes** de B.5.1 e B.3.2, que o usam.
+**Cópia literal** (140 linhas). Reaproveitável. Módulo folha, sem import de outro arquivo da feature: o neutralizador único do texto de terceiros (sentinela de handoff, tags de embrulho e cabeçalho das instruções). Copie **antes** de B.5.1 e B.3.2, que o usam.
 
 ```ts
 // ============================================================
@@ -5068,6 +5091,30 @@ export const TOOL_RESULT_TAG = 'tool_result';
 
 /** Header of the admin's own instructions in the system prompt. */
 export const BUSINESS_CONTEXT_HEADER = 'Business context and instructions:';
+
+/**
+ * Header of the platform owner's instructions in the platform assistant's
+ * prompt (SPEC 091). Lives here, with the other trusted header, so the
+ * neutralizer defuses a forged copy from the same constant
+ * (`platform/assistant/compose.ts` re-exports it).
+ */
+export const PLATFORM_OWNER_HEADER = 'Instructions from the ZAP CRM BR team:';
+
+/**
+ * A trusted header as a pattern: its words in any case, with any run of
+ * whitespace between them, up to the colon (`[^:\n]{0,40}` tolerates
+ * decoration before it). Built from the constant, never from a copy of it.
+ */
+function headerPattern(header: string): RegExp {
+  const words = header
+    .replace(/:\s*$/, '')
+    .split(/\s+/)
+    .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return new RegExp(`${words.join('\\s+')}[^:\\n]{0,40}:`, 'gi');
+}
+
+const BUSINESS_HEADER_RE = headerPattern(BUSINESS_CONTEXT_HEADER);
+const PLATFORM_OWNER_HEADER_RE = headerPattern(PLATFORM_OWNER_HEADER);
 
 /** The words of the control phrase, in any case, with `-` or spaces inside. */
 // `\s*-?\s*` would be quadratic on a long run of spaces; two alternatives are not.
@@ -5130,10 +5177,8 @@ function neutralizeNormalized(n: string): string {
         /(?:<|&lt;|&#0*60;|&#x0*3c;)(\s*\/?\s*)(knowledge[\s_-]*excerpt|example|tool[\s_-]*result)/gi,
         (_m, slash: string, tag: string) => `‹${slash}${tag}`
       )
-      .replace(
-        /business\s+context\s+and\s+instructions[^:\n]{0,40}:/gi,
-        '(quoted) business context:'
-      )
+      .replace(BUSINESS_HEADER_RE, '(quoted) business context:')
+      .replace(PLATFORM_OWNER_HEADER_RE, '(quoted) team instructions:')
   );
 }
 
@@ -5144,7 +5189,8 @@ function neutralizeNormalized(n: string): string {
  *     number of brackets) becomes the inert `[HANDOFF]`;
  *   - an opening or closing tag of any wrapper the prompt uses
  *     (`knowledge_excerpt`, `example`, `tool_result`) loses its `<`;
- *   - a forged copy of the business-instructions header is defused.
+ *   - a forged copy of a trusted header (the business instructions, or the
+ *     platform owner's) is defused.
  *
  * NFKC (full-width brackets, small `<`…) and the removal of invisible format
  * characters (a zero-width space inside `knowledge_excerpt`) are applied to a
@@ -5987,7 +6033,7 @@ export function toolUsageOf(result: {
 
 ### B.6.8 `src/lib/ai/ingest/indexer.ts`
 
-**Cópia literal** (410 linhas). Reaproveitável. Reivindicação por `UPDATE` condicional, tentativas e varredura do agendador.
+**Cópia literal** (487 linhas). Reaproveitável. Reivindicação por `UPDATE` condicional, tentativas e varredura do agendador.
 
 ```ts
 import { createHash } from 'node:crypto';
@@ -6047,12 +6093,22 @@ export interface IndexRow {
   title: string;
   source_type: string;
   content: string;
+  /**
+   * Hash do texto no momento da reivindicação (SPEC 092 D-10): o fechamento
+   * exige o mesmo valor. `undefined` = o backend não seleciona a coluna
+   * (base do produto); aí só o título é conferido.
+   */
+  content_hash?: string | null;
   status: string;
   index_attempts: number;
   index_started_at: string | null;
 }
 
-export type IndexOutcome = 'ready' | 'retry' | 'error' | 'skipped';
+/**
+ * `requeued`: o título ou o texto mudou durante a execução; o documento voltou
+ * a `pending` para ser indexado de novo (SPEC 092 D-10).
+ */
+export type IndexOutcome = 'ready' | 'retry' | 'error' | 'skipped' | 'requeued';
 
 export interface EmbeddingsLoad {
   target: EmbeddingsTarget | null;
@@ -6116,27 +6172,83 @@ async function claim(
   return data as unknown as IndexRow;
 }
 
+/**
+ * Grava o estado final. Devolve `false` quando o documento NÃO casou mais com
+ * a reivindicação (mudou de dono, voltou a `pending`, ou o título/texto foi
+ * trocado enquanto indexávamos); erro do banco só vai ao log e devolve `true`
+ * (nada a requeue: o documento fica `indexing` e a varredura o retoma).
+ */
 async function finish(
   db: SupabaseClient,
   backend: IndexBackend,
   doc: IndexRow,
   patch: Record<string, unknown>
-): Promise<void> {
+): Promise<boolean> {
   // Só escreve se o documento continua do MESMO claim: um PATCH que voltou
   // o documento a `pending` enquanto indexávamos não é sobrescrito. A
   // guarda é o nº de tentativas (inteiro, cada claim o incrementa), e não o
   // timestamp: igualdade de timestamptz depende do formato que o banco
   // devolve e do arredondamento, e um empate falho deixaria o documento
   // em `indexing` até a varredura.
-  const { error } = await db
+  //
+  // SPEC 092 D-10: o PATCH também pode trocar título e texto SEM voltar o
+  // documento a `pending` (a execução em curso "vê a troca"); então o
+  // fechamento exige o mesmo título e o mesmo hash da reivindicação. Sem isso
+  // o documento ficaria `ready` com fatias do texto antigo.
+  let q = db
     .from(backend.documentsTable)
     .update(patch)
     .eq('id', doc.id)
     .eq('status', 'indexing')
-    .eq('index_attempts', doc.index_attempts);
+    .eq('index_attempts', doc.index_attempts)
+    .eq('title', doc.title);
+  if (doc.content_hash !== undefined) {
+    q =
+      doc.content_hash === null
+        ? q.is('content_hash', null)
+        : q.eq('content_hash', doc.content_hash);
+  }
+  const { data, error } = await q.select('id').maybeSingle();
   if (error) {
     console.error(`${backend.logTag} could not record indexing state:`, error);
+    return true;
   }
+  return data !== null && data !== undefined;
+}
+
+/**
+ * O fechamento não casou: se o documento ainda é desta execução (continua
+ * `indexing` com a mesma contagem de tentativas), devolve-o a `pending` com a
+ * conta zerada para ser indexado de novo com o texto atual. Se não é mais
+ * (outra execução ou um reindex é dono), `skipped`.
+ */
+async function requeueChanged(
+  db: SupabaseClient,
+  backend: IndexBackend,
+  doc: IndexRow
+): Promise<IndexOutcome> {
+  const { data, error } = await db
+    .from(backend.documentsTable)
+    .update({
+      status: 'pending',
+      index_attempts: 0,
+      index_error: null,
+      index_started_at: null,
+    })
+    .eq('id', doc.id)
+    .eq('status', 'indexing')
+    .eq('index_attempts', doc.index_attempts)
+    .select('id')
+    .maybeSingle();
+  if (error) {
+    console.error(`${backend.logTag} could not requeue document:`, error);
+    return 'skipped';
+  }
+  if (!data) return 'skipped';
+  console.log(`${backend.logTag} document changed during indexing, requeued`, {
+    documentId: doc.id,
+  });
+  return 'requeued';
 }
 
 /** Indexa um documento JÁ reivindicado e grava o estado final. */
@@ -6147,28 +6259,33 @@ async function runClaimed(
   embeddings: EmbeddingsLoad
 ): Promise<IndexOutcome> {
   const exhausted = doc.index_attempts >= MAX_INDEX_ATTEMPTS;
-  const failure = (code: string): Promise<IndexOutcome> =>
-    finish(
-      db,
-      backend,
-      doc,
+  // `null` = o fechamento casou; senão, o documento mudou: `requeued`/`skipped`.
+  const settle = async (
+    patch: Record<string, unknown>
+  ): Promise<IndexOutcome | null> =>
+    (await finish(db, backend, doc, patch))
+      ? null
+      : requeueChanged(db, backend, doc);
+  const failure = async (code: string): Promise<IndexOutcome> =>
+    (await settle(
       exhausted
         ? { status: 'error', index_error: code, index_started_at: null }
         : { status: 'pending', index_error: code, index_started_at: null }
-    ).then(() => (exhausted ? 'error' : 'retry'));
+    )) ?? (exhausted ? 'error' : 'retry');
 
   try {
     const result = await backend.ingest(doc, embeddings);
 
     if (result.chunkCount === 0) {
       // Sem fatia não há o que tentar de novo.
-      await finish(db, backend, doc, {
-        status: 'error',
-        index_error: 'empty_text',
-        chunk_count: 0,
-        index_started_at: null,
-      });
-      return 'error';
+      return (
+        (await settle({
+          status: 'error',
+          index_error: 'empty_text',
+          chunk_count: 0,
+          index_started_at: null,
+        })) ?? 'error'
+      );
     }
 
     if (result.embedError) {
@@ -6179,20 +6296,22 @@ async function runClaimed(
           : result.embedError
       );
       // As fatias léxicas ficaram gravadas: a busca por palavra já funciona.
-      await finish(db, backend, doc, { chunk_count: result.chunkCount });
+      const changed = await settle({ chunk_count: result.chunkCount });
+      if (changed) return changed;
       return failure(embeddingsErrorCode(result.embedError));
     }
 
-    await finish(db, backend, doc, {
-      status: 'ready',
-      // Chave de embeddings ilegível: indexou só por palavras e diz isso.
-      index_error: embeddings.corrupt ? 'embeddings_key_unreadable' : null,
-      index_attempts: 0,
-      index_started_at: null,
-      chunk_count: result.chunkCount,
-      indexed_at: new Date().toISOString(),
-    });
-    return 'ready';
+    return (
+      (await settle({
+        status: 'ready',
+        // Chave de embeddings ilegível: indexou só por palavras e diz isso.
+        index_error: embeddings.corrupt ? 'embeddings_key_unreadable' : null,
+        index_attempts: 0,
+        index_started_at: null,
+        chunk_count: result.chunkCount,
+        indexed_at: new Date().toISOString(),
+      })) ?? 'ready'
+    );
   } catch (err) {
     console.error(
       `${backend.logTag} indexing failed for document ${doc.id} (attempt ${doc.index_attempts}):`,
@@ -6203,7 +6322,7 @@ async function runClaimed(
 }
 
 function emptyCounts(): Record<IndexOutcome, number> {
-  return { ready: 0, retry: 0, error: 0, skipped: 0 };
+  return { ready: 0, retry: 0, error: 0, skipped: 0, requeued: 0 };
 }
 
 /**
@@ -6225,7 +6344,7 @@ export async function indexPendingWith(
   const counts = emptyCounts();
   try {
     let embeddings: EmbeddingsLoad | null = preload ? await preload() : null;
-    for (const id of documentIds) {
+    const processOne = async (id: string): Promise<IndexOutcome> => {
       let q = db
         .from(backend.documentsTable)
         .select(backend.rowColumns)
@@ -6237,12 +6356,16 @@ export async function indexPendingWith(
       const claimed = row
         ? await claim(db, backend, row, now, new Date(now.getTime()))
         : null;
-      if (!claimed) {
-        counts.skipped++;
-        continue;
-      }
+      if (!claimed) return 'skipped';
       embeddings ??= await backend.loadEmbeddings(claimed);
-      counts[await runClaimed(db, backend, claimed, embeddings)]++;
+      return runClaimed(db, backend, claimed, embeddings);
+    };
+    for (const id of documentIds) {
+      const outcome = await processOne(id);
+      counts[outcome]++;
+      // O texto mudou no meio: indexa de novo, UMA vez, nesta mesma chamada
+      // (SPEC 092 D-10). Se mudar outra vez, o próximo ciclo da varredura pega.
+      if (outcome === 'requeued') counts[await processOne(id)]++;
     }
   } catch (err) {
     console.error(`${backend.logTag} indexing batch failed:`, err);
@@ -6334,7 +6457,7 @@ export async function sweepWith(
       }
       const outcome = await runClaimed(db, backend, claimed, embeddings);
       if (outcome === 'ready') result.ready++;
-      else if (outcome === 'retry') result.retried++;
+      else if (outcome === 'retry' || outcome === 'requeued') result.retried++;
       else result.failed++;
     }
   } catch (err) {
@@ -6351,7 +6474,7 @@ function accountIndexBackend(db: SupabaseClient): IndexBackend {
   return {
     documentsTable: 'ai_knowledge_documents',
     rowColumns:
-      'id, account_id, title, source_type, content, status, index_attempts, index_started_at',
+      'id, account_id, title, source_type, content, content_hash, status, index_attempts, index_started_at',
     logTag: '[ai knowledge]',
     embeddingsKey: (row) => row.account_id ?? '',
     loadEmbeddings: (row) => loadEmbeddingsTarget(db, row.account_id ?? ''),
@@ -6408,16 +6531,17 @@ Leitura da configuração com a chave decifrada, portão de plano e registro de 
 
 ### B.7.1 `src/lib/ai/config.ts`
 
-**Cópia literal** (196 linhas). Reaproveitável. Exige o cliente de service role (as colunas cifradas não são legíveis pela sessão).
+**Cópia literal** (240 linhas). Reaproveitável. Exige o cliente de service role (as colunas cifradas não são legíveis pela sessão).
 
 ```ts
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { decrypt } from '@/lib/whatsapp/encryption';
-import type {
-  AiConfig,
-  AiProvider,
-  EmbeddingsProvider,
-  EmbeddingsTarget,
+import {
+  AiError,
+  type AiConfig,
+  type AiProvider,
+  type EmbeddingsProvider,
+  type EmbeddingsTarget,
 } from './types';
 import { resolveEmbeddingsTarget } from './embeddings';
 import { parseProviderOptions } from './provider-options';
@@ -6459,9 +6583,10 @@ function isMissingToolsConfig(error: unknown): boolean {
  * Load and decrypt the account's AI config for *use* (draft or
  * auto-reply). Returns `null` when there's no row or the master switch
  * (`is_active`) is off — both mean "AI is not available", which callers
- * treat identically. Throws only if the stored key can't be decrypted
- * (mismatched `ENCRYPTION_KEY`), so that distinct failure surfaces
- * rather than looking like "not configured".
+ * treat identically. Throws a typed `AiError` (SPEC 092 D-13), so the routes
+ * hand it on as it came: `key_decrypt_failed` (400) when the stored chat key
+ * can't be decrypted (mismatched `ENCRYPTION_KEY`), and `database_error`
+ * (500) when the read fails — neither looks like "not configured".
  *
  * `db` DEVE ser o cliente de service role (`supabaseAdmin()`): desde a
  * migração 111 (P-14) `authenticated` não tem SELECT em `api_key` nem em
@@ -6488,7 +6613,17 @@ export async function loadAiConfig(
     ({ data, error } = await select(BASE_COLUMNS));
   }
 
-  if (error) throw error;
+  if (error) {
+    // Só o código vai ao log: a mensagem do banco não é para o cliente nem
+    // para o arquivo de log.
+    console.error('[ai config] load failed', {
+      code: (error as { code?: string }).code,
+    });
+    throw new AiError('Could not load the AI configuration.', {
+      code: 'database_error',
+      status: 500,
+    });
+  }
   if (!data) return null;
 
   const row = data as unknown as AiConfigRow;
@@ -6503,7 +6638,10 @@ export async function loadAiConfig(
   // The embeddings key is optional and independent of the chat key —
   // a corrupt/undecryptable one should downgrade to lexical KB, not
   // take down draft/auto-reply, so decrypt failures are swallowed here.
+  // SPEC 092 D-12: nem por isso cai na chave do chat (OpenRouter): sem alvo,
+  // igual ao `loadEmbeddingsTarget` que o indexador usa.
   let embeddingsApiKey: string | null = null;
+  let embeddingsKeyUnreadable = false;
   if (row.embeddings_api_key) {
     try {
       embeddingsApiKey = decrypt(row.embeddings_api_key);
@@ -6514,10 +6652,19 @@ export async function loadAiConfig(
         `[ai config] embeddings key for account ${accountId} could not be decrypted — check ENCRYPTION_KEY; semantic search is disabled until it is re-entered.`
       );
       embeddingsApiKey = null;
+      embeddingsKeyUnreadable = true;
     }
   }
 
-  const apiKey = decrypt(row.api_key);
+  let apiKey: string;
+  try {
+    apiKey = decrypt(row.api_key);
+  } catch {
+    throw new AiError('Stored API key could not be decrypted.', {
+      code: 'key_decrypt_failed',
+      status: 400,
+    });
+  }
   return {
     provider: row.provider,
     model: row.model,
@@ -6527,15 +6674,35 @@ export async function loadAiConfig(
     autoReplyEnabled: row.auto_reply_enabled,
     autoReplyMaxPerConversation: row.auto_reply_max_per_conversation,
     handoffAgentId: row.handoff_agent_id,
-    embeddingsTarget: resolveEmbeddingsTarget({
-      provider: row.provider,
-      apiKey,
-      embeddingsProvider: row.embeddings_provider ?? 'openai',
-      embeddingsApiKey,
-    }),
+    embeddingsTarget: embeddingsKeyUnreadable
+      ? null
+      : resolveEmbeddingsTarget({
+          provider: row.provider,
+          apiKey,
+          embeddingsProvider: row.embeddings_provider ?? 'openai',
+          embeddingsApiKey,
+        }),
     providerOptions: parseProviderOptions(row.provider_options),
     toolsConfig: parseToolsConfig(row.tools_config),
   };
+}
+
+/**
+ * Para o `.catch` das rotas que chamam `loadAiConfig` (SPEC 092 D-13): repassa
+ * o `AiError` como veio; qualquer outro erro vira `database_error` 500. Só o
+ * código vai ao log, nunca a mensagem nem o erro inteiro.
+ */
+export function toConfigLoadError(err: unknown, route: string): AiError {
+  const code =
+    err && typeof err === 'object' && 'code' in err
+      ? String((err as { code?: unknown }).code)
+      : undefined;
+  console.error(`[${route}] loadAiConfig error:`, { code });
+  if (err instanceof AiError) return err;
+  return new AiError('Could not load the AI configuration.', {
+    code: 'database_error',
+    status: 500,
+  });
 }
 
 /**

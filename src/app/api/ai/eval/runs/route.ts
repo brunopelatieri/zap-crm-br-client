@@ -1,6 +1,6 @@
 import { NextResponse, after } from 'next/server';
 import { supabaseAdmin } from '@/lib/ai/admin-client';
-import { loadAiConfig } from '@/lib/ai/config';
+import { loadAiConfig, toConfigLoadError } from '@/lib/ai/config';
 import { executeEvalRun, listRuns, startEvalRun } from '@/lib/ai/tuning/eval';
 import {
   UUID_RE,
@@ -69,11 +69,7 @@ export async function POST(request: Request) {
     const config = await loadAiConfig(supabaseAdmin(), g.accountId, {
       requireActive: false,
     }).catch((err) => {
-      console.error('[ai/eval] loadAiConfig error:', err);
-      throw new AiError('Stored API key could not be decrypted.', {
-        code: 'key_decrypt_failed',
-        status: 400,
-      });
+      throw toConfigLoadError(err, 'ai/eval');
     });
     if (!config) {
       throw new TuningError(
