@@ -85,7 +85,7 @@ describe('o detector de exportações', () => {
     expect(
       exportedHandlers(
         "export const GET = platformRoute('platform:read', async () => x);\n" +
-          "export const PATCH = platformRoute<Params>(\n  'platform:assistant:write',\n  async () => x\n);"
+          "export const PATCH = platformRoute<Params>(\n  'platform:assistant:content',\n  async () => x\n);"
       )
     ).toEqual([
       { method: 'GET', guarded: true },

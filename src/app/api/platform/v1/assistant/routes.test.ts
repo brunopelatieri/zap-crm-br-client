@@ -144,7 +144,11 @@ const KEY = {
   keyId: 'k-assistant',
   keyPrefix: 'zapcrm_platform_AbCd1234',
   actor: ACTOR,
-  scopes: ['platform:assistant:read', 'platform:assistant:write'],
+  scopes: [
+    'platform:assistant:read',
+    'platform:assistant:content',
+    'platform:assistant:config',
+  ],
   createdBy: 'owner-user',
   createdByEmail: 'bruno@zapcrmbr.com',
 };
@@ -162,10 +166,15 @@ const get = (qs = '') =>
 type Call = () => Promise<Response>;
 
 const READ = 'platform:assistant:read';
-const WRITE = 'platform:assistant:write';
+// F4B-5: o escopo único `write` virou `content` (prompt, base, escalações) e
+// `config` (modelo, orçamento, liga/desliga, ferramentas, teste). O
+// `PATCH /assistant` mistura os dois: entra com qualquer um e confere por campo.
+const CONTENT = 'platform:assistant:content';
+const CONFIG = 'platform:assistant:config';
+const EITHER = [CONTENT, CONFIG];
 
 // Matriz escopo × endpoint (SPEC 091 §5.5). Escrita à mão de propósito.
-const MATRIX: [string, string, Call][] = [
+const MATRIX: [string, string | string[], Call][] = [
   ['GET /assistant', READ, () => getAssistant(get(), none)],
   ['GET /assistant/prompt-versions', READ, () => getVersions(get(), none)],
   ['GET /assistant/knowledge/documents', READ, () => getDocuments(get(), none)],
@@ -186,22 +195,22 @@ const MATRIX: [string, string, Call][] = [
   ['GET /assistant/escalations', READ, () => getEscalations(get(), none)],
   [
     'PATCH /assistant/escalations/{id}',
-    WRITE,
+    CONTENT,
     () => patchEscalation(json({ resolved: true }, 'PATCH'), withId()),
   ],
   [
     'PATCH /assistant',
-    WRITE,
+    EITHER,
     () => patchAssistant(json({ is_active: false }, 'PATCH'), none),
   ],
   [
     'POST /assistant/prompt-versions/{id}/restore',
-    WRITE,
+    CONTENT,
     () => postRestore(json({}), withId()),
   ],
   [
     'POST /assistant/knowledge/documents',
-    WRITE,
+    CONTENT,
     () =>
       postDocument(
         json({ source_type: 'text', title: 'T', content: 'C' }),
@@ -210,29 +219,29 @@ const MATRIX: [string, string, Call][] = [
   ],
   [
     'PATCH /assistant/knowledge/documents/{id}',
-    WRITE,
+    CONTENT,
     () => patchDocument(json({ title: 'x' }, 'PATCH'), withId()),
   ],
   [
     'DELETE /assistant/knowledge/documents/{id}',
-    WRITE,
+    CONTENT,
     () => deleteDocument(json({}, 'DELETE'), withId()),
   ],
   [
     'POST /assistant/knowledge/documents/{id}/reindex',
-    WRITE,
+    CONTENT,
     () => postReindex(json({}), withId()),
   ],
   [
     'PATCH /assistant/tools',
-    WRITE,
+    CONFIG,
     () =>
       patchTools(
         json({ tool: 'get_plan_and_usage', enabled: true }, 'PATCH'),
         none
       ),
   ],
-  ['POST /assistant/test', WRITE, () => postTest(json({}), none)],
+  ['POST /assistant/test', CONFIG, () => postTest(json({}), none)],
 ];
 
 beforeEach(() => {
@@ -251,7 +260,7 @@ describe('chave recusada → 404 e nada roda', () => {
     expect(await res.json()).toEqual({
       error: { code: 'not_found', message: 'Not found' },
     });
-    expect(requirePlatformApiKey.mock.calls[0][1]).toBe(scope);
+    expect(requirePlatformApiKey.mock.calls[0][1]).toEqual(scope);
     for (const fn of Object.values(lib)) expect(fn).not.toHaveBeenCalled();
     expect(scheduleIndexing).not.toHaveBeenCalled();
   });
@@ -269,15 +278,17 @@ describe('escopo ausente → 403 e nada roda', () => {
 });
 
 describe('escopos pedidos', () => {
-  it('leituras pedem assistant:read; escritas, assistant:write (nunca platform:read ou accounts:write)', async () => {
+  it('leituras pedem assistant:read; escritas, content ou config (nunca platform:read, accounts:write nem o antigo write)', async () => {
     requirePlatformApiKey.mockRejectedValue(
       new ApiError('not_found', 'Not found', 404)
     );
     for (const [name, scope, call] of MATRIX) {
       await call();
       const asked = requirePlatformApiKey.mock.calls.at(-1)![1];
-      expect(asked, name).toBe(scope);
-      expect(asked, name).toMatch(/^platform:assistant:(read|write)$/);
+      expect(asked, name).toEqual(scope);
+      for (const a of [asked].flat()) {
+        expect(a, name).toMatch(/^platform:assistant:(read|content|config)$/);
+      }
     }
   });
 });
@@ -288,7 +299,7 @@ describe('escopos pedidos', () => {
 describe('balde de 30/min por chave (enforceAdminBucket)', () => {
   const BUCKETED = MATRIX.filter(
     ([name, scope]) =>
-      scope === WRITE ||
+      scope !== READ ||
       name === 'POST /assistant/knowledge/search' ||
       name === 'GET /assistant/usage'
   );

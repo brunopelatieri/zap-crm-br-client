@@ -5281,7 +5281,8 @@
           "read": "Ler a visão geral, as contas (metadados, plano, uso, estado), os planos, as solicitações de plano e a auditoria",
           "accountsWrite": "Bloquear e desbloquear contas, trocar plano, alterar vencimento, registrar pagamento manual e resolver solicitações de plano",
           "assistantRead": "Ler a configuração do assistente (a chave nunca volta), as versões do prompt, a base de conhecimento, o uso, as ferramentas e as conversas",
-          "assistantWrite": "Alterar prompt, modelo e orçamento do assistente, ligá-lo ou desligá-lo e gerenciar documentos da base e ferramentas de diagnóstico. Nunca define a chave do provedor"
+          "assistantContent": "Alterar o que o assistente sabe: o prompt do sistema, os documentos da base e a resolução de escaladas. Não mexe em modelo, orçamento nem na chave do provedor",
+          "assistantConfig": "Alterar como o assistente se comporta e quanto gasta: modelo, orçamento diário, ligar e desligar, ferramentas de diagnóstico e o teste do provedor. Nunca define a chave do provedor"
         }
       }
     },

@@ -5281,7 +5281,8 @@
           "read": "Read the overview, accounts (metadata, plan, usage, status), plans, plan requests and the audit log",
           "accountsWrite": "Block and unblock accounts, change plans, set the due date, record manual payments and resolve plan requests",
           "assistantRead": "Read the assistant's settings (the key never comes back), prompt versions, knowledge base, usage, tools and conversations",
-          "assistantWrite": "Change the assistant's prompt, model and budget, turn it on or off, manage knowledge base documents and diagnostic tools. It never sets the provider key"
+          "assistantContent": "Change what the assistant knows: the system prompt, the knowledge base documents and resolving escalations. It cannot touch the model, the budget or the provider key",
+          "assistantConfig": "Change how the assistant behaves and what it spends: model, daily budget, on/off, diagnostic tools and the provider test. It never sets the provider key"
         }
       }
     },

@@ -1,5 +1,5 @@
 // GET   /api/platform/v1/assistant/tools — platform:assistant:read
-// PATCH /api/platform/v1/assistant/tools — platform:assistant:write
+// PATCH /api/platform/v1/assistant/tools — platform:assistant:config
 // Ferramentas de diagnóstico do assistente (A-8): estado e configuração.
 // Corpo do PATCH: `{ tool, enabled?, config? }`. As funções do console.
 
@@ -22,7 +22,7 @@ export const GET = platformRoute('platform:assistant:read', async (key) =>
 );
 
 export const PATCH = platformRoute(
-  'platform:assistant:write',
+  'platform:assistant:config',
   async (key, request) => {
     enforceAdminBucket(key);
     const patch = parseToolPatch(await readJson(request));

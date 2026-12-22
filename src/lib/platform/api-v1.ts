@@ -40,7 +40,7 @@ import { isPlatformOwnerEmail } from './owner';
 type Params = Record<string, string>;
 
 export function platformRoute<P extends Params = Params>(
-  scope: PlatformScope,
+  scope: PlatformScope | readonly PlatformScope[],
   handler: (
     key: PlatformApiKeyContext,
     request: Request,
@@ -76,6 +76,24 @@ export function enforceAdminBucket(key: PlatformApiKeyContext): void {
     RATE_LIMITS.adminAction
   );
   if (!limit.success) throw rateLimited(limit);
+}
+
+/**
+ * Confere um escopo a mais numa chave já autenticada (403 do envelope): para a
+ * rota que entra com um de vários escopos (`platformRoute` com lista) e
+ * confere o resto pelo que o corpo pede (`PATCH /assistant`, F4B-5).
+ */
+export function requireKeyScope(
+  key: Pick<PlatformApiKeyContext, 'scopes'>,
+  scope: PlatformScope
+): void {
+  if (!key.scopes.includes(scope)) {
+    throw new ApiError(
+      'forbidden',
+      `This platform API key is missing the '${scope}' scope`,
+      403
+    );
+  }
 }
 
 /** 404 do envelope para um recurso que não existe (ou id fora do formato). */

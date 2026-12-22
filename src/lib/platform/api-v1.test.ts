@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 
 import { ApiError } from '@/lib/api/v1/respond';
 
-import { MAX_JSON_BODY_BYTES, readJson } from './api-v1';
+import { MAX_JSON_BODY_BYTES, readJson, requireKeyScope } from './api-v1';
 
 // F4B-8: `readJson` tinha `request.json()` sem teto de bytes — um corpo de
 // centenas de MB era lido inteiro antes de qualquer validação de tamanho.
@@ -102,5 +102,24 @@ describe('readJson', () => {
     expect(await readJson(post(body), 100)).toMatchObject({
       a: expect.any(String),
     });
+  });
+});
+
+describe('requireKeyScope (F4B-5)', () => {
+  it('lança 403 sem o escopo e passa com ele', () => {
+    const key = { scopes: ['platform:assistant:content'] } as never;
+    expect(() =>
+      requireKeyScope(key, 'platform:assistant:content')
+    ).not.toThrow();
+    const err = (() => {
+      try {
+        requireKeyScope(key, 'platform:assistant:config');
+      } catch (e) {
+        return e;
+      }
+    })();
+    expect(err).toBeInstanceOf(ApiError);
+    expect(err).toMatchObject({ status: 403, code: 'forbidden' });
+    expect((err as ApiError).message).toContain('platform:assistant:config');
   });
 });

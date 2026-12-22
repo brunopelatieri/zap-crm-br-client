@@ -8,19 +8,19 @@
 
 ## Resumo
 
-| Id     | Severidade | Título                                                                                                                                                                                   |
-| ------ | ---------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| F4B-1  | **alto**   | `__proto__` no corpo do `PATCH /assistant` contorna `key_not_accepted` e `console_only`                                                                                                  |
-| F4B-2  | **médio**  | Injeção de prompt por conversa de cliente: o `confirm` do MCP é decidido pelo modelo e `url` é canal de saída de dados — **parcialmente mitigado** (A+D+B2), núcleo aberto               |
-| F4B-3  | baixo      | O resumo de aprovação corta texto longo em 200 caracteres: o fim de um prompt ou documento fica fora da vista — **corrigido**                                                            |
-| F4B-4  | baixo      | A auditoria não grava a URL importada nem as tentativas recusadas — **corrigido** (host e caminho da URL; `assistant.test`; log das recusas)                                             |
-| F4B-5  | baixo      | Um único escopo de escrita cobre prompt, orçamento, liga/desliga, base, ferramentas e gasto do provedor — **documentado; divisão do escopo adiada (decisão do mantenedor)**              |
-| F4B-6  | baixo      | Testes: o rate limit das escritas e o `__proto__` não têm teste; a matriz de rotas é manual — **corrigido**                                                                              |
-| F4B-7  | baixo      | Sem limite antes da autenticação (cada chave bem formada vira uma consulta com service_role); limites só em memória — **corrigido (limite por IP); limite em memória aceito**            |
-| F4B-8  | baixo      | Sem teto de corpo JSON, de quantidade de documentos e de custo das consultas de uso — **corrigido**                                                                                      |
-| F4B-9  | info       | `OPTIONS`/`405` podem revelar que a rota existe (inferido da documentação do Next; não testado em execução) — **verificado em execução; aceito**                                         |
-| F4B-10 | info       | Dado de cliente que ainda chega ao LLM do operador (ids, nome da conta, texto livre); `config` de ferramenta é inerte — **`config` corrigido; o resto aceito ou aguardando confirmação** |
-| F4B-11 | info       | O cliente do MCP segue redirecionamentos (`fetch` padrão); hoje o `Authorization` é removido entre origens, por padrão — **corrigido**                                                   |
+| Id     | Severidade | Título                                                                                                                                                                                                |
+| ------ | ---------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| F4B-1  | **alto**   | `__proto__` no corpo do `PATCH /assistant` contorna `key_not_accepted` e `console_only`                                                                                                               |
+| F4B-2  | **médio**  | Injeção de prompt por conversa de cliente: o `confirm` do MCP é decidido pelo modelo e `url` é canal de saída de dados — **parcialmente mitigado** (A+D+B2), núcleo aberto                            |
+| F4B-3  | baixo      | O resumo de aprovação corta texto longo em 200 caracteres: o fim de um prompt ou documento fica fora da vista — **corrigido**                                                                         |
+| F4B-4  | baixo      | A auditoria não grava a URL importada nem as tentativas recusadas — **corrigido** (host e caminho da URL; `assistant.test`; log das recusas)                                                          |
+| F4B-5  | baixo      | Um único escopo de escrita cobre prompt, orçamento, liga/desliga, base, ferramentas e gasto do provedor — **corrigido (escopo dividido em `content` e `config`; migração 123 escrita, não aplicada)** |
+| F4B-6  | baixo      | Testes: o rate limit das escritas e o `__proto__` não têm teste; a matriz de rotas é manual — **corrigido**                                                                                           |
+| F4B-7  | baixo      | Sem limite antes da autenticação (cada chave bem formada vira uma consulta com service_role); limites só em memória — **corrigido (limite por IP); limite em memória aceito**                         |
+| F4B-8  | baixo      | Sem teto de corpo JSON, de quantidade de documentos e de custo das consultas de uso — **corrigido**                                                                                                   |
+| F4B-9  | info       | `OPTIONS`/`405` podem revelar que a rota existe (inferido da documentação do Next; não testado em execução) — **verificado em execução; aceito**                                                      |
+| F4B-10 | info       | Dado de cliente que ainda chega ao LLM do operador (ids, nome da conta, texto livre); `config` de ferramenta é inerte — **`config` corrigido; o resto aceito ou aguardando confirmação**              |
+| F4B-11 | info       | O cliente do MCP segue redirecionamentos (`fetch` padrão); hoje o `Authorization` é removido entre origens, por padrão — **corrigido**                                                                |
 
 ---
 
@@ -139,10 +139,14 @@ Cenário: após o F4B-2 ou F4B-1, o dono não consegue responder "que URL o serv
 
 **Correção:** dividir em `platform:assistant:content` (prompt, base, escalações) e `platform:assistant:config` (modelo, orçamento, liga/desliga, ferramentas, teste); o MCP pede só `content`. No mínimo, documentar que uma chave de escrita do assistente equivale ao console do assistente.
 
-**Status (2026-12-22): documentado; divisão do escopo adiada (decisão do mantenedor).** Dividir `platform:assistant:write` em `…:content` e `…:config` muda o contrato: o `CHECK` da coluna `scopes` (migração 116) só aceita os quatro valores atuais, então exige **migração nova** (fora do escopo desta sessão), mais `PLATFORM_SCOPES`, o console de chaves, o MCP (que pediria só `content`) e `platform-api.md`. Feito agora: `docs/platform-api.md` (Escopos) e `docs/mcp-platform.md` dizem que uma chave de escrita do assistente **equivale ao console `/admin/assistant`**, e que a promessa "não muda modelo, orçamento, liga/desliga" é do cliente MCP, não da chave.
+**Status (2026-12-22): corrigido (opção B, escolhida pelo mantenedor).** `platform:assistant:write` deixou de existir e virou dois escopos:
 
-Opções: **(A)** manter um escopo e a documentação (estado atual); **(B)** dividir em `content`/`config` (migração do `CHECK` + código); **(C)** manter um escopo e exigir, nas mudanças de `config`, a mesma aprovação fora de banda que o F4B-2 item 3 vier a ter. **Recomendação: B**, antes de ligar as escritas: o `vn` tem 0 chaves ativas (conferido por SELECT em 2026-12-22), então não há chave existente para migrar, e é o momento mais barato. Decidir junto com o item 3 do F4B-2.
+- `platform:assistant:content`: o que o assistente **sabe** (restaurar versão do prompt, documentos da base e reindexação, resolver escalada) e o campo `system_prompt`/`prompt_note` do `PATCH /assistant`;
+- `platform:assistant:config`: como ele **se comporta e o que gasta** (`PATCH /assistant/tools`, `POST /assistant/test`) e os campos `model`, `daily_token_budget`, `deny_data_collection`, `is_active` do `PATCH /assistant`.
 
+O `PATCH /assistant` mistura os dois: `platformRoute` aceita uma **lista** de escopos (basta um) e a rota confere o resto por campo com `requireKeyScope`, antes de gravar (corpo com prompt e modelo pede os dois). Mudou: `api-keys.ts` (lista de escopos, `requirePlatformApiKey` com lista), `api-v1.ts` (`requireKeyScope`), as 8 rotas, o cartão de chaves e os dois dicionários, o MCP (só comentários: prompt e base pedem `content`; `test_assistant`, `config`), `platform-api.md`, `mcp-platform.md` e o roteiro. Testes: `auth.test.ts` (cadeia real: chave só com `content` não troca modelo nem testa o provedor, chave só com `config` não mexe em prompt nem base; confirmado por mutação), `routes.test.ts`, `api-keys.test.ts`, `api-v1.test.ts`.
+
+**Migração `123_platform_api_keys_assistant_scopes_split.sql` (escrita local, NÃO aplicada no `vn`).** Troca o `CHECK` da coluna `scopes` pelos cinco valores (sem o `write`) e converte qualquer chave antiga com `write` em `content` + `config` (o mesmo poder de antes). O `vn` tinha 0 chaves (SELECT de 2026-12-22), então não há dado a converter. Provada num Postgres descartável (Docker): conversão do legado, idempotência e `scripts/verify-123-platform-api-keys-assistant-scopes-split.sql` com 0 falhas. **Ordem: migração antes do código.** O número 123 supõe que a 122 é a da sessão `mig-122-anon-grants`; confira antes de aplicar. Depois de aplicar: `get_advisors` (security) no `vn` e o verify.
 ---
 
 ### F4B-6 — Lacunas de teste (baixo)

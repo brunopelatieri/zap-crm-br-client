@@ -110,22 +110,31 @@ describe('A-19: nenhum escopo de exclusão', () => {
     }
   });
 
-  it('o console concede os quatro escopos, nenhum de exclusão', () => {
+  it('o console concede os cinco escopos, nenhum de exclusão (F4B-5: write virou content + config)', () => {
     expect([...CONSOLE_GRANTABLE_SCOPES]).toEqual([
       'platform:read',
       'platform:accounts:write',
       'platform:assistant:read',
-      'platform:assistant:write',
+      'platform:assistant:content',
+      'platform:assistant:config',
     ]);
+    expect([...PLATFORM_SCOPES]).toEqual([...CONSOLE_GRANTABLE_SCOPES]);
     const res = validateCreateInput({
       name: 'x',
       scopes: ['platform:accounts:delete'],
     });
     expect(res.ok).toBe(false);
+    for (const scope of [
+      'platform:assistant:content',
+      'platform:assistant:config',
+    ]) {
+      expect(validateCreateInput({ name: 'x', scopes: [scope] }).ok).toBe(true);
+    }
+    // O escopo único antigo não existe mais (a 123 o tirou do CHECK).
     expect(
       validateCreateInput({ name: 'x', scopes: ['platform:assistant:write'] })
         .ok
-    ).toBe(true);
+    ).toBe(false);
     expect(
       validateCreateInput({ name: 'x', scopes: ['platform:assistant:delete'] })
         .ok
@@ -316,6 +325,27 @@ describe('requirePlatformApiKey — escopo e sucesso', () => {
         )
       )
     ).toBe(403);
+  });
+
+  it('aceita uma lista de escopos: basta ter UM deles (F4B-5)', async () => {
+    installDb({ data: keyRow({ scopes: ['platform:assistant:config'] }) });
+    const ctx = await requirePlatformApiKey(req(`Bearer ${KEY.plaintext}`), [
+      'platform:assistant:content',
+      'platform:assistant:config',
+    ]);
+    expect(ctx.scopes).toEqual(['platform:assistant:config']);
+  });
+
+  it('lista de escopos sem nenhum que a chave tenha → 403 com a lista na mensagem', async () => {
+    installDb({ data: keyRow({ scopes: ['platform:assistant:read'] }) });
+    const err = await requirePlatformApiKey(req(`Bearer ${KEY.plaintext}`), [
+      'platform:assistant:content',
+      'platform:assistant:config',
+    ]).catch((e: unknown) => e);
+    expect(err).toBeInstanceOf(ApiError);
+    expect((err as ApiError).status).toBe(403);
+    expect((err as ApiError).message).toContain('platform:assistant:content');
+    expect((err as ApiError).message).toContain('platform:assistant:config');
   });
 
   it('sucesso: ator api:<prefixo> e last_used_at gravado', async () => {

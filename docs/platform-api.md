@@ -50,18 +50,19 @@ Qualquer falha de autenticação responde **`404 not_found`**, com o mesmo corpo
 
 ## Escopos
 
-| Escopo                     | Dá acesso a                                                                      | Concedido pelo console |
-| -------------------------- | -------------------------------------------------------------------------------- | ---------------------- |
-| `platform:read`            | Os `GET` de contas, planos, solicitações e auditoria                             | Sim                    |
-| `platform:accounts:write`  | Bloquear, desbloquear, trocar plano, vencimento, pagamento, resolver solicitação | Sim                    |
-| `platform:assistant:read`  | Ler o assistente: estado, versões do prompt, base, uso, ferramentas, conversas   | Sim                    |
-| `platform:assistant:write` | Alterar o assistente: prompt, modelo, orçamento, base, ferramentas, teste        | Sim                    |
+| Escopo                       | Dá acesso a                                                                                                 | Concedido pelo console |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------------- | ---------------------- |
+| `platform:read`              | Os `GET` de contas, planos, solicitações e auditoria                                                        | Sim                    |
+| `platform:accounts:write`    | Bloquear, desbloquear, trocar plano, vencimento, pagamento, resolver solicitação                            | Sim                    |
+| `platform:assistant:read`    | Ler o assistente: estado, versões do prompt, base, uso, ferramentas, conversas                              | Sim                    |
+| `platform:assistant:content` | Alterar o que o assistente sabe: prompt do sistema, base de conhecimento, escalações                        | Sim                    |
+| `platform:assistant:config`  | Alterar como ele se comporta e o que gasta: modelo, orçamento, liga/desliga, ferramentas, teste do provedor | Sim                    |
 
-**Uma chave `platform:assistant:write` equivale ao console `/admin/assistant`** (F4B-5): ela troca o prompt, o modelo, o orçamento diário, liga e desliga o assistente, mexe nas ferramentas, apaga documentos da base, gasta tokens (`/test`) e manda o servidor buscar URLs. O que ela **não** faz é trocar a chave ou o provedor (só o console, com a sessão do proprietário). A descrição das ferramentas do MCP ("não muda modelo, orçamento, liga/desliga") vale para o **cliente MCP**, não para a chave: quem tem a chave faz tudo direto na API. Trate-a como a senha do console do assistente e dê só `platform:assistant:read` a quem apenas lê.
+**`platform:assistant:write` deixou de existir (F4B-5, migração 123).** Ele abria o assistente inteiro. Foi dividido em dois: `content` (prompt, base, escalações) e `config` (modelo, orçamento, liga/desliga, ferramentas, teste). Uma chave com **os dois** equivale ao console `/admin/assistant`; uma só com `content` não consegue trocar modelo, orçamento nem ligar/desligar, nem gastar tokens do provedor. Nenhuma das duas troca a chave ou o provedor (só o console, com a sessão do proprietário). Quem só lê usa `platform:assistant:read`. A migração converte uma chave antiga com `write` em `content` + `config` (o `vn` não tinha nenhuma).
 
-Os quatro escopos são independentes: `platform:read` **não** abre `/assistant/**`, e `platform:assistant:*` não abre contas. Uma chave só de leitura do assistente recebe `403` em toda escrita dele.
+Os cinco escopos são independentes: `platform:read` **não** abre `/assistant/**`, e `platform:assistant:*` não abre contas. Uma chave só de leitura do assistente recebe `403` em toda escrita dele.
 
-O `CHECK` da tabela aceita só estes quatro valores. Não existe escopo de exclusão.
+O `CHECK` da tabela aceita só estes cinco valores. Não existe escopo de exclusão.
 
 ## Envelope
 
@@ -152,7 +153,15 @@ Conversas saem **sem o nome de quem perguntou** (`user_name` removido; fica o `u
 | `GET /assistant/tools`                    | `{ tools }`: estado das ferramentas de diagnóstico (A-8).                                                                                                                                                                                                                                                                                                |
 | `GET /assistant/escalations`              | `{ escalations, hasMore }`: pedidos de suporte do widget, mais novo primeiro (`id`, `account_id`, `account_name`, `user_id`, `thread_id`, `source`, `locale`, `summary` mascarado, `state`, `created_at`, `resolved_at`). Query: `state` (`open`\|`resolved`\|`all`, padrão `open`), `limit` (1–100), `offset`. Nunca o e-mail nem o nome de quem pediu. |
 
-### Escrita — `platform:assistant:write`
+### Escrita — `platform:assistant:content` e `platform:assistant:config`
+
+Cada rota pede o escopo do seu grupo; `403 forbidden` sem ele, antes de qualquer gravação.
+
+| Escopo    | Rotas                                                                                                                                                                                                                                                                      |
+| --------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `content` | `POST /assistant/prompt-versions/{id}/restore`, `POST`/`PATCH`/`DELETE` de documentos e `POST …/reindex`, `PATCH /assistant/escalations/{id}`                                                                                                                              |
+| `config`  | `PATCH /assistant/tools`, `POST /assistant/test`                                                                                                                                                                                                                           |
+| os dois   | `PATCH /assistant` entra com qualquer um e confere **por campo**: `system_prompt`/`prompt_note` pedem `content`; `model`, `daily_token_budget`, `deny_data_collection` e `is_active` pedem `config`. Corpo com os dois grupos pede os dois, e nada é gravado se faltar um. |
 
 | Método e rota                                      | Corpo                                                                                                                                                                                                                                                                                    | Retorna                                                             |
 | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |

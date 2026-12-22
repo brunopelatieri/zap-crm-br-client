@@ -1,4 +1,4 @@
-// PATCH /api/platform/v1/assistant/escalations/{id} — platform:assistant:write
+// PATCH /api/platform/v1/assistant/escalations/{id} — platform:assistant:content
 // Corpo `{ "resolved": true }` (SPEC 091 S-1). A `resolveEscalation` do
 // console: grava `resolved_at` (a retenção de 90 dias passa a correr) e
 // fecha o fio, se ainda existir. Idempotente (`changed: false`). Auditada
@@ -21,7 +21,7 @@ import {
 type Params = { id: string };
 
 export const PATCH = platformRoute<Params>(
-  'platform:assistant:write',
+  'platform:assistant:content',
   async (key, request, params) => {
     const id = uuidOr404(params.id);
     if (!id) return notFound('Escalation not found');
