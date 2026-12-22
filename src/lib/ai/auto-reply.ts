@@ -131,7 +131,7 @@ export async function dispatchInboundToAiReply(
     ).limit(1);
     if (gateErr) {
       console.error('[ai auto-reply] automations gate query failed', {
-        code: gateErr.code ?? 'unknown',
+        code: gateErr.code || 'unknown',
       });
       return;
     }
@@ -257,7 +257,7 @@ export async function dispatchInboundToAiReply(
       if (pauseErr) {
         console.error('[ai auto-reply] handoff pause not recorded', {
           conversationId,
-          code: pauseErr.code ?? 'unknown',
+          code: pauseErr.code || 'unknown',
         });
       } else if (!paused?.length) {
         console.error('[ai auto-reply] handoff pause matched no conversation', {
@@ -276,7 +276,7 @@ export async function dispatchInboundToAiReply(
         if (assignErr) {
           console.error('[ai auto-reply] handoff assignment not recorded', {
             conversationId,
-            code: assignErr.code ?? 'unknown',
+            code: assignErr.code || 'unknown',
           });
         }
       }

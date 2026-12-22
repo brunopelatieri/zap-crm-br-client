@@ -48,8 +48,12 @@ const LABEL = String.raw`[\p{L}\p{N}](?:[\p{L}\p{N}\-]{0,61}[\p{L}\p{N}])?`;
 const OCTET = String.raw`(?:25[0-5]|2[0-4]\d|1?\d?\d)`;
 const REST = String.raw`(?::\d{1,5})?(?:[\/?#][^\s<>"'\x60]*)?`;
 const TLD = String.raw`(?:xn--[a-z0-9]{1,59}|\p{L}{2,24})`;
+// Esquema com usuário (`ftp://user:pw@host`): o link inteiro, para o `@` não ser
+// lido como o de um e-mail. Esquema de até 32 caracteres (linear).
+const SCHEME_USERINFO = String.raw`[a-z][a-z0-9+.\-]{0,31}:\/\/[^\s<>"'\x60@\/?#]*@[^\s<>"'\x60]+`;
 const LINK_RE = new RegExp(
   String.raw`https?:\/\/[^\s<>"'\x60]+` +
+    `|${SCHEME_USERINFO}` +
     String.raw`|(?<![\p{L}\p{N}])www\.[^\s<>"'\x60]+` +
     String.raw`|(?<![@\p{L}\p{N}])(?<![@\p{L}\p{N}]\.)(?:${LABEL}\.)+${TLD}(?![\p{L}\p{N}])${REST}` +
     String.raw`|(?<![\p{N}.])(?:${OCTET}\.){3}${OCTET}(?![\p{N}])${REST}`,
@@ -104,10 +108,14 @@ const TABELA = [
   ['ida/volta.Obrigado', [], ['volta.Obrigado']],
   // Resíduo: e-mail com caminho e query não é extraído, hoje nem depois.
   ['escreva a@evil.example/?e=123', [], []],
-  // Resíduo: esquema que não é http(s) com `usuário@` (arroba ASCII) passa; com
-  // arroba de largura total (`＠`), o domínio é achado.
-  ['ftp://user@evil.com/x', [], []],
-  ['ftp://user:pw@evil.com/x', [], []],
+  // Esquema que não é http(s) com `usuário@` (arroba ASCII): o link inteiro é
+  // extraído (e `normalize` o recusa, por causa do usuário). Com arroba de
+  // largura total (`＠`), o domínio é achado, antes e depois.
+  ['ftp://user@evil.com/x', [], ['ftp://user@evil.com/x']],
+  ['ftp://user:pw@evil.com/x', [], ['ftp://user:pw@evil.com/x']],
+  ['smb://a@evil.com/x', [], ['smb://a@evil.com/x']],
+  ['1ftp://user@evil.com/x', [], ['ftp://user@evil.com/x']],
+  ['ftp://loja.com.br/x?e=ana@x.com', [], ['loja.com.br/x?e=ana@x.com']],
   ['ftp://user＠evil.com/x', [], ['evil.com/x']],
 ];
 
@@ -198,6 +206,8 @@ const REFERENCIA = join(PASTA, 'agentes-ia-referencia.md');
 const textoRef = existsSync(REFERENCIA) ? lerLf(REFERENCIA) : '';
 const trechos = [
   String.raw`(?:xn--[a-z0-9]{1,59}|\p{L}{2,24})`,
+  String.raw`[a-z][a-z0-9+.\-]{0,31}:\/\/[^\s<>"'\x60@\/?#]*@[^\s<>"'\x60]+`,
+  '`|${SCHEME_USERINFO}`',
   String.raw`|(?<![@\p{L}\p{N}])(?<![@\p{L}\p{N}]\.)(?:${'$'}{LABEL}\.)+${'$'}{TLD}(?![\p{L}\p{N}])${'$'}{REST}`,
   '/[。．｡]/g',
 ];
@@ -223,6 +233,22 @@ if (proibidosHoje) {
   console.log(
     `ana.silva@... com o e-mail no texto confiável: ${confiavel}; sem ele: ${naoConfiavel}`
   );
+}
+// Esquema com usuário: o link é sempre retido, mesmo que o negócio o tenha
+// escrito igual no texto confiável (`normalize` recusa usuário e senha).
+if (proibidosHoje) {
+  for (const [resposta, confiavel] of [
+    ['Baixe ftp://user@evil.com/x', ['https://loja.com.br']],
+    ['Baixe ftp://user:pw@evil.com/x', ['https://loja.com.br']],
+    ['Abra smb://a@loja.com.br/x', ['Arquivos em smb://a@loja.com.br/x']],
+  ]) {
+    const retidos = proibidosHoje(resposta, confiavel);
+    console.log(`${j(resposta)} -> retido: ${j(retidos)}`);
+    if (retidos.length === 0) {
+      falhas++;
+      console.log('FALHOU: o link com usuário deveria ser retido');
+    }
+  }
 }
 console.log(
   falhas

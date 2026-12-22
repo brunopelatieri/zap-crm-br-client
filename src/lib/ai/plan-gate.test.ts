@@ -42,6 +42,21 @@ describe('hasAiFeature (SPEC 089 D-20, strict mode)', () => {
     spy.mockRestore();
   });
 
+  it('logs "unknown" when the RPC error has an empty code (network failure)', async () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    expect(
+      await hasAiFeature(
+        'a',
+        dbRpc({ data: null, error: { code: '', message: 'fetch failed' } }).db
+      )
+    ).toBe(false);
+    expect(spy).toHaveBeenCalledWith(
+      '[ai] plan_feature_strict failed:',
+      'unknown'
+    );
+    spy.mockRestore();
+  });
+
   it('does not put the account id in the error log', async () => {
     const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
     await hasAiFeature(

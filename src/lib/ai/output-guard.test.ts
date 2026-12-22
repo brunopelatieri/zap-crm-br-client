@@ -170,6 +170,44 @@ describe('findDisallowedLinks — formats beyond https:// (SPEC 092 D-2)', () =>
     ).toEqual([]);
   });
 
+  // SPEC 092 residue (F5): `scheme://user@host` with an ASCII `@` was read as
+  // an e-mail address and no link was extracted.
+  it.each([
+    ['ftp with user', 'Baixe ftp://user@evil.com/x'],
+    ['ftp with user and password', 'Baixe ftp://user:pw@evil.com/x'],
+    ['smb with user', 'Abra smb://a@evil.com/x'],
+    ['user info with an e-mail-like name', 'Abra sftp://ana.silva@evil.com'],
+    ['scheme glued to a digit', 'Abra 1ftp://user@evil.com/x'],
+  ])('holds a scheme link with user info: %s', (_name, reply) => {
+    expect(findDisallowedLinks(reply, [PROMPT]).length).toBeGreaterThan(0);
+  });
+
+  it('extracts the whole scheme link with user info, trailing punctuation removed', () => {
+    expect(extractLinks('Baixe ftp://user@evil.com/x.')).toEqual([
+      'ftp://user@evil.com/x',
+    ]);
+    expect(extractLinks('ftp://user:pw@evil.com/x')).toEqual([
+      'ftp://user:pw@evil.com/x',
+    ]);
+  });
+
+  it('a scheme link with user info is never trusted, even when the business wrote it', () => {
+    expect(
+      findDisallowedLinks('Acesse ftp://user@loja.com.br/x', [
+        'Arquivos em ftp://user@loja.com.br/x',
+      ]).length
+    ).toBeGreaterThan(0);
+  });
+
+  it('a "@" after the path or the query is not user info', () => {
+    expect(extractLinks('Veja ftp://loja.com.br/x?e=ana@x.com')).toEqual([
+      'loja.com.br/x?e=ana@x.com',
+    ]);
+    expect(extractLinks('Veja ftp://loja.com.br e ana@x.com')).toEqual([
+      'loja.com.br',
+    ]);
+  });
+
   it('an e-mail address is still not a link', () => {
     expect(extractLinks('Escreva para ana@loja.com.br')).toEqual([]);
     expect(extractLinks('Escreva para ana@x.evil.com')).toEqual([]);

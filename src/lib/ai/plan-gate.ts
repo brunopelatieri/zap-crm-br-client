@@ -40,7 +40,7 @@ export async function hasAiFeature(
   if (error) {
     console.error(
       '[ai] plan_feature_strict failed:',
-      (error as { code?: string }).code ?? 'unknown'
+      (error as { code?: string }).code || 'unknown'
     );
     return false;
   }

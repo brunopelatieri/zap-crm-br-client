@@ -538,7 +538,7 @@ O **catálogo de ferramentas** não é uma porta: é conteúdo do seu domínio, 
 | Cifra | **Copiar**, sem o ramo legado | O original ainda lê um formato antigo sem autenticação |
 | Fatiamento, consulta, embeddings, recuperação | **Copiar**, trocando o idioma | Stopwords e dicionário são do português (seção 14.9) |
 | Indexador (máquina de estados) | **Copiar** | A corrida entre edição e indexação em curso está corrigida no original (apêndice F, item 2); resta o resíduo de F.4 |
-| Guarda de links, resumos de handoff | **Copiar** | A guarda cobre os formatos conhecidos; os resíduos (e-mail com ponto, domínio depois de `@`) estão em F.4 (apêndice F, item 1) |
+| Guarda de links, resumos de handoff | **Copiar** | A guarda cobre os formatos conhecidos, inclusive o esquema com usuário (`ftp://user@host`); os resíduos (e-mail com ponto, e-mail com caminho ou query) estão em F.4 (apêndice F, item 1) |
 | Prompt (`defaults.ts`) | **Adaptar** | Reescreva o bloco 1 e o parágrafo do canal; mantenha a ordem, os embrulhos e a neutralização |
 | Composição, configuração, uso | **Adaptar** | Trocam-se as portas P3 e P8 |
 | Orquestrador da resposta automática | **Adaptar** | A sequência de portões e a ordem vaga, laço, guarda, envio valem; as consultas são do CRM |
@@ -1080,7 +1080,7 @@ Uma revisão adversarial depois da implementação achou falhas que viraram trê
 O que o original **não** resolve (o que ele já corrigiu está no apêndice F). Ver também os apêndices D e F.4.
 
 - Um documento envenenado pode citar um host próprio, que passa a valer como "do negócio" para links sem caminho.
-- A guarda de links cobre os formatos conhecidos (esquema qualquer, `//host`, domínio depois de `-`, `/` ou `.`, TLD seguido de hífen, punycode, pontos de largura total), mas **não enxerga o domínio depois de um `@` ASCII**: `ftp://user@evil.com/x` e `a@evil.example/?e=1` passam, e `ana.silva@loja.com.br` é falso positivo. Apêndice F.2.2 e F.4.
+- A guarda de links cobre os formatos conhecidos (esquema qualquer, `//host`, domínio depois de `-`, `/` ou `.`, TLD seguido de hífen, punycode, pontos de largura total, esquema com usuário como `ftp://user@evil.com/x`), mas **não enxerga o domínio depois de um `@` ASCII sem esquema**: `a@evil.example/?e=1` passa, e `ana.silva@loja.com.br` é falso positivo. Apêndice F.2.2 e F.4.
 - O sentinela de handoff e as tags de embrulho são neutralizados por um único módulo (varredura linear, texto limpo devolvido intacto), tanto no prompt quanto no resultado de ferramenta (apêndice F.2.1).
 - Retomada de indexação parada há mais de 10 minutos com a execução antiga ainda viva: as duas podem intercalar fatias (apêndice F.2.7 e F.4).
 - Texto oculto por classe CSS, por tamanho de fonte zero ou em elemento recolhido passa na importação de página.
@@ -1363,7 +1363,7 @@ A arquitetura porta bem; quatro peças dependem de comportamento do runtime e pr
 | --- | --- | --- |
 | Transporte seguro (`safe-request.ts`) | A opção `lookup` de `http(s).request`, que deixa validar o endereço **no momento da conexão** (`src/lib/http/safe-request.ts:125`) | Um _dialer_ ou resolvedor próprio no cliente HTTP (Go: `net.Dialer.Control`; Python: adaptador de transporte que resolve e conecta por IP mantendo SNI e `Host`; Java: `DnsResolver` do cliente). Resolver antes e conectar depois **não basta**: é a janela do _DNS rebinding_ |
 | Truncagem em bytes (`wrap.ts`) | Iteração por ponto de código (`for…of`) e `TextEncoder` (`src/lib/ai/tools/wrap.ts:30-48`) | Cortar em bytes UTF-8 sem partir caractere. Em linguagem com string de bytes (Go, Rust) é mais simples; em UTF-16 (Java, C#) cuide dos pares substitutos |
-| Expressões com classes Unicode | `\p{L}`, `\p{N}`, `\p{Cf}`, _lookbehind_ e a _flag_ `u` (`src/lib/ai/output-guard.ts:30-51`, `src/lib/ai/query.ts:99`, `src/lib/ai/untrusted.ts:137`) | Motor de regex com propriedades Unicode e _lookbehind_. O RE2 (Go) **não tem** _lookbehind_: reescreva a guarda de links como varredura manual e rode os casos de `output-guard.test.ts` |
+| Expressões com classes Unicode | `\p{L}`, `\p{N}`, `\p{Cf}`, _lookbehind_ e a _flag_ `u` (`src/lib/ai/output-guard.ts:30-59`, `src/lib/ai/query.ts:99`, `src/lib/ai/untrusted.ts:137`) | Motor de regex com propriedades Unicode e _lookbehind_. O RE2 (Go) **não tem** _lookbehind_: reescreva a guarda de links como varredura manual e rode os casos de `output-guard.test.ts` |
 | Normalização Unicode | `String.prototype.normalize('NFKC' | 'NFC' | 'NFD')` | Biblioteca de normalização Unicode da linguagem. É o que impede `＜tool_result` em largura total de passar pela neutralização |
 
 O resto é portável sem surpresa: os adaptadores são um `POST` com JSON e prazo; o laço é uma máquina de estados; a cifra é AES-256-GCM com IV de 12 bytes e etiqueta de 16, gravada como `iv:cifra:etiqueta` em hexadecimal (`src/lib/whatsapp/encryption.ts:37-48`), reproduzível em qualquer biblioteca de criptografia.
@@ -2120,7 +2120,7 @@ Sorteio por script, com semente fixa, entre as 170 citações `arquivo:linha` qu
 | 26 | São 4 chamadas ao modelo por turno | `src/lib/ai/agent-loop.ts:62` | confere |
 | 27 | O endereço é validado por uma resolução de nomes guardada | `src/lib/http/safe-request.ts:125` | confere |
 | 28 | A neutralização remove caracteres invisíveis de formatação | `src/lib/ai/untrusted.ts:137` | confere |
-| 29 | A expressão da guarda de links e os formatos que ela não extrai | `src/lib/ai/output-guard.ts:58-64` | confere (executado) |
+| 29 | A expressão da guarda de links e os formatos que ela não extrai | `src/lib/ai/output-guard.ts:66-72` | confere (executado) |
 | 30 | A vaga final está na migração 110, e a auditoria não aceita escrita direta nem do serviço | Anexo A, 110: 42-50; 106: 85-90 | confere |
 
 Nenhuma afirmação falsa na amostra; uma citação de linha imprecisa, corrigida (item 19).
@@ -2151,7 +2151,7 @@ O código de origem foi corrigido nos commits `b1e63cc`, `ba06a96`, `692797a` e 
 - **Citações `arquivo:linha`**: 98 citações deslocadas foram remapeadas do commit `93b047d` para `09624b1` e as demais conferidas por `verificar-citacoes.mjs`.
 - **Guia** (10.1, 15.8, 17, 9.2, 12.9, 19.1, 20, mapa de arquivos) e **referência** (fichas, prompt do agente, linhas "Atenção") atualizados; **anexos** regenerados por `regenerar-anexos.mjs` e ampliados com `knowledge-store.ts` (B.6.9), `document-edit.ts` (B.6.10) e `channel-scope.ts` (B.8.2), 45 blocos idênticos à origem.
 - **Provas rodadas**: `verificar-tudo.mjs` verde (anexos 16 e 45, links, citações); `testar-sentinela.mjs` (200 mil textos aleatórios e 100 mil legítimos, desempenho linear, módulo real igual à função da referência em 20.013 textos); `testar-guarda-links.mjs` (tabela de formatos, 28 frases comuns, módulo real igual à regra recomendada); `regenerar-anexos.mjs --check` com zero diferenças; reconstruções às cegas em E.2c.
-- **Divergências encontradas, sem mudar o código**: (1) a guarda de links não vê `scheme://usuário@host` com arroba ASCII e esquema que não é `http(s)` (`ftp://user@evil.com/x` passa; com arroba de largura total, `ftp://user＠evil.com/x`, o domínio é achado e retido); (2) `error.code ?? 'unknown'` em três códigos de log do auto-reply: `??` não cobre o `code: ''` que o PostgREST devolve em falha de rede, `||` cobriria; (3) a expressão única do sentinela que a SPEC propunha é quadrática (o código entregue já usava a varredura).
+- **Divergências encontradas nesta revisão**: (1) a guarda de links não via `scheme://usuário@host` com arroba ASCII e esquema que não é `http(s)` (`ftp://user@evil.com/x` passava; com arroba de largura total, `ftp://user＠evil.com/x`, o domínio já era achado e retido); (2) `error.code ?? 'unknown'` em três códigos de log do auto-reply: `??` não cobre o `code: ''` que o PostgREST devolve em falha de rede, `||` cobre; (3) a expressão única do sentinela que a SPEC propunha é quadrática (o código entregue já usava a varredura). **Os itens (1) e (2) foram corrigidos depois, em sessão própria** (2026-12-22): a guarda extrai o esquema com usuário inteiro e o retém (F.2.2), e o `||` vale nos três logs do auto-reply e nos dois pontos iguais de `config.ts` e `plan-gate.ts` (F.2.4, F.2.6); `testar-guarda-links.mjs` ganhou as linhas `ftp://`, `smb://` e a conferência com o módulo real, e o código dos Anexos foi regenerado.
 
 ---
 
@@ -2159,14 +2159,14 @@ O código de origem foi corrigido nos commits `b1e63cc`, `ba06a96`, `692797a` e 
 
 **Situação.** A revisão do código de origem listou 20 defeitos. Todos foram reconferidos contra o código, e **19 foram corrigidos no original**, sem migração de banco, em quatro etapas: defesas de conteúdo (itens 1 e 3, commit `b1e63cc`), resposta automática (itens 4, 7, 8, 9, 10, 11 e 12, commit `ba06a96`), base de conhecimento e configuração (itens 2, 6, 15, 16 e 17, commit `692797a`) e ferramentas, tela de avaliação, script e comentários (itens 5, 14, 18, 19 e 20, commit `05139cf`). O **item 13 foi refutado**: é desenho deliberado, não defeito. O código do Anexo B é a cópia **já corrigida**; o código do commit `09624b1` (2026-12-22) é o verificado.
 
-O que sobra são **resíduos aceitos**, listados em F.4 (entre eles o e-mail com ponto antes do `@` e o domínio depois de `@` num esquema qualquer, que a guarda de links não enxerga). Quem porta o Anexo B herda as correções; quem escreve o próprio código a partir da descrição do guia deve aplicá-las: a tabela F.1 diz em que ordem, e F.2 e F.3 dizem **como** (a expressão, o fluxo, o teste).
+O que sobra são **resíduos aceitos**, listados em F.4 (entre eles o e-mail com ponto antes do `@` e o e-mail com caminho ou query, que a guarda de links não enxerga). Quem porta o Anexo B herda as correções; quem escreve o próprio código a partir da descrição do guia deve aplicá-las: a tabela F.1 diz em que ordem, e F.2 e F.3 dizem **como** (a expressão, o fluxo, o teste).
 
 Cada linha abaixo diz o que o original tinha, a situação (**corrigido**, **corrigido com resíduo**, **refutado**) e onde está a correção hoje.
 
 <!-- prettier-ignore -->
 | # | Como era | Situação | Correção (onde está hoje) |
 | --- | --- | --- | --- |
-| 1 | A guarda de links não extraía o domínio em vários formatos, e uma resposta com eles passava: `ftp://evil.example/x?e=1`, `smb://evil.com/x`, `https:/evil.com/x` (uma barra só), `//evil.example/x`, domínio logo depois de `-`, `/` ou `.` (`-evil.example/x`, `/evil.example/x`, `.evil.example/x`, `Veja...evil.com/x?e=1`), TLD seguido de hífen (`evil.com-/x?e=1`), TLD em punycode (`evil.xn--p1ai/x`) e ponto de largura total ou ideográfico (`evil．example/x`, `evil。example/x`). Causa: o lookbehind da terceira alternativa barrava `.`, `-` e `/`, o TLD era só de letras, o lookahead barrava `-` e o separador só aceitava o `.` ASCII | **Corrigido, com resíduos** (F.4) | O domínio solto é achado em qualquer contexto; o TLD aceita punycode; os pontos alternativos viram `.` antes da busca (`src/lib/ai/output-guard.ts:24-69`, F.2.2) |
+| 1 | A guarda de links não extraía o domínio em vários formatos, e uma resposta com eles passava: `ftp://evil.example/x?e=1`, `smb://evil.com/x`, `https:/evil.com/x` (uma barra só), `//evil.example/x`, domínio logo depois de `-`, `/` ou `.` (`-evil.example/x`, `/evil.example/x`, `.evil.example/x`, `Veja...evil.com/x?e=1`), TLD seguido de hífen (`evil.com-/x?e=1`), TLD em punycode (`evil.xn--p1ai/x`) e ponto de largura total ou ideográfico (`evil．example/x`, `evil。example/x`). Causa: o lookbehind da terceira alternativa barrava `.`, `-` e `/`, o TLD era só de letras, o lookahead barrava `-` e o separador só aceitava o `.` ASCII | **Corrigido, com resíduos** (F.4) | O domínio solto é achado em qualquer contexto; o TLD aceita punycode; os pontos alternativos viram `.` antes da busca; o esquema com usuário (`ftp://user@host`) é extraído inteiro e retido (`src/lib/ai/output-guard.ts:24-77`, F.2.2) |
 | 2 | Corrida entre editar um documento e uma indexação em curso. A edição (`PATCH`) devolvia o documento a `pending` com tentativas 0 mesmo em `indexing`; uma segunda execução o reivindicava enquanto a primeira continuava, a troca de fatias não tinha guarda e o fechamento só conferia estado e número de tentativas. Resultado possível: documento `ready` com o texto novo e as fatias do texto antigo | **Corrigido, com resíduo** (F.4) | A edição nunca cria segunda execução sobre documento em `indexing` recente (`src/lib/ai/ingest/document-edit.ts:37-107`); o fechamento confere título e hash, e quando não casam a execução devolve o documento a `pending` e o indexa de novo (`src/lib/ai/ingest/indexer.ts:143-215`, `:309-331`; F.2.7) |
 | 3 | A troca do sentinela de handoff era de passada única e não consumia colchetes extras: `[[[HANDOFF]]]` virava o sentinela exato `[[HANDOFF]]`; a função **não era idempotente**, aplicava NFKC a todo texto (`100m²` saía `100m2`) e a do resultado de ferramenta era mais estreita (sem NFKC, sem `hand-off`) | **Corrigido** | Um único neutralizador para todo texto não confiável, num módulo sem imports (`src/lib/ai/untrusted.ts:55-136`), usado pelo prompt e pelo resultado de ferramenta; devolve o texto original quando não há o que neutralizar (F.2.1) |
 | 4 | Envio que falhava depois da vaga ia só ao log: vaga gasta, cliente sem resposta, ninguém avisado. O envio pode lançar **depois** de o provedor aceitar a mensagem, então tentar de novo pode duplicar. E o `catch` logava o erro inteiro, que pode levar o telefone do contato | **Corrigido** | O envio vai para um `try` próprio; no `catch`, log só com o código e handoff com nota `send_failed`; sem nova tentativa (`src/lib/ai/auto-reply.ts:425-451`; `safeErrorCode` em `:27-36`; nota em `src/lib/ai/handoff.ts:20-51`; F.2.5) |
@@ -2275,12 +2275,18 @@ export function neutralizeUntrusted(text: string): string {
 
 #### F.2.2 Guarda de links (item 1)
 
-**Correção.** Ampliar a extração do domínio solto, e não manter uma lista de esquemas (sempre incompleta). Só `LINK_RE` e `extractLinks` mudaram:
+**Correção.** Ampliar a extração do domínio solto, e não manter uma lista de esquemas (sempre incompleta), e tratar o esquema com usuário (`scheme://usuário@host`) como um link inteiro. Mudaram `LINK_RE`, `extractLinks` e a primeira linha de `normalize`:
 
 ```ts
 const TLD = String.raw`(?:xn--[a-z0-9]{1,59}|\p{L}{2,24})`; // punycode primeiro
+// Esquema com usuário (`ftp://user:pw@host/x`, qualquer esquema): o link inteiro,
+// para o `@` não ser lido como o de um e-mail. Esquema de até 32 caracteres (a
+// busca a partir de cada letra continua linear); o usuário termina em `/`, `?`
+// ou `#`, onde a autoridade da URL acaba.
+const SCHEME_USERINFO = String.raw`[a-z][a-z0-9+.\-]{0,31}:\/\/[^\s<>"'\x60@\/?#]*@[^\s<>"'\x60]+`;
 const LINK_RE = new RegExp(
   String.raw`https?:\/\/[^\s<>"'\x60]+` +
+    `|${SCHEME_USERINFO}` +
     String.raw`|(?<![\p{L}\p{N}])www\.[^\s<>"'\x60]+` +
     // Domínio solto: não começa colado a letra, dígito ou `@`, nem logo depois
     // de "letra, dígito ou @ seguido de ponto" (meio de domínio ou de e-mail).
@@ -2289,11 +2295,17 @@ const LINK_RE = new RegExp(
   'giu'
 );
 const ALT_DOTS = /[。．｡]/g; // extractLinks busca em text.replace(ALT_DOTS, '.')
+
+// normalize: qualquer esquema é lido como está (antes, só http e https; o resto
+// virava `https://ftp://user@host`, de host `ftp`, e o usuário nunca aparecia).
+const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(link)
+  ? link
+  : `https://${link}`;
 ```
 
-`LABEL`, `OCTET`, `REST`, `normalize` e `findDisallowedLinks` ficam como estavam (`output-guard.ts:30-32`, `:79-131`). Como o texto confiável passa pela mesma `extractLinks`, um `ftp://loja.com.br/arquivo` nas instruções do administrador torna `loja.com.br/arquivo` confiável, como já valia para `https://`.
+`LABEL`, `OCTET`, `REST` e `findDisallowedLinks` ficam como estavam (`output-guard.ts:30-32`, `:116-143`); `normalize` só troca a escolha do esquema (`:87-96`). Um link com usuário ou senha continua não normalizável (`normalize` devolve `null`) e é sempre retido, mesmo que o negócio o tenha escrito igual no texto confiável. Como o texto confiável passa pela mesma `extractLinks`, um `ftp://loja.com.br/arquivo` nas instruções do administrador torna `loja.com.br/arquivo` confiável, como já valia para `https://`.
 
-**Por que assim.** Exigir esquema perderia `evil.com/x`, que o WhatsApp torna clicável segundo o próprio comentário do original (`src/lib/ai/output-guard.ts:24-29`); uma lista de esquemas nunca acaba (`ftp`, `smb`...). O segundo lookbehind existe por causa do e-mail: sem ele, `ana.silva@loja.com.br` extrai também `com.br`, e `ana@loja.com.br` passa a extrair `com.br` (executado).
+**Por que assim.** Exigir esquema perderia `evil.com/x`, que o WhatsApp torna clicável segundo o próprio comentário do original (`src/lib/ai/output-guard.ts:24-29`); uma lista de esquemas nunca acaba (`ftp`, `smb`...). O segundo lookbehind existe por causa do e-mail: sem ele, `ana.silva@loja.com.br` extrai também `com.br`, e `ana@loja.com.br` passa a extrair `com.br` (executado). O esquema com usuário precisa de alternativa própria: o domínio depois de um `@` nunca conta como link (é o que mantém `ana@loja.com.br` fora da guarda), então `ftp://user@evil.com/x` não extraía nada; a alternativa nova só casa quando há `esquema://` **imediatamente** antes do usuário, sem `/`, `?`, `#` nem espaço no meio, de modo que um e-mail comum, ou um `@` depois do caminho ou da query (`ftp://loja.com.br/x?e=ana@x.com`), não cai nela.
 
 **Formatos, antes e depois** (executado com o módulo antes da correção e com a expressão acima; "retido" = o host não está no texto confiável, a resposta não sai e a conversa vai a um humano):
 
@@ -2309,13 +2321,14 @@ const ALT_DOTS = /[。．｡]/g; // extractLinks busca em text.replace(ALT_DOTS,
 | `ana@loja.com.br`, `ana@x.evil.com` | não é link | não é link |
 | `Sr.Silva`, `Fim.Próximo`, `arquivo-final.pdf`, `2.dias`, `ana.silva@loja.com.br` (extrai `ana.silva`) | falso positivo | falso positivo, igual |
 | "palavra.Palavra" sem espaço depois de `/` ou seguida de `-`: `Tudo certo.Bem-vindo!` (extrai `certo.Bem`), `ida/volta.Obrigado` (extrai `volta.Obrigado`) | não é link | **falso positivo novo**, da mesma classe de `Sr.Silva` |
-| `escreva a@evil.example/?e=123` (cara de e-mail, com caminho e query), `ftp://user@evil.com/x`, `ftp://user:senha@evil.com/x` (esquema com `@` ASCII) | passava | **passa** (resíduo, ver abaixo) |
+| `ftp://user@evil.com/x`, `ftp://user:pw@evil.com/x`, `smb://a@evil.com/x` (esquema que não é `http(s)`, com `@` ASCII) | **passava** | retido (extrai o link inteiro, e o usuário o torna não normalizável) |
+| `escreva a@evil.example/?e=123` (cara de e-mail, com caminho e query) | passava | **passa** (resíduo, ver abaixo) |
 | `hxxps://evil[.]example`, `mailto:`, `tel:` | não é link | não é link (resíduo: não são clicáveis assim) |
 | Texto em chinês ou japonês com `。` entre palavras | não é link | falso positivo novo, raro num atendimento em português |
 
 Em 28 frases comuns de atendimento (preço, prazo, CEP, telefone, CPF, cupom, horário, endereço, protocolo, "dia 10//12", "Ok...tudo certo", e-mail), nenhuma extração mudou entre antes e depois: nenhuma extrai link. Fora delas, a correção cria falsos positivos novos quando falta o espaço depois do ponto e a palavra anterior vem depois de `/` ou a seguinte é seguida de `-` (`ida/volta.Obrigado`, `Tudo certo.Bem-vindo!`, `Ok.Tchau-tchau`): é a mesma classe de `Sr.Silva`, que já existia, alargada por perder as barreiras de `/` e de `-` que deixavam passar `/evil.com` e `evil.com-/x`. O custo é um handoff a mais nesses casos.
 
-**Resíduo do domínio depois de `@`.** O domínio logo depois de um `@` nunca conta como link (é o que mantém `ana@loja.com.br` fora da guarda). Duas consequências, ambas **medidas** e aceitas: `a@evil.example/?e=123` tem cara de e-mail, mas leva caminho e query, e passa; e `ftp://user@evil.com/x` ou `ftp://user:senha@evil.com/x` (esquema que não é `http` e `https`, com usuário antes do `@`) também passa, porque o `evil.com` vem depois do `@`. Com `https://` a guarda vê o endereço inteiro e o retém (a informação de usuário no endereço faz o link nunca ser "o mesmo" que um confiável). A variante com o arroba de **largura total** (`ftp://user＠evil.com/x`) é achada e retida, antes e depois: só o `@` ASCII protege o domínio. Não se verificou se o WhatsApp torna esses formatos clicáveis. Se o seu canal torna, uma extensão possível, **não testada**, é tratar como link o domínio depois de `@` quando ele vem seguido de `/`, `?` ou `#`, ou quando o texto antes do `@` está dentro de um esquema `xxx://`; o host, desconhecido, seria retido como os demais.
+**Resíduo do domínio depois de `@` (e-mail com caminho ou query).** O domínio logo depois de um `@` sem esquema nunca conta como link (é o que mantém `ana@loja.com.br` fora da guarda). Consequência, **medida** e aceita: `a@evil.example/?e=123` tem cara de e-mail, mas leva caminho e query, e passa. O irmão com esquema, `ftp://user@evil.com/x` (e `ftp://user:senha@evil.com/x`, `smb://a@evil.com/x`), **foi corrigido** pela alternativa `SCHEME_USERINFO`: é retido, como `https://user@host` sempre foi. Não se verificou se o WhatsApp torna o formato sem esquema clicável. Foi **medida** (num rascunho, sem entrar no código) uma extensão que o fecharia: tratar como link `x@domínio` quando o domínio vem seguido de `/`, `?` ou `#` (`(?<![\p{L}\p{N}])[^\s<>"'\x60@\/?#]+@(?:${LABEL}\.)+${TLD}(?=[\/?#])${REST}`). Ela extrai `a@evil.example/?e=123`, `evil.com@x.io/p?e=1` e também `contato@loja.com.br/atendimento`; não extrai `ana@loja.com.br`, `ana@x.evil.com`, `ana.silva@loja.com.br` nem e-mail seguido de vírgula, ponto ou `?` solto. Ficou fora porque é outra classe (sem esquema, o `@` é ambíguo de verdade) e porque o custo de um falso positivo só aparece depois do que o log de `reply held` mostrar: reavaliar junto com `(?!@)` se o canal tornar o formato clicável.
 
 **Resíduo do e-mail com ponto antes do `@`.** `ana.silva@loja.com.br` extrai `ana.silva`, antes e depois. Se o e-mail não está no texto confiável, a resposta é retida e a conversa vai a um humano; se está nas instruções do administrador, os dois lados extraem o mesmo `ana.silva` e a resposta passa (executado). Exigir que o domínio não seja seguido de `@` (`(?!@)` depois do TLD) eliminaria esse falso positivo, mas foi **descartado**: `evil.com@x.io/p?e=1` extrai `evil.com` e é retido; com a restrição, nada seria extraído e a resposta passaria, e não se verificou se o WhatsApp torna esse formato clicável. O custo do falso positivo é só um handoff.
 
@@ -2337,7 +2350,7 @@ Em 28 frases comuns de atendimento (preço, prazo, CEP, telefone, CPF, cupom, ho
 
 **Correção.** A consulta de automações (`auto-reply.ts:122-138`) lê `error`. Com erro: `console.error('[ai auto-reply] automations gate query failed', { code })` e a função sai sem responder.
 
-**Por que assim.** O portão existe para a IA não responder em dobro com uma automação ativa; abrir na falha (como antes) faz exatamente isso quando o banco oscila. **Um detalhe que o original ainda não fecha:** os três logs de código de erro do auto-reply (`:134`, `:260`, `:279`) usam `error.code ?? 'unknown'`. Em falha de rede ou prazo estourado o cliente do PostgREST devolve o erro com `code: ''` (`node_modules/@supabase/postgrest-js/dist/index.cjs:398`, na versão instalada no original), e `??` registra vazio justamente no caso de banco fora do ar. Ao portar, use `||` (`error.code || 'unknown'`).
+**Por que assim.** O portão existe para a IA não responder em dobro com uma automação ativa; abrir na falha (como antes) faz exatamente isso quando o banco oscila. **Um detalhe que o código antigo errava, e já está corrigido:** os três logs de código de erro do auto-reply (`:134`, `:260`, `:279`) usavam `error.code ?? 'unknown'`. Em falha de rede ou prazo estourado o cliente do PostgREST devolve o erro com `code: ''` (`node_modules/@supabase/postgrest-js/dist/index.cjs:398`, na versão instalada no original), e `??` registrava vazio justamente no caso de banco fora do ar. O original usa `||` (`error.code || 'unknown'`), e o mesmo vale para `config.ts` (`loadEmbeddingsTarget`) e `plan-gate.ts` (`hasAiFeature`); um teste por ponto prende o `unknown` com `code: ''`.
 
 **Teste que a prova.** "Não responde quando a consulta de automações falha", com o banco falso devolvendo erro; regressão: "não responde quando há automação de mensagem ativa".
 
@@ -2387,7 +2400,7 @@ if (pauseErr) ({ data: paused, error: pauseErr } = await pause()); // uma nova t
 if (pauseErr)
   console.error('[ai auto-reply] handoff pause not recorded', {
     conversationId,
-    code: pauseErr.code ?? 'unknown', // use `||`: ver F.2.4
+    code: pauseErr.code || 'unknown', // `||`, não `??`: o PostgREST devolve `code: ''` (F.2.4)
   });
 else if (!paused?.length)
   console.error('[ai auto-reply] handoff pause matched no conversation', {
@@ -2403,14 +2416,14 @@ if (assignTo) {
   if (assignErr)
     console.error('[ai auto-reply] handoff assignment not recorded', {
       conversationId,
-      code: assignErr.code ?? 'unknown',
+      code: assignErr.code || 'unknown',
     });
 }
 ```
 
 **Por que assim.** A atribuição roda mesmo com a pausa falhando, porque conversa atribuída também tira a IA (`auto-reply.ts:147`; Anexo A, 110: 57). Na atribuição, zero linhas é esperado (um humano assumiu antes). Uma transação numa função SQL foi descartada: exigiria migração para um caso de banco fora do ar, em que nada mais funcionaria.
 
-**Teste que a prova.** Com o banco falso devolvendo erro: "tenta a pausa de novo uma vez e loga o código"; "atribui mesmo com a pausa falhando"; "loga quando a atribuição falha".
+**Teste que a prova.** Com o banco falso devolvendo erro: "tenta a pausa de novo uma vez e loga o código"; "atribui mesmo com a pausa falhando"; "loga quando a atribuição falha"; e, com `code: ''`, "loga `unknown`" na pausa e na atribuição.
 
 **O que muda para o usuário final.** Nada no caso normal; numa falha de banco, o problema passa a aparecer no log em vez de sumir.
 
@@ -2492,9 +2505,8 @@ Cada um foi medido ou lido e **aceito de propósito**; nenhum tem correção pen
 | Resíduo | Por que fica | Custo |
 | --- | --- | --- |
 | E-mail com ponto antes do `@` (`ana.silva@loja.com.br`) extrai `ana.silva` | `(?!@)` depois do TLD o eliminaria, mas afrouxaria a guarda para `evil.com@x.io/p?e=1`, formato cuja clicabilidade no WhatsApp ninguém verificou | Um handoff por resposta que cita um e-mail assim e não o tem no texto confiável |
-| Domínio depois de `@` não conta como link: `a@evil.example/?e=123`, `ftp://user@evil.com/x`, `ftp://user:senha@evil.com/x` (arroba ASCII) passam. A variante com arroba de largura total (`ftp://user＠evil.com/x`) é achada e retida | O mesmo motivo: a regra "domínio depois de `@` não é link" é o que mantém `ana@loja.com.br` fora da guarda. Não se verificou se o WhatsApp torna esses formatos clicáveis; com `https://` a guarda vê o endereço inteiro e retém | Exfiltração só se o canal tornar o formato clicável e o cliente tocar |
+| E-mail com caminho ou query, sem esquema (`a@evil.example/?e=123`, `evil.com@x.io/p?e=1` com o `@` colado ao domínio): o domínio depois de `@` não conta como link e passa. (`ftp://user@evil.com/x`, `ftp://user:senha@evil.com/x` e `smb://a@evil.com/x`, com esquema, **foram corrigidos**: são retidos) | A regra "domínio depois de `@` não é link" é o que mantém `ana@loja.com.br` fora da guarda; sem esquema, o `@` é ambíguo de verdade. Não se verificou se o WhatsApp torna esse formato clicável. Existe uma extensão medida e não aplicada (F.2.2: `x@domínio` seguido de `/`, `?` ou `#`) | Exfiltração só se o canal tornar o formato clicável e o cliente tocar |
 | E-mail, `hxxps://evil[.]example`, `mailto:` e `tel:` não são links | Abrir o e-mail exige o cliente enviar a mensagem; os formatos "desarmados" não são clicáveis | Nenhum conhecido |
 | Retomada de indexação parada há mais de 10 minutos com a execução antiga ainda viva: as duas podem intercalar fatias | Fechar exigiria coluna de geração e escrita das fatias por função SQL (migração e compatibilidade com o banco antigo) | Raro: exige uma execução que passe de 10 minutos |
-| Os logs de código de erro do auto-reply usam `??`, então em falha de rede o código sai vazio | Não afeta o comportamento, só o diagnóstico (F.2.4) | Log menos útil justamente quando o banco está fora |
 | Falso positivo da guarda em "palavra.Palavra" sem espaço (`Sr.Silva`, `ida/volta.Obrigado`) e em texto com `。` entre palavras | Reter todo host desconhecido é a política: a guarda erra para o lado de entregar a um humano | Um handoff a mais |
 | `maxDuration` só corta onde a plataforma o aplica; o prazo do laço é de 60 s | No deploy standalone nada corta; em plataforma que corta, a folga de 60 s absorve o turno lento | Nenhum medido |

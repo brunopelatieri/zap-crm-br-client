@@ -3266,7 +3266,7 @@ Com ferramentas, um turno que termina em handoff, em erro ou em resposta retida 
 
 **Por que a releitura.** Os portões 5 e 6 foram lidos uma vez, no começo, e o turno pode durar até 60 segundos. Sem a releitura, uma resposta pronta sairia numa conversa em que um atendente acabou de clicar em "Assumir". A vaga atômica (17.2) cobre o mesmo risco no banco; a releitura cobre o envio.
 
-`handOff` faz, em duas atualizações, **as duas filtradas por `id` e por conta, e com o resultado conferido**: (1) liga `ai_autoreply_disabled` (o robô fica pausado ali até alguém religar) e grava `ai_handoff_summary`; se a gravação der erro, **tenta de novo uma vez**; se ainda falhar, ou não casar nenhuma linha, registra só o código (`handoff pause not recorded` / `matched no conversation`) e segue para a atribuição, porque uma conversa atribuída também mantém a IA fora; (2) **atribui** ao atendente configurado, **só se a conversa continua sem dono** (`.is('assigned_agent_id', null)`: o `conv` foi lido antes de um turno de até 60 s e um humano pode ter assumido nesse meio-tempo). A atribuição só acontece quando há destino configurado e **o destino ainda é um membro elegível da conta**. Essa última conferência é importante: o destino foi gravado uma vez na configuração e nunca revalidado. Se aquela pessoa saiu da conta, atribuir a ela tiraria a conversa da fila e a esconderia de todos, justamente quando a IA desistiu. Destino inválido degrada para "handoff sem dono": a conversa fica na fila, visível. Uma atribuição que falha também só é registrada (`handoff assignment not recorded`, com o código).
+`handOff` faz, em duas atualizações, **as duas filtradas por `id` e por conta, e com o resultado conferido**: (1) liga `ai_autoreply_disabled` (o robô fica pausado ali até alguém religar) e grava `ai_handoff_summary`; se a gravação der erro, **tenta de novo uma vez**; se ainda falhar, ou não casar nenhuma linha, registra só o código (`handoff pause not recorded`, com `unknown` quando o código vem vazio, ou `matched no conversation`) e segue para a atribuição, porque uma conversa atribuída também mantém a IA fora; (2) **atribui** ao atendente configurado, **só se a conversa continua sem dono** (`.is('assigned_agent_id', null)`: o `conv` foi lido antes de um turno de até 60 s e um humano pode ter assumido nesse meio-tempo). A atribuição só acontece quando há destino configurado e **o destino ainda é um membro elegível da conta**. Essa última conferência é importante: o destino foi gravado uma vez na configuração e nunca revalidado. Se aquela pessoa saiu da conta, atribuir a ela tiraria a conversa da fila e a esconderia de todos, justamente quando a IA desistiu. Destino inválido degrada para "handoff sem dono": a conversa fica na fila, visível. Uma atribuição que falha também só é registrada (`handoff assignment not recorded`, com o código).
 
 ### 17.4 Erro no meio do turno
 
@@ -3279,7 +3279,7 @@ Quando `generateReply` lança, o erro pode carregar `partial` (tokens, passos e 
 
 ### 17.5 Diagnóstico de "a resposta automática não dispara"
 
-Sem erro aparente, a causa costuma ser um destes pontos: uma automação ativa de mensagem ou de palavra-chave (portão 4); atendente atribuído à conversa; conversa já em handoff; plano sem `ai_enabled`; conta bloqueada; a mensagem não passou no gatilho (mídia sem legenda, toque em botão, palavra de opt-out, palavra-chave da área do contato, código de formulário, ou um fluxo a consumiu); limite de taxa da conta (o log traz `hit the per-account rate limit`); consulta de automações falhando (`automations gate query failed`, o portão 4 fecha); envio que lançou (`send failed, handing off`, e a conversa aparece como handoff com a nota de falha de envio); turno lento (`slow turn`, acima de 45 s, que só avisa); `claim_ai_reply_slot` falhando (veja o log do servidor); resposta retida pela guarda de links (o log traz `reply held: link not from the business`, e a conversa aparece como handoff); atendente que assumiu a conversa durante o turno (`stillOurs` falso).
+Sem erro aparente, a causa costuma ser um destes pontos: uma automação ativa de mensagem ou de palavra-chave (portão 4); atendente atribuído à conversa; conversa já em handoff; plano sem `ai_enabled`; conta bloqueada; a mensagem não passou no gatilho (mídia sem legenda, toque em botão, palavra de opt-out, palavra-chave da área do contato, código de formulário, ou um fluxo a consumiu); limite de taxa da conta (o log traz `hit the per-account rate limit`); consulta de automações falhando (`automations gate query failed`, o portão 4 fecha; o log leva só o código do erro, e `unknown` quando o cliente do PostgREST devolve `code: ''`, o que acontece em falha de rede: no código, `error.code || 'unknown'`, nunca `??`); envio que lançou (`send failed, handing off`, e a conversa aparece como handoff com a nota de falha de envio); turno lento (`slow turn`, acima de 45 s, que só avisa); `claim_ai_reply_slot` falhando (veja o log do servidor); resposta retida pela guarda de links (o log traz `reply held: link not from the business`, e a conversa aparece como handoff); atendente que assumiu a conversa durante o turno (`stillOurs` falso).
 
 ### 17.6 Guarda de links da resposta (`output-guard.ts`)
 
@@ -3311,36 +3311,38 @@ Devolve, na ordem em que aparecem, os trechos do texto com cara de link, **como 
 
 **Primeiro passo:** troca os pontos de largura total, ideográfico e de meia largura (`。`, `．`, `｡`) por `.`, porque quem lê o link (a conversão IDNA do navegador e do WhatsApp) os trata como ponto. O link devolvido já traz o `.` comum.
 
-Uma única expressão regular com as _flags_ `g`, `i` e `u`, com quatro alternativas tentadas nesta ordem em cada posição:
+Uma única expressão regular com as _flags_ `g`, `i` e `u`, com cinco alternativas tentadas nesta ordem em cada posição:
 
 1. **Link com esquema:** `http://` ou `https://` seguido de um ou mais caracteres que não sejam espaço em branco, `<`, `>`, `"`, `'` nem crase.
-2. **Link `www.`:** `www.` seguido de um ou mais desses mesmos caracteres, desde que o caractere **anterior** a `www.` não seja letra nem dígito.
-3. **Domínio nu:** um ou mais rótulos, cada um seguido de ponto, e um TLD. Depois, opcionalmente, o **resto** (abaixo).
+2. **Esquema com usuário:** um esquema qualquer (uma letra e até 31 letras, dígitos, `+`, `.` ou `-`), `://`, o usuário (e a senha, depois de `:`), um `@` e o resto do link até um espaço em branco, `<`, `>`, `"`, `'` ou crase: `[a-z][a-z0-9+.\-]{0,31}:\/\/[^\s<>"'\x60@\/?#]*@[^\s<>"'\x60]+`. O usuário não pode ter espaço, `<`, `>`, `"`, `'`, crase, `@`, `/`, `?` nem `#` (é onde a autoridade de uma URL acaba), então o `@` de `ftp://loja.com.br/x?e=ana@x.com` não conta, e um e-mail comum não casa. O limite de 31 depois da primeira letra mantém a busca linear: sem ele, uma sequência longa de letras seria varrida a partir de cada letra. Devolve o **link inteiro**, com o esquema e o usuário, e a normalização o recusa (abaixo): é sempre retido. Sem esta alternativa, o domínio depois do `@` seria lido como o de um e-mail (a regra do `@` na alternativa 4) e nada seria extraído.
+3. **Link `www.`:** `www.` seguido de um ou mais desses mesmos caracteres, desde que o caractere **anterior** a `www.` não seja letra nem dígito.
+4. **Domínio nu:** um ou mais rótulos, cada um seguido de ponto, e um TLD. Depois, opcionalmente, o **resto** (abaixo).
    - _rótulo_: começa e termina por letra ou dígito Unicode e pode ter hífens no meio; de 1 a 63 caracteres (`[\p{L}\p{N}](?:[\p{L}\p{N}\-]{0,61}[\p{L}\p{N}])?`);
    - _TLD_: `xn--` seguido de 1 a 59 letras minúsculas ou dígitos (punycode, como `xn--p1ai`), **ou** de 2 a 24 **letras** Unicode (`\p{L}{2,24}`), o que inclui `пример.рф`. O punycode vem primeiro na alternação, para não ser cortado no primeiro hífen;
    - o caractere **anterior** ao domínio não pode ser `@`, letra ou dígito, **nem** um ponto que venha logo depois de `@`, letra ou dígito (duas _lookbehinds_: `(?<![@\p{L}\p{N}])(?<![@\p{L}\p{N}]\.)`). Isso exclui o domínio de um e-mail, o pedaço de uma palavra e o meio de um domínio maior (`x.evil.com` não contém um `evil.com` próprio). Depois de `/`, `-` ou de um ponto solto o domínio **é** achado (`ftp://host`, `//host`, `-host`, `...host`): uma lista de esquemas seria sempre incompleta, e qualquer host fora do texto confiável é retido;
    - o caractere **seguinte** ao TLD não pode ser letra nem dígito (um hífen **pode** seguir: `evil.com-x` acha `evil.com`).
-4. **IPv4 literal:** quatro octetos de 0 a 255 separados por ponto (`(?:25[0-5]|2[0-4]\d|1?\d?\d)`), desde que o caractere anterior não seja dígito nem `.` e o seguinte não seja dígito. Depois, opcionalmente, o resto.
+5. **IPv4 literal:** quatro octetos de 0 a 255 separados por ponto (`(?:25[0-5]|2[0-4]\d|1?\d?\d)`), desde que o caractere anterior não seja dígito nem `.` e o seguinte não seja dígito. Depois, opcionalmente, o resto.
 
-O _resto_ das alternativas 3 e 4 é: uma porta opcional (`:` e de 1 a 5 dígitos) e, opcionalmente, um caminho que começa por `/`, `?` ou `#` e segue até um espaço em branco, `<`, `>`, `"`, `'` ou crase.
+O _resto_ das alternativas 4 e 5 é: uma porta opcional (`:` e de 1 a 5 dígitos) e, opcionalmente, um caminho que começa por `/`, `?` ou `#` e segue até um espaço em branco, `<`, `>`, `"`, `'` ou crase.
 
 De cada trecho casado remove-se, do fim, toda sequência dos caracteres `. , ; : ! ? ) ] } ' " » ” ’`. Trecho que fica vazio é descartado.
 
 Consequências, conferidas executando o módulo original:
 
-| Entrada                                                                  | `extractLinks`                                                 |
-| ------------------------------------------------------------------------ | -------------------------------------------------------------- |
-| `Veja https://a.example/x?y=1. Ou www.b.com.br/c, e também loja.com.br!` | `['https://a.example/x?y=1', 'www.b.com.br/c', 'loja.com.br']` |
-| `vendas@loja.com.br`                                                     | `[]` (e-mail)                                                  |
-| `R$ 10.50`, `v1.2.3`                                                     | `[]` (o TLD precisa ser de letras)                             |
-| `foo_evil.com`                                                           | `['evil.com']` (`_` é separador)                               |
-| `192.168.0.1:8080/x`                                                     | `['192.168.0.1:8080/x']`                                       |
-| `Sr.Silva disse`                                                         | `['Sr.Silva']` (falso positivo: vira handoff)                  |
-| `ftp://evil.com/x`, `smb://evil.com/x`, `https:/evil.com/x`              | `['evil.com/x']` (qualquer esquema ou barra solta)             |
-| `//evil.com/x`, `-evil.com/?e=a`, `Veja...evil.com/x`                    | `['evil.com/x']`, `['evil.com/?e=a']`, `['evil.com/x']`        |
-| `evil.com-x`, `evil.xn--p1ai/x`                                          | `['evil.com']`, `['evil.xn--p1ai/x']`                          |
-| `evil．example/x`, `evil。example/x` (ponto de largura total)            | `['evil.example/x']`                                           |
-| `ftp://user＠evil.com/x` (arroba de largura total)                       | `['evil.com/x']`                                               |
+| Entrada                                                                   | `extractLinks`                                                 |
+| ------------------------------------------------------------------------- | -------------------------------------------------------------- |
+| `Veja https://a.example/x?y=1. Ou www.b.com.br/c, e também loja.com.br!`  | `['https://a.example/x?y=1', 'www.b.com.br/c', 'loja.com.br']` |
+| `vendas@loja.com.br`                                                      | `[]` (e-mail)                                                  |
+| `R$ 10.50`, `v1.2.3`                                                      | `[]` (o TLD precisa ser de letras)                             |
+| `foo_evil.com`                                                            | `['evil.com']` (`_` é separador)                               |
+| `192.168.0.1:8080/x`                                                      | `['192.168.0.1:8080/x']`                                       |
+| `Sr.Silva disse`                                                          | `['Sr.Silva']` (falso positivo: vira handoff)                  |
+| `ftp://evil.com/x`, `smb://evil.com/x`, `https:/evil.com/x`               | `['evil.com/x']` (qualquer esquema ou barra solta)             |
+| `//evil.com/x`, `-evil.com/?e=a`, `Veja...evil.com/x`                     | `['evil.com/x']`, `['evil.com/?e=a']`, `['evil.com/x']`        |
+| `evil.com-x`, `evil.xn--p1ai/x`                                           | `['evil.com']`, `['evil.xn--p1ai/x']`                          |
+| `evil．example/x`, `evil。example/x` (ponto de largura total)             | `['evil.example/x']`                                           |
+| `ftp://user＠evil.com/x` (arroba de largura total)                        | `['evil.com/x']`                                               |
+| `ftp://user@evil.com/x`, `ftp://user:pw@evil.com/x`, `smb://a@evil.com/x` | o link inteiro (`['ftp://user@evil.com/x']`, ...)              |
 
 #### `findDisallowedLinks(reply: string, trusted: readonly string[]): string[]`
 
@@ -3356,7 +3358,7 @@ A comparação é por **igualdade exata** dos valores normalizados em conjuntos,
 
 **Normalização de um link:**
 
-1. Se não começa por `http://` ou `https://` (sem diferenciar maiúsculas), prefixa `https://`.
+1. Se não começa por um esquema seguido de `://` (uma letra e depois letras, dígitos, `+`, `.` ou `-`, sem diferenciar maiúsculas), prefixa `https://`; um link que já tem esquema, `http`, `https` ou outro (`ftp://user@host`), é interpretado como está. (Prefixar também os outros esquemas daria `https://ftp://user@host`, de host `ftp`, e o usuário nunca apareceria.)
 2. Interpreta com o analisador de URL padrão (`new URL`). Se falhar, o link é não normalizável.
 3. Se tem usuário ou senha (`https://ana%40x.com@evil.example/`), é **não normalizável**: dado pode viajar ali.
 4. `host` é o nome do host em minúsculas, sem o prefixo `www.`. Host vazio é não normalizável.
@@ -3381,11 +3383,11 @@ Com a lista de textos confiáveis vazia, todo link é retido.
 
 **Resíduos aceitos** (conferidos executando o módulo; a referência traz o mesmo quadro no apêndice F.2.2 e F.4):
 
-- **Esquema que não é `http(s)` com `usuário@` antes do host** (`ftp://user@evil.com/x`, `ftp://user:pw@evil.com/x`): o `@` ASCII é lido como o de um e-mail, e o domínio depois dele não é extraído. A mesma classe de `a@evil.example/?e=123` e de `user@host.com/path`. Com o arroba de largura total (`ftp://user＠evil.com/x`) o domínio é achado e retido. O `http(s)://usuário@host` é retido por outro caminho (a normalização recusa usuário e senha);
+- **E-mail com caminho ou query, sem esquema** (`a@evil.example/?e=123`, `user@host.com/path`): o domínio depois do `@` não é extraído, e a resposta passa. Medida, e não aplicada, uma extensão que o fecha: tratar `x@domínio` como link quando o domínio vem seguido de `/`, `?` ou `#` (referência, F.2.2). Ela extrai também `contato@loja.com.br/atendimento`; não extrai `ana@loja.com.br`. Não se sabe se o WhatsApp torna esse formato clicável. O esquema com usuário (`ftp://user@evil.com/x`) **não** é mais resíduo: a alternativa 2 o retém, como o `http(s)://usuário@host` sempre foi (a normalização recusa usuário e senha);
 - **`ana.silva@evil.example/x`** extrai `ana.silva` (falso positivo, vira handoff) e não `evil.example/x`;
 - **falsos positivos novos**, todos só entregam a conversa a um humano: `evil.com-x` acha `evil.com`; `Sr.Silva` e afins continuam como antes.
 
-Antes da correção, `ftp://evil.com/x`, `smb://evil.com/x`, `https:/evil.com/x`, `//evil.com/x`, `-evil.com/?e=a`, `Veja...evil.com/x`, `evil.com-x`, `evil.xn--p1ai/x` e os pontos de largura total passavam sem ser vistos. Num original com a regra antiga (o domínio nu não pode vir depois de `/`, `-` ou `.`, o TLD é só `\p{L}{2,24}` e o fim do TLD não pode ser `-`), esses formatos ainda passam.
+Antes da correção, `ftp://evil.com/x`, `smb://evil.com/x`, `https:/evil.com/x`, `//evil.com/x`, `-evil.com/?e=a`, `Veja...evil.com/x`, `evil.com-x`, `evil.xn--p1ai/x`, os pontos de largura total e `ftp://user@evil.com/x` passavam sem ser vistos. Num original com a regra antiga (o domínio nu não pode vir depois de `/`, `-` ou `.`, o TLD é só `\p{L}{2,24}` e o fim do TLD não pode ser `-`), esses formatos ainda passam.
 
 **Resíduo aceito.** Um documento envenenado da base pode citar um host próprio, que passa a ser "confiável" para links sem dados (o mesmo link, ou o site sem caminho).
 

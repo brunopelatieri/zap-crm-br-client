@@ -42,8 +42,16 @@ const TLD = String.raw`(?:xn--[a-z0-9]{1,59}|\p{L}{2,24})`;
 // (`ftp://host`, `//host`, `/host`, `...host`, `-host`): a scheme list would
 // always be incomplete, and any host outside the trusted text is held.
 // `_` is a separator (`foo_evil.com` holds `evil.com`).
+// A scheme link with user info (`ftp://user:pw@host/x`, any scheme) is taken
+// whole: the `@` there is not an e-mail address, and the host after it would
+// otherwise be skipped by the "after `@`" lookbehind. `normalize` then holds
+// it, as it does for `https://user@host`. The scheme is capped at 32 chars (a
+// scan from every letter stays linear) and the user info stops at `/`, `?`
+// and `#`, where the URL authority ends.
+const SCHEME_USERINFO = String.raw`[a-z][a-z0-9+.\-]{0,31}:\/\/[^\s<>"'\x60@\/?#]*@[^\s<>"'\x60]+`;
 const LINK_RE = new RegExp(
   String.raw`https?:\/\/[^\s<>"'\x60]+` +
+    `|${SCHEME_USERINFO}` +
     String.raw`|(?<![\p{L}\p{N}])www\.[^\s<>"'\x60]+` +
     String.raw`|(?<![@\p{L}\p{N}])(?<![@\p{L}\p{N}]\.)(?:${LABEL}\.)+${TLD}(?![\p{L}\p{N}])${REST}` +
     String.raw`|(?<![\p{N}.])(?:${OCTET}\.){3}${OCTET}(?![\p{N}])${REST}`,
@@ -77,7 +85,11 @@ interface NormalizedLink {
 }
 
 function normalize(link: string): NormalizedLink | null {
-  const withScheme = /^https?:\/\//i.test(link) ? link : `https://${link}`;
+  // Any scheme is parsed as written (`ftp://user@host` must not become
+  // `https://ftp://user@host`, whose host would be `ftp`).
+  const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(link)
+    ? link
+    : `https://${link}`;
   let u: URL;
   try {
     u = new URL(withScheme);

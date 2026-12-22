@@ -196,7 +196,7 @@ export async function loadEmbeddingsTarget(
     // cliente com RLS (`authenticated` não lê as chaves cifradas desde a
     // 111) e a busca semântica cairia em lexical sem aviso.
     console.error(
-      `[ai config] embeddings target for account ${accountId} not loaded (code ${(error as { code?: string }).code ?? 'unknown'}) — pass the service-role client.`
+      `[ai config] embeddings target for account ${accountId} not loaded (code ${(error as { code?: string }).code || 'unknown'}) — pass the service-role client.`
     );
     return { target: null, corrupt: false };
   }
