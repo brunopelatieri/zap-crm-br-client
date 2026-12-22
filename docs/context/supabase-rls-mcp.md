@@ -45,7 +45,7 @@ Modelos para ler (não copiar): `supabase/migrations/044_messaging_limit_and_quo
 - Escreva policy que usa `is_account_member(…)`, `can_access_conversation`, `can_write_conversation` ou `can_access_contact_notes` com `TO authenticated`.
 - A 090 revoga o `EXECUTE` de `anon` nesses predicados. Onde ela foi aplicada, uma tabela que `anon` precise ler **não pode** ter policy `PUBLIC` que chame um deles: o Postgres checa `EXECUTE` de toda função das policies permissivas ao iniciar o executor, sem curto-circuito pelo `OR`, e o `SELECT` anônimo dá `42501`. Foi o caso de `plans_select_own` (corrigida na 090). Nunca devolva o `EXECUTE` a `anon`: mova a policy para `TO authenticated`.
 - Em tabela de tenant, o `SELECT` anônimo passa de 0 linhas para `42501`. Continua fail-closed.
-- Tabela e sequência novas não dão nada a `anon` depois da 091: leitura sem login exige `GRANT SELECT … TO anon` na própria migração.
+- Tabela e sequência novas não dão nada a `anon` depois da 091: leitura sem login exige `GRANT SELECT … TO anon` na própria migração. As tabelas anteriores à 091 carregavam o grant legado `anon = arwdDxtm`; a 122 (`122_anon_write_privileges_lockdown.sql`, `scripts/verify-122-anon-write-privileges.sql`) tira INSERT, UPDATE, DELETE, TRUNCATE e TRIGGER de `anon` em todas as tabelas de `public` e deixa SELECT/REFERENCES (leitura é decisão à parte). `TRUNCATE` e `TRIGGER` não passam por RLS: não confie só na policy.
 - Antes de afirmar algo sobre essa ACL, verifique no `vn`: `SELECT has_function_privilege('anon', 'public.is_account_member(uuid, account_role_enum)', 'EXECUTE');` (idem para as `can_*`). Fechar a ACL é migração própria, com confirmação.
 
 ## Colunas cifradas ou secretas: GRANT por coluna, leitura só por service role (SPEC 089 P-14/P-15)
