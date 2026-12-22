@@ -110,11 +110,12 @@ describe('composePlatformTurn', () => {
     expect(excerpt.match(/<\/knowledge_excerpt>/g)).toHaveLength(1);
     expect(excerpt).not.toContain('[[HANDOFF]]');
     expect(excerpt).not.toMatch(/business context and instructions:/i);
+    // B-2: o cabeçalho confiável do proprietário também é desarmado.
+    expect(excerpt).not.toMatch(/instructions from the zap crm br team:/i);
     expect(excerpt).not.toContain('" onload="');
-    // O cabeçalho do proprietário só existe quando há prompt dele.
-    expect(out.systemPrompt.indexOf(PLATFORM_OWNER_HEADER)).toBeGreaterThan(
-      out.systemPrompt.indexOf('Product guide excerpts:')
-    );
+    // O cabeçalho do proprietário só existe quando há prompt dele: aqui não
+    // há, então a cópia forjada no trecho não pode sobrar em lugar nenhum.
+    expect(out.systemPrompt).not.toContain(PLATFORM_OWNER_HEADER);
   });
 
   it('o fallback não fala de ferramentas', async () => {

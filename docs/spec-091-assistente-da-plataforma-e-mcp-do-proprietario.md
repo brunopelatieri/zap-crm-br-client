@@ -218,7 +218,7 @@ Ordem entre as três SPECs: **089 F1–F3 → 090 F1 → 089 F4–F6 e 090 F2–
 Estimativa e contas em [`spec-091-f0-estimativa-e-base.md`](./spec-091-f0-estimativa-e-base.md). O mantenedor ratificou tudo o que a F0 propôs:
 
 - **Modelo padrão (R-1):** `anthropic/claude-haiku-5.5` via OpenRouter, raciocínio desligado, `provider: { data_collection: 'deny' }`. Chave do provedor dedicada ao assistente, com limite de US$ 5 por mês no início.
-- **Quota mensal por plano (A-5):** Grátis 20, Essencial 100, Profissional 300, Empresarial 1.000, planos privados 300. **`assistant_messages_month` ausente vale 0** (falha fechada).
+- **Quota mensal por plano (A-5):** Grátis 20, Essencial 100, Profissional 300, Empresarial 1.000, planos privados 300 (revisão de 2026-12-22: o Grátis fica **fora do seed** `plans-seed-assistente.sql`; ver `seed-assistente-planos.md`). **`assistant_messages_month` ausente vale 0** (falha fechada).
 - **Teto (A-6):** 1.000.000 de tokens por dia da plataforma (3 vezes a soma diária das quotas, a revisar), 10 mensagens por minuto e 40 por dia por usuário.
 - **Retenção (A-11, R-5):** 90 dias para conteúdo e escalada resolvida, 13 meses para uso. Só o texto mascarado é armazenado. O usuário pode apagar a própria conversa. Aviso informativo na primeira abertura, sem caixa de aceite.
 - **Base (A-7, R-4):** só pt-BR na versão 1, guias G-1 a G-9 com rascunho por modelo e revisão do mantenedor, e o conjunto `platform` do MCP fora da base para sempre.

@@ -311,6 +311,7 @@ describe('com chave válida', () => {
       actor: ACTOR,
       userId: null,
       urlHostAllowlist: expect.any(Array),
+      urlHostAllowlistDiscarded: expect.any(Array),
     });
   });
 

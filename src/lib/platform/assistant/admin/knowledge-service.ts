@@ -473,6 +473,20 @@ export async function createPlatformDocument(
   if (!plans.ok) return plans;
 
   if (input.source_type === 'url' && ctx.urlHostAllowlist?.length === 0) {
+    const discarded = ctx.urlHostAllowlistDiscarded ?? [];
+    if (discarded.length > 0) {
+      // A variável está preenchida, mas nenhuma entrada vale: o erro de
+      // digitação é do operador, não "falta configurar".
+      console.warn(
+        '[platform knowledge] url import refused (allowlist has no valid host)',
+        { actor: ctx.actor, discarded }
+      );
+      return fail(
+        400,
+        'url_host_not_allowed',
+        `Importing a URL through the platform API is off: ${URL_ALLOWLIST_ENV} is set on the server but has no valid host. Entries are bare host names (docs.example.com), without scheme, port or path; internationalized names go in punycode (xn--...).`
+      );
+    }
     console.warn('[platform knowledge] url import refused (no allowlist)', {
       actor: ctx.actor,
     });
@@ -480,6 +494,21 @@ export async function createPlatformDocument(
       400,
       'url_host_not_allowed',
       `Importing a URL through the platform API is off: set ${URL_ALLOWLIST_ENV} on the server.`
+    );
+  }
+
+  if (
+    input.source_type === 'url' &&
+    (ctx.urlHostAllowlist?.length ?? 0) > 0 &&
+    (ctx.urlHostAllowlistDiscarded?.length ?? 0) > 0
+  ) {
+    // Entrada com erro de digitação some em silêncio: avise (sem segredo).
+    console.warn(
+      '[platform knowledge] allowlist entries discarded as invalid',
+      {
+        actor: ctx.actor,
+        discarded: ctx.urlHostAllowlistDiscarded,
+      }
     );
   }
 
@@ -493,6 +522,8 @@ export async function createPlatformDocument(
         undefined,
         allowlist
           ? {
+              // B-3: pela API só https na porta 443 (o console não passa por aqui).
+              httpsOnly: true,
               allowHost: (host) => {
                 const allowed = isUrlHostAllowed(host, allowlist);
                 // O host recusado (talvez de um salto) vai ao log.

@@ -182,6 +182,77 @@ describe('extractUrlText — SSRF guard (D-8)', () => {
     expect(out.text).toContain('Ok.');
   });
 
+  // SPEC 091 B-3: pela API de plataforma (com lista) só https na porta 443.
+  describe('httpsOnly', () => {
+    const HTTPS = 'https://93.184.216.34';
+    const all = () => true;
+
+    it('http on a listed host is refused before any request', async () => {
+      const request = vi.fn() as unknown as typeof safeRequest;
+      expect(
+        await codeOf(
+          extractUrlText(`${PUBLIC}/doc`, request, {
+            allowHost: all,
+            httpsOnly: true,
+          })
+        )
+      ).toBe('url_https_only');
+      expect(request).not.toHaveBeenCalled();
+    });
+
+    it.each([
+      `${HTTPS}:8443/doc`,
+      `${HTTPS}:8080/doc`,
+      `${HTTPS}:80/doc`,
+      `${HTTPS}:444/doc`,
+    ])('%s (port other than 443) is refused', async (url) => {
+      const request = vi.fn() as unknown as typeof safeRequest;
+      expect(
+        await codeOf(
+          extractUrlText(url, request, { allowHost: all, httpsOnly: true })
+        )
+      ).toBe('url_https_only');
+      expect(request).not.toHaveBeenCalled();
+    });
+
+    it('https on the default port, and an explicit :443, are fetched, with allowHttp off', async () => {
+      for (const url of [`${HTTPS}/doc`, `${HTTPS}:443/doc`]) {
+        const request = answering(page('<p>Ok.</p>'));
+        const out = await extractUrlText(url, request, {
+          allowHost: all,
+          httpsOnly: true,
+        });
+        expect(out.text).toContain('Ok.');
+        expect(vi.mocked(request).mock.calls[0][0]).toMatchObject({
+          allowHttp: false,
+        });
+      }
+    });
+
+    it('a redirect hop to http or to another port is refused too', async () => {
+      for (const next of ['http://93.184.216.34/x', `${HTTPS}:8443/x`]) {
+        const request = scripted(redirect(next, 302));
+        expect(
+          await codeOf(
+            extractUrlText(`${HTTPS}/`, request, {
+              allowHost: all,
+              httpsOnly: true,
+            })
+          )
+        ).toBe('url_https_only');
+        expect(request).toHaveBeenCalledTimes(1);
+      }
+    });
+
+    it('without the option (console) http and the other ports keep working', async () => {
+      const request = answering(page('<p>Ok.</p>'));
+      await extractUrlText(`${PUBLIC}:8080/doc`, request);
+      expect(vi.mocked(request).mock.calls[0][0]).toMatchObject({
+        allowHttp: true,
+      });
+    });
+  });
+
   it('stops after too many redirects', async () => {
     const request = vi
       .fn()

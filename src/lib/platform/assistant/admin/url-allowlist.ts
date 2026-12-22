@@ -9,8 +9,9 @@
 // `https://atacante.example/?d=<prompt de sistema>`.
 //
 // Por isso, pela API, só hosts listados em PLATFORM_ASSISTANT_URL_ALLOWLIST
-// (vírgula, nomes exatos; subdomínio precisa ser listado). Variável vazia ou
-// ausente = a importação por URL pela API fica DESLIGADA (falha fechada).
+// (vírgula, nomes exatos; subdomínio precisa ser listado; IDN em punycode).
+// Variável vazia, ausente ou sem nenhum host válido = a importação por URL
+// pela API fica DESLIGADA (falha fechada). Só https na porta 443 (B-3).
 // Cada salto de redirecionamento passa pela mesma lista (um redirecionador
 // aberto num host listado não leva os dados adiante).
 //
@@ -24,32 +25,67 @@ function normalizeHost(host: string): string {
   return host.trim().toLowerCase().replace(/\.$/, '');
 }
 
+export interface ParsedUrlHostAllowlist {
+  hosts: string[];
+  /**
+   * Entradas ignoradas, prontas para o log: sem credencial (`user:senha@`),
+   * sem query nem fragmento, cortadas em 80 caracteres.
+   */
+  discarded: string[];
+}
+
+/** Entrada descartada → texto seguro para o log (a variável pode ter segredo). */
+function safeEntry(entry: string): string {
+  return entry
+    .trim()
+    .replace(/^[^@/]*:[^@]*@|^[^@/]*@/, '***@')
+    .replace(/[?#].*$/, '')
+    .slice(0, 80);
+}
+
 /**
  * Lê a lista: nomes de host (ou IPv4) separados por vírgula. Uma entrada que
  * não é um nome de host puro (esquema, porta, caminho, `*`, usuário, IPv6
  * entre colchetes) é ignorada: a lista só pode encolher por erro de
- * digitação, nunca alargar.
+ * digitação, nunca alargar. Nome internacionalizado (IDN) entra em
+ * punycode (`xn--bcher-kva.de`, não `bücher.de`): a forma Unicode é ignorada.
  */
-export function parseUrlHostAllowlist(raw: string | undefined): string[] {
-  if (!raw) return [];
-  const out = new Set<string>();
+export function parseUrlHostAllowlistDetailed(
+  raw: string | undefined
+): ParsedUrlHostAllowlist {
+  if (!raw) return { hosts: [], discarded: [] };
+  const hosts = new Set<string>();
+  const discarded: string[] = [];
   for (const part of raw.split(',')) {
+    if (!part.trim()) continue;
     const host = normalizeHost(part);
-    if (!host || !/^[a-z0-9.-]+$/.test(host)) continue;
-    let parsed: string;
-    try {
-      parsed = new URL(`https://${host}/`).hostname;
-    } catch {
-      continue;
+    let ok = false;
+    if (host && /^[a-z0-9.-]+$/.test(host)) {
+      try {
+        ok = new URL(`https://${host}/`).hostname === host;
+      } catch {
+        ok = false;
+      }
     }
-    if (parsed === host) out.add(host);
+    if (ok) hosts.add(host);
+    else discarded.push(safeEntry(part));
   }
-  return [...out];
+  return { hosts: [...hosts], discarded };
+}
+
+export function parseUrlHostAllowlist(raw: string | undefined): string[] {
+  return parseUrlHostAllowlistDetailed(raw).hosts;
 }
 
 /** A lista configurada no servidor (lida a cada chamada). */
 export function readUrlHostAllowlist(): string[] {
   return parseUrlHostAllowlist(process.env[URL_ALLOWLIST_ENV]);
+}
+
+/** Entradas descartadas da variável do servidor (para o aviso no log). */
+export function readUrlHostAllowlistDiscarded(): string[] {
+  return parseUrlHostAllowlistDetailed(process.env[URL_ALLOWLIST_ENV])
+    .discarded;
 }
 
 /** O host (de `URL.hostname`) está na lista? Comparação exata. */

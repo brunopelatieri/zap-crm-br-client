@@ -15,10 +15,26 @@
 -- O QUE FAZ: para cada `code` da lista, mescla (jsonb `||`)
 --   features ← {"platform_assistant_enabled": true}
 --   limits   ← {"assistant_messages_month": <quota>}
--- Valores ratificados (SPEC §10): Grátis 20, Essencial 100, Profissional 300,
+-- Valores ratificados (SPEC §10): Essencial 100, Profissional 300,
 -- Empresarial 1.000, planos privados 300. Plano da lista que não existe
 -- neste banco vira SKIP (aviso, nunca cria plano). Rodar de novo não muda
 -- nada (idempotente: só grava o que difere).
+--
+-- O GRÁTIS (`free`, 20 msgs/mês na SPEC) FICA FORA DESTE SEED, de propósito.
+-- No `vn`, `self_service_enabled = true` e `default_plan_code = 'free'`: todo
+-- cadastro novo cai no Grátis, então liberar o assistente nele libera
+-- CADASTROS ANÔNIMOS (qualquer pessoa cria conta e usa o assistente por
+-- conta do seu OpenRouter). Com 20 msgs/mês por conta, ~7 contas esgotam o
+-- orçamento diário de 1.000.000 de tokens (teto por conta: 15%) e o
+-- assistente cai para todo mundo. Só libere o Grátis com teto e orçamento
+-- PRÓPRIOS para ele, e por decisão explícita do mantenedor (acrescente
+-- `('free', 20)` à lista aqui E em scripts/verify-seed-assistente.sql).
+--
+-- VALOR JÁ EXISTENTE: se o plano já tem `platform_assistant_enabled` ou
+-- `assistant_messages_month` com valor DIFERENTE do alvo, o script ABORTA
+-- (SEED_ASSISTENTE_ABORTADO, nada muda). Para sobrescrever de propósito,
+-- ponha `v_sobrescrever := true`: o valor anterior vai no `payload`
+-- (`previous`) da auditoria e a reversão o RESTAURA em vez de apagar a chave.
 --
 -- O QUE NÃO FAZ: não cria plano; não toca em preço, nome, descrição, ordem,
 -- visibilidade nem em outra chave de `features`/`limits` (preço divergente
@@ -42,9 +58,13 @@
 --           `plan_feature_strict` e pela quota efetiva como o claim faz.
 -- Ensaio revertido no banco real: `scripts/verify-seed-assistente.sql`.
 --
--- REVERTER: `v_acao := 'reverter'` (dispensa `v_confirmo_etapa_9`). Remove
---   SÓ as duas chaves dos planos da lista (features - '...', limits - '...').
---   Ausente = desligado e quota 0 (falha fechada). Equivale, por plano, a:
+-- REVERTER: `v_acao := 'reverter'` (dispensa `v_confirmo_etapa_9`). Mexe
+--   SÓ nas duas chaves dos planos da lista. Se a última aplicação deste
+--   script no plano registrou um valor anterior (`previous` na auditoria), a
+--   chave volta a ele; senão, é removida. Ausente = desligado e quota 0
+--   (falha fechada). Reverter de novo, depois de revertido, não muda nada.
+--   Sem rastro de aplicação na auditoria (valores postos à mão), remove as
+--   duas chaves, como antes. Remover à mão equivale, por plano, a:
 --     UPDATE plans
 --        SET features = features - 'platform_assistant_enabled',
 --            limits   = limits   - 'assistant_messages_month'
@@ -53,7 +73,9 @@
 --   /admin/assistant. Desligar UM plano: /admin/plans, desmarcar o recurso.
 --
 -- Rastro: cada plano alterado grava uma linha em `platform_audit_log`
--- (action `catalog.upsert`, actor `sql:setup/plans-seed-assistente`).
+-- (action `catalog.upsert`, actor `sql:setup/plans-seed-assistente`; payload
+-- com `code`, `acao`, `reason` e `previous` = valores anteriores das duas
+-- chaves, só as que existiam).
 -- ============================================================
 
 DO $$
@@ -63,6 +85,9 @@ DECLARE
   v_confirmo_etapa_9 boolean := false;
   -- 'aplicar' ou 'reverter'
   v_acao             text    := 'aplicar';
+  -- false = aborta se o plano já tem uma das duas chaves com valor diferente
+  -- do alvo; true = sobrescreve (o valor anterior fica na auditoria).
+  v_sobrescrever     boolean := false;
   -- ===============================================
 
   c_feature constant text   := 'platform_assistant_enabled';
@@ -71,6 +96,10 @@ DECLARE
 
   v_alvos         jsonb;
   v_fotos         jsonb := '{}'::jsonb;
+  v_prevs         jsonb := '{}'::jsonb;  -- code -> valores a restaurar (null JSON = nada a fazer)
+  v_prev          jsonb;
+  v_exp_f         boolean;
+  v_exp_q         integer;
   v_outros_antes  text;
   v_outros_depois text;
   r               record;
@@ -93,7 +122,7 @@ BEGIN
   -- scripts/verify-seed-assistente.sql.
   SELECT jsonb_object_agg(code, quota) INTO v_alvos
     FROM (VALUES
-      ('free',         20),
+      -- ('free', 20) FICA FORA: ver o aviso no cabeçalho (cadastros anônimos)
       ('essential',    100),
       ('professional', 300),
       ('enterprise',   1000),
@@ -124,13 +153,46 @@ BEGIN
     INTO v_outros_antes
     FROM plans p WHERE NOT (v_alvos ? p.code);
 
-  FOR r IN SELECT key AS code FROM jsonb_each(v_alvos) ORDER BY key LOOP
+  FOR r IN SELECT key AS code, value::text::integer AS quota FROM jsonb_each(v_alvos) ORDER BY key LOOP
     SELECT * INTO v_row FROM plans WHERE code = r.code FOR UPDATE;
     IF FOUND THEN
       v_fotos := v_fotos || jsonb_build_object(r.code,
         (to_jsonb(v_row) - 'features' - 'limits' - 'updated_at')
         || jsonb_build_object('__features', COALESCE(v_row.features, '{}'::jsonb) - c_feature,
                               '__limits',   COALESCE(v_row.limits,   '{}'::jsonb) - c_quota));
+
+      -- Valores que o plano já tem hoje nas duas chaves (só as que existem).
+      v_prev := '{}'::jsonb;
+      IF COALESCE(v_row.features, '{}'::jsonb) ? c_feature THEN
+        v_prev := v_prev || jsonb_build_object('feature', v_row.features -> c_feature);
+      END IF;
+      IF COALESCE(v_row.limits, '{}'::jsonb) ? c_quota THEN
+        v_prev := v_prev || jsonb_build_object('quota', v_row.limits -> c_quota);
+      END IF;
+
+      IF v_acao = 'aplicar' THEN
+        IF NOT v_sobrescrever
+           AND ((v_prev ? 'feature' AND (v_prev -> 'feature') IS DISTINCT FROM 'true'::jsonb)
+             OR (v_prev ? 'quota'   AND (v_prev -> 'quota')   IS DISTINCT FROM to_jsonb(r.quota))) THEN
+          RAISE EXCEPTION 'SEED_ASSISTENTE_ABORTADO plano %: ja tem %=% e %=%, diferente do alvo (true e %). Nada foi alterado. Para sobrescrever de proposito, ponha v_sobrescrever := true (o valor anterior vai para a auditoria e a reversao o restaura); para manter, ajuste a lista do seed.',
+            r.code, c_feature, COALESCE(v_prev ->> 'feature', 'ausente'),
+            c_quota, COALESCE(v_prev ->> 'quota', 'ausente'), r.quota;
+        END IF;
+        v_prevs := v_prevs || jsonb_build_object(r.code, v_prev);
+      ELSE
+        -- Reverter: a última linha deste script no plano diz o que restaurar.
+        -- Aplicação -> o `previous` dela; reversão já feita -> JSON null (nada
+        -- a fazer); nenhuma linha (valores postos à mão) -> {} (remove as chaves).
+        SELECT CASE WHEN a.payload ->> 'acao' = 'aplicar'
+                    THEN COALESCE(a.payload -> 'previous', '{}'::jsonb)
+                    ELSE 'null'::jsonb END
+          INTO v_prev
+          FROM platform_audit_log a
+         WHERE a.actor = c_actor AND a.action = 'catalog.upsert'
+           AND a.payload ->> 'code' = r.code AND a.payload ? 'acao'
+         ORDER BY a.created_at DESC, a.id DESC LIMIT 1;
+        v_prevs := v_prevs || jsonb_build_object(r.code, COALESCE(v_prev, '{}'::jsonb));
+      END IF;
     END IF;
   END LOOP;
 
@@ -146,9 +208,20 @@ BEGIN
     IF v_acao = 'aplicar' THEN
       v_features := COALESCE(v_row.features, '{}'::jsonb) || jsonb_build_object(c_feature, true);
       v_limits   := COALESCE(v_row.limits,   '{}'::jsonb) || jsonb_build_object(c_quota, r.quota);
+    ELSIF jsonb_typeof(v_prevs -> r.code) = 'null' THEN
+      -- Já revertido por este script: não mexe (não apaga o valor restaurado).
+      v_features := v_row.features;
+      v_limits   := v_row.limits;
     ELSE
-      v_features := COALESCE(v_row.features, '{}'::jsonb) - c_feature;
-      v_limits   := COALESCE(v_row.limits,   '{}'::jsonb) - c_quota;
+      -- Restaura o valor anterior das chaves que existiam; remove as outras.
+      v_features := (COALESCE(v_row.features, '{}'::jsonb) - c_feature)
+                    || CASE WHEN v_prevs -> r.code ? 'feature'
+                            THEN jsonb_build_object(c_feature, v_prevs -> r.code -> 'feature')
+                            ELSE '{}'::jsonb END;
+      v_limits   := (COALESCE(v_row.limits, '{}'::jsonb) - c_quota)
+                    || CASE WHEN v_prevs -> r.code ? 'quota'
+                            THEN jsonb_build_object(c_quota, v_prevs -> r.code -> 'quota')
+                            ELSE '{}'::jsonb END;
     END IF;
 
     IF v_features IS DISTINCT FROM v_row.features OR v_limits IS DISTINCT FROM v_row.limits THEN
@@ -156,9 +229,13 @@ BEGIN
       INSERT INTO platform_audit_log (actor, action, payload)
       VALUES (c_actor, 'catalog.upsert', jsonb_build_object(
         'code', r.code,
+        'acao', v_acao,
         'reason', CASE WHEN v_acao = 'aplicar'
                        THEN format('SPEC 091: assistente no plano (%s mensagens/mes)', r.quota)
-                       ELSE 'SPEC 091: assistente removido do plano' END));
+                       ELSE 'SPEC 091: assistente removido do plano' END,
+        -- aplicar: o que o plano tinha antes (para a reversao restaurar);
+        -- reverter: o que foi restaurado ({} = chaves removidas).
+        'previous', v_prevs -> r.code));
       v_changed := v_changed + 1;
     ELSE
       v_same := v_same + 1;
@@ -191,8 +268,11 @@ BEGIN
         RAISE EXCEPTION 'SEED_ASSISTENTE_FALHOU plano %: recurso=% quota=% (esperado true e %). Tudo desfeito.',
           r.code, v_row.features -> c_feature, v_row.limits -> c_quota, r.quota;
       END IF;
-    ELSIF v_row.features ? c_feature OR v_row.limits ? c_quota THEN
-      RAISE EXCEPTION 'SEED_ASSISTENTE_FALHOU plano %: as chaves do assistente continuam no plano. Tudo desfeito.', r.code;
+    ELSIF jsonb_typeof(v_prevs -> r.code) <> 'null'
+          AND ((v_row.features -> c_feature) IS DISTINCT FROM (v_prevs -> r.code -> 'feature')
+            OR (v_row.limits -> c_quota) IS DISTINCT FROM (v_prevs -> r.code -> 'quota')) THEN
+      RAISE EXCEPTION 'SEED_ASSISTENTE_FALHOU plano %: as chaves do assistente nao voltaram ao valor anterior (esperado %, recurso=% quota=%). Tudo desfeito.',
+        r.code, v_prevs -> r.code, v_row.features -> c_feature, v_row.limits -> c_quota;
     END IF;
 
     -- Uma conta real do plano, sem exceção própria do assistente, resolvida
@@ -208,10 +288,17 @@ BEGIN
         INTO v_lim
         FROM account_plans ap JOIN plans p ON p.id = ap.plan_id
        WHERE ap.account_id = v_conta;
-      IF v_feat IS DISTINCT FROM (v_acao = 'aplicar')
-         OR v_lim <> (CASE WHEN v_acao = 'aplicar' THEN r.quota ELSE 0 END) THEN
-        RAISE EXCEPTION 'SEED_ASSISTENTE_FALHOU plano %: conta % resolve recurso=% quota=%. Tudo desfeito.',
-          r.code, v_conta, v_feat, v_lim;
+      IF v_acao = 'aplicar' THEN
+        v_exp_f := true;
+        v_exp_q := r.quota;
+      ELSE
+        -- Reverter: o que o plano passa a dizer (valor restaurado ou ausente).
+        v_exp_f := COALESCE(v_row.features ->> c_feature, 'false') = 'true';
+        v_exp_q := COALESCE(NULLIF(v_row.limits ->> c_quota, '')::integer, 0);
+      END IF;
+      IF v_feat IS DISTINCT FROM v_exp_f OR v_lim <> v_exp_q THEN
+        RAISE EXCEPTION 'SEED_ASSISTENTE_FALHOU plano %: conta % resolve recurso=% quota=% (esperado % e %). Tudo desfeito.',
+          r.code, v_conta, v_feat, v_lim, v_exp_f, v_exp_q;
       END IF;
     END IF;
 

@@ -26,6 +26,30 @@ export const TOOL_RESULT_TAG = 'tool_result';
 /** Header of the admin's own instructions in the system prompt. */
 export const BUSINESS_CONTEXT_HEADER = 'Business context and instructions:';
 
+/**
+ * Header of the platform owner's instructions in the platform assistant's
+ * prompt (SPEC 091). Lives here, with the other trusted header, so the
+ * neutralizer defuses a forged copy from the same constant
+ * (`platform/assistant/compose.ts` re-exports it).
+ */
+export const PLATFORM_OWNER_HEADER = 'Instructions from the ZAP CRM BR team:';
+
+/**
+ * A trusted header as a pattern: its words in any case, with any run of
+ * whitespace between them, up to the colon (`[^:\n]{0,40}` tolerates
+ * decoration before it). Built from the constant, never from a copy of it.
+ */
+function headerPattern(header: string): RegExp {
+  const words = header
+    .replace(/:\s*$/, '')
+    .split(/\s+/)
+    .map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+  return new RegExp(`${words.join('\\s+')}[^:\\n]{0,40}:`, 'gi');
+}
+
+const BUSINESS_HEADER_RE = headerPattern(BUSINESS_CONTEXT_HEADER);
+const PLATFORM_OWNER_HEADER_RE = headerPattern(PLATFORM_OWNER_HEADER);
+
 /** The words of the control phrase, in any case, with `-` or spaces inside. */
 // `\s*-?\s*` would be quadratic on a long run of spaces; two alternatives are not.
 const SENTINEL_CORE_RE = /hand(?:\s*-\s*|\s*)off/gi;
@@ -87,10 +111,8 @@ function neutralizeNormalized(n: string): string {
         /(?:<|&lt;|&#0*60;|&#x0*3c;)(\s*\/?\s*)(knowledge[\s_-]*excerpt|example|tool[\s_-]*result)/gi,
         (_m, slash: string, tag: string) => `‹${slash}${tag}`
       )
-      .replace(
-        /business\s+context\s+and\s+instructions[^:\n]{0,40}:/gi,
-        '(quoted) business context:'
-      )
+      .replace(BUSINESS_HEADER_RE, '(quoted) business context:')
+      .replace(PLATFORM_OWNER_HEADER_RE, '(quoted) team instructions:')
   );
 }
 
@@ -101,7 +123,8 @@ function neutralizeNormalized(n: string): string {
  *     number of brackets) becomes the inert `[HANDOFF]`;
  *   - an opening or closing tag of any wrapper the prompt uses
  *     (`knowledge_excerpt`, `example`, `tool_result`) loses its `<`;
- *   - a forged copy of the business-instructions header is defused.
+ *   - a forged copy of a trusted header (the business instructions, or the
+ *     platform owner's) is defused.
  *
  * NFKC (full-width brackets, small `<`…) and the removal of invisible format
  * characters (a zero-width space inside `knowledge_excerpt`) are applied to a

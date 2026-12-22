@@ -18,6 +18,7 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import type { CallToolResult } from '@modelcontextprotocol/sdk/types.js';
+import { untrustedPreviewBlock } from './untrusted.js';
 
 /** Add to the inputSchema of every tool that needs confirmation. */
 export const confirmField = z
@@ -59,12 +60,22 @@ export interface Preview {
   action: string;
   /** Anything worth showing the user before they approve. */
   details?: unknown;
+  /**
+   * Third-party text for the preview (a prompt version note, written by
+   * someone else): rendered in an `<untrusted_customer_text>` block with
+   * escapes, never in `details` (F4B-2 B-1). Platform tools only.
+   */
+  untrusted?: Record<string, unknown>;
 }
 
 function renderPreview(preview: Preview): string {
-  return preview.details === undefined
-    ? preview.action
-    : `${preview.action}\n${JSON.stringify(preview.details, null, 2)}`;
+  const head =
+    preview.details === undefined
+      ? preview.action
+      : `${preview.action}\n${JSON.stringify(preview.details, null, 2)}`;
+  return preview.untrusted === undefined
+    ? head
+    : `${head}\n${untrustedPreviewBlock(preview.untrusted)}`;
 }
 
 /**

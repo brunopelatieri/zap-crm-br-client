@@ -4,22 +4,24 @@
 
 ## Os três arquivos
 
-| Arquivo                                    | Faz                                                                                                                                      | Escreve? |
-| ------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- | -------- |
-| `supabase/setup/assistente-piloto.sql`     | Liga o assistente em 1 ou 2 contas pela exceção (`limit_overrides`): recurso `true` e 100 mensagens/mês                                  | sim      |
-| `supabase/setup/plans-seed-assistente.sql` | Liga por plano: Grátis 20, Essencial 100, Profissional 300, Empresarial 1.000, `vn_personal` 300. Sai **travado** (`v_confirmo_etapa_9`) | sim      |
-| `scripts/verify-seed-assistente.sql`       | Ensaio dos dois acima no banco real, **sempre revertido** (termina em `RAISE EXCEPTION`)                                                 | não      |
+| Arquivo                                    | Faz                                                                                                                                              | Escreve? |
+| ------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------ | -------- |
+| `supabase/setup/assistente-piloto.sql`     | Liga o assistente em 1 ou 2 contas pela exceção (`limit_overrides`): recurso `true` e 100 mensagens/mês                                          | sim      |
+| `supabase/setup/plans-seed-assistente.sql` | Liga por plano: Essencial 100, Profissional 300, Empresarial 1.000, `vn_personal` 300 (**sem o Grátis**). Sai **travado** (`v_confirmo_etapa_9`) | sim      |
+| `scripts/verify-seed-assistente.sql`       | Ensaio dos dois acima no banco real, **sempre revertido** (termina em `RAISE EXCEPTION`)                                                         | não      |
 
-Os dois de escrita mesclam jsonb com `||`: nenhuma outra chave, preço, nome ou ordem muda. Rodar de novo não muda nada. Qualquer problema vira erro (`*_ABORTADO`, `*_FALHOU`, `SEED_ASSISTENTE_BLOQUEADO`) e o Postgres desfaz tudo. Cada alteração grava uma linha em `platform_audit_log` com `actor = sql:setup/...`.
+Os dois de escrita mesclam jsonb com `||`: nenhuma outra chave, preço, nome ou ordem muda. Rodar de novo não muda nada. O seed por plano **aborta** (`SEED_ASSISTENTE_ABORTADO`) se o plano já tem `platform_assistant_enabled` ou `assistant_messages_month` com valor diferente do alvo; `v_sobrescrever := true` o autoriza, grava o valor anterior em `previous` na auditoria e a reversão **restaura** esse valor em vez de apagar a chave (sem rastro na auditoria, a reversão remove as duas chaves). Qualquer problema vira erro (`*_ABORTADO`, `*_FALHOU`, `SEED_ASSISTENTE_BLOQUEADO`) e o Postgres desfaz tudo. Cada alteração grava uma linha em `platform_audit_log` com `actor = sql:setup/...`.
 
-Fora do seed, de propósito: `unlimited` (inativo), `valen_ranch_personal` (cliente real: só por decisão explícita do mantenedor, descomentando a linha dele na lista) e `enterprise`, que não existe no `vn` e vira `SKIP` (o seed nunca cria plano).
+> **Aviso — o Grátis fica fora do seed.** No `vn`, `self_service_enabled = true` e `default_plan_code = 'free'`: todo cadastro novo cai no Grátis, então **liberar o assistente nele libera cadastros anônimos**. Com 20 mensagens/mês por conta, cerca de 7 contas esgotam o orçamento diário de 1.000.000 de tokens (teto por conta: 15%) e o assistente cai para todo mundo. Só libere o Grátis **com teto e orçamento próprios dele** e por decisão explícita do mantenedor (acrescentar `('free', 20)` à lista do seed **e** de `verify-seed-assistente.sql`).
+
+Fora do seed, de propósito: o **Grátis** (`free`), `unlimited` (inativo), `valen_ranch_personal` (cliente real: só por decisão explícita do mantenedor, descomentando a linha dele na lista) e `enterprise`, que não existe no `vn` e vira `SKIP` (o seed nunca cria plano).
 
 ## Ordem
 
 1. **Ensaio:** rode `scripts/verify-seed-assistente.sql`. Esperado: `S_SEED_ASSISTENTE_TESTE_REVERTIDO … Falhas: 0`. Nada fica gravado.
 2. **Piloto:** em `assistente-piloto.sql`, ache o id da conta pela consulta do cabeçalho, preencha `v_accounts` (no máximo 2, só contas do mantenedor, sem cliente real) e rode. Quem testa precisa ser `owner` ou `admin` da conta.
 3. **Avaliação das 30 perguntas e roteiro T-01…T-22** (etapas 8 e 9 do roteiro), com o interruptor **Assistente ligado** no console. Sem o interruptor ligado, nem o piloto vê o widget.
-4. **Plano, só com a etapa 9 cumprida:** rode o `verify` de novo, mude `v_confirmo_etapa_9` para `true` em `plans-seed-assistente.sql` e rode. Se quiser liberar um plano de cada vez (o roteiro recomenda deixar o Grátis por último), comente os outros da lista. O resultado lista cada plano, o `SKIP` e quantas contas têm exceção própria (a exceção do piloto continua vencendo o plano).
+4. **Plano, só com a etapa 9 cumprida:** rode o `verify` de novo, mude `v_confirmo_etapa_9` para `true` em `plans-seed-assistente.sql` e rode. Se quiser liberar um plano de cada vez, comente os outros da lista. O Grátis não está na lista (ver o aviso acima). O resultado lista cada plano, o `SKIP` e quantas contas têm exceção própria (a exceção do piloto continua vencendo o plano).
 5. **Volta do piloto (opcional):** `v_acao := 'reverter'` no piloto, com os mesmos ids, para que essas contas sigam o plano.
 
 ## Como medir o custo
