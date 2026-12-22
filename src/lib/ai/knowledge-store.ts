@@ -252,7 +252,7 @@ async function ingestWith<O extends RetrieveOptions>(
  *
  * Best-effort (rule 9): every failure degrades to fewer or zero hits and
  * never throws. An embedding failure leaves the lexical half; a hybrid RPC
- * failure returns no hits with `searchFailed` set.
+ * or chunk-count failure returns no hits with `searchFailed` set.
  */
 async function searchWith<O extends RetrieveOptions>(
   db: SupabaseClient,
@@ -279,10 +279,20 @@ async function searchWith<O extends RetrieveOptions>(
     const { count, error } = await backend.scopeFilter(
       db.from(backend.chunksTable).select('id', { count: 'exact', head: true })
     );
-    if (error) return empty;
+    if (error) {
+      // SPEC 092 D-11: falha na contagem não é "nada casou". Só o código vai
+      // ao log (a mensagem do banco pode carregar valor de consulta).
+      console.error(`${backend.logTag} chunk count failed`, {
+        code: (error as { code?: string }).code,
+      });
+      return { ...empty, searchFailed: true };
+    }
     if (!count) return { ...empty, knowledgeEmpty: true };
-  } catch {
-    return empty;
+  } catch (err) {
+    console.error(`${backend.logTag} chunk count failed`, {
+      code: (err as { code?: string } | null)?.code,
+    });
+    return { ...empty, searchFailed: true };
   }
 
   let embeddingLiteral: string | null = null;

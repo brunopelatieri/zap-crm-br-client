@@ -3,10 +3,14 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 // decrypt is identity in tests so we don't depend on real ciphertext.
 vi.mock('@/lib/whatsapp/encryption', () => ({
-  decrypt: (v: string) => `plain:${v}`,
+  decrypt: (v: string) => {
+    if (v === 'bad-cipher') throw new Error('bad decrypt');
+    return `plain:${v}`;
+  },
 }));
 
 import { loadAiConfig, loadEmbeddingsTarget } from './config';
+import { AiError } from './types';
 
 function dbReturning(row: Record<string, unknown> | null): SupabaseClient {
   const chain = {
@@ -102,7 +106,8 @@ describe('loadAiConfig tools_config (SPEC 089 F4, migration 105)', () => {
     consoleErr.mockRestore();
   });
 
-  it('other errors still throw', async () => {
+  it('a database error throws AiError database_error 500 and logs only the code (SPEC 092 D-13)', async () => {
+    const consoleErr = vi.spyOn(console, 'error').mockImplementation(() => {});
     const chain = {
       from: () => chain,
       select: () => chain,
@@ -110,12 +115,33 @@ describe('loadAiConfig tools_config (SPEC 089 F4, migration 105)', () => {
       maybeSingle: () =>
         Promise.resolve({
           data: null,
-          error: { code: '42501', message: 'denied' },
+          error: { code: '42501', message: 'denied for table ai_configs' },
         }),
     };
+    const err = await loadAiConfig(
+      chain as unknown as SupabaseClient,
+      'acct'
+    ).catch((e) => e);
+    expect(err).toBeInstanceOf(AiError);
+    expect(err).toMatchObject({ code: 'database_error', status: 500 });
+    expect(err.message).toBe('Could not load the AI configuration.');
+    expect(consoleErr).toHaveBeenCalledWith('[ai config] load failed', {
+      code: '42501',
+    });
+    consoleErr.mockRestore();
+  });
+
+  it('an unreadable chat key throws AiError key_decrypt_failed 400 (SPEC 092 D-13)', async () => {
     await expect(
-      loadAiConfig(chain as unknown as SupabaseClient, 'acct')
-    ).rejects.toMatchObject({ code: '42501' });
+      loadAiConfig(dbReturning({ ...ROW, api_key: 'bad-cipher' }), 'acct', {
+        requireActive: false,
+      })
+    ).rejects.toMatchObject({
+      name: 'AiError',
+      code: 'key_decrypt_failed',
+      status: 400,
+      message: 'Stored API key could not be decrypted.',
+    });
   });
 });
 

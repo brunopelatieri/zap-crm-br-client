@@ -5,6 +5,7 @@ import {
   normalizeUsage,
   parseOpenAiChoice,
   providerHttpError,
+  readJsonBody,
   toNetworkError,
   toOpenAiMessages,
   toOpenAiTools,
@@ -124,9 +125,7 @@ export async function generateOpenRouter(
     }
   }
 
-  const data = (await res
-    .json()
-    .catch(() => null)) as OpenRouterResponse | null;
+  const data = (await readJsonBody(res)) as OpenRouterResponse | null;
   const { text, toolCalls, finishReason, rawMessage } = parseOpenAiChoice(data);
   // A pure tool step (tool_calls with null/empty content) is a valid answer.
   if (toolCalls.length === 0 && !text.trim()) {

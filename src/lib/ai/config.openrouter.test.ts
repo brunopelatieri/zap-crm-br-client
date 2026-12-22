@@ -3,7 +3,10 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 // decrypt is identity-with-prefix in tests (no real ciphertext needed).
 vi.mock('@/lib/whatsapp/encryption', () => ({
-  decrypt: (v: string) => `plain:${v}`,
+  decrypt: (v: string) => {
+    if (v === 'bad-cipher') throw new Error('bad decrypt');
+    return `plain:${v}`;
+  },
 }));
 
 import { loadAiConfig, loadEmbeddingsTarget } from './config';
@@ -50,6 +53,26 @@ describe('loadAiConfig — OpenRouter and options (SPEC 089 F1)', () => {
       provider: 'openai',
       apiKey: 'plain:enc-emb',
     });
+  });
+
+  it('an unreadable embeddings key does not fall back to the chat key (SPEC 092 D-12)', async () => {
+    const consoleErr = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const config = await loadAiConfig(
+      dbReturning({ ...OR_ROW, embeddings_api_key: 'bad-cipher' }),
+      'acct'
+    );
+    // Sem alvo: a conta não paga embeddings com uma chave que o admin não escolheu para isso.
+    expect(config!.embeddingsTarget).toBeNull();
+    // O chat segue funcionando com a chave do chat.
+    expect(config!.apiKey).toBe('plain:enc-key');
+    // Mesmo comportamento do carregador do indexador.
+    expect(
+      await loadEmbeddingsTarget(
+        dbReturning({ ...OR_ROW, embeddings_api_key: 'bad-cipher' }),
+        'acct'
+      )
+    ).toEqual({ target: null, corrupt: true });
+    consoleErr.mockRestore();
   });
 
   it('keeps OpenAI chat without an embeddings key lexical-only', async () => {

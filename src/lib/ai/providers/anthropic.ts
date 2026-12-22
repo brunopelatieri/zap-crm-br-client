@@ -10,6 +10,7 @@ import {
   normalizeTurnOrder,
   normalizeUsage,
   providerHttpError,
+  readJsonBody,
   splitToolTail,
   toNetworkError,
   type ProviderArgs,
@@ -189,7 +190,7 @@ export async function generateAnthropic(
     throw await providerHttpError('Anthropic', res);
   }
 
-  const data = (await res.json().catch(() => null)) as AnthropicResponse | null;
+  const data = (await readJsonBody(res)) as AnthropicResponse | null;
   const blocks = data?.content ?? [];
   const text = blocks
     .filter((b) => b.type === 'text' && typeof b.text === 'string')

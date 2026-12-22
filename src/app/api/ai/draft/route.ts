@@ -6,7 +6,7 @@ import {
   rateLimitResponse,
   RATE_LIMITS,
 } from '@/lib/rate-limit';
-import { loadAiConfig } from '@/lib/ai/config';
+import { loadAiConfig, toConfigLoadError } from '@/lib/ai/config';
 import { buildConversationContext } from '@/lib/ai/context';
 import { composeAgentTurn } from '@/lib/ai/compose';
 import { documentIdsOf, toolUsageOf, turnSources } from '@/lib/ai/sources';
@@ -76,14 +76,11 @@ export async function POST(request: Request) {
       );
     }
 
+    // The AiError (unreadable key vs database error) goes out as it came,
+    // distinct from "not configured" (SPEC 092 D-13).
     const config = await loadAiConfig(supabaseAdmin(), accountId).catch(
       (err) => {
-        // Decrypt failure — surface distinctly from "not configured".
-        console.error('[ai/draft] loadAiConfig error:', err);
-        throw new AiError('Stored API key could not be decrypted.', {
-          code: 'key_decrypt_failed',
-          status: 400,
-        });
+        throw toConfigLoadError(err, 'ai/draft');
       }
     );
     if (!config) {

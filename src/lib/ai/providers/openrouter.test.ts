@@ -13,6 +13,7 @@ import {
   type ToolSpec,
 } from '../types';
 import { fixtureResponse, loadFixture } from './openrouter-fixtures';
+import { failingBodyResponse } from './body-test-helpers';
 
 const ARGS = {
   apiKey: 'sk-or-test',
@@ -254,6 +255,33 @@ describe('generateOpenRouter', () => {
     );
     expect((await rejection(generateOpenRouter(ARGS))).code).toBe(
       'output_truncated'
+    );
+  });
+
+  it('a body whose reading fails on the deadline is a timeout, not empty_response (SPEC 092 D-14)', async () => {
+    fetchMock.mockImplementation(async () =>
+      failingBodyResponse(
+        new DOMException('The operation timed out.', 'TimeoutError')
+      )
+    );
+    expect((await rejection(generateOpenRouter(ARGS))).code).toBe('timeout');
+  });
+
+  it('a body whose reading fails on the network is network_error (SPEC 092 D-14)', async () => {
+    fetchMock.mockImplementation(async () =>
+      failingBodyResponse(new TypeError('terminated'))
+    );
+    expect((await rejection(generateOpenRouter(ARGS))).code).toBe(
+      'network_error'
+    );
+  });
+
+  it('a malformed JSON body is still empty_response (SPEC 092 D-14)', async () => {
+    fetchMock.mockImplementation(
+      async () => new Response('<html>oops', { status: 200 })
+    );
+    expect((await rejection(generateOpenRouter(ARGS))).code).toBe(
+      'empty_response'
     );
   });
 

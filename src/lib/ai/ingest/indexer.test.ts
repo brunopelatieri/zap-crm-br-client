@@ -31,6 +31,7 @@ function compare(op: string, a: unknown, b: string): boolean {
   const left = new Date(String(a)).getTime();
   const right = new Date(b).getTime();
   if (op === 'lt') return left < right;
+  if (op === 'gte') return left >= right;
   throw new Error(`op ${op} não suportado no fake`);
 }
 
@@ -55,6 +56,14 @@ class Query {
   }
   lt(col: string, val: string) {
     this.filters.push((r) => compare('lt', r[col], val));
+    return this;
+  }
+  gte(col: string, val: string) {
+    this.filters.push((r) => compare('gte', r[col], val));
+    return this;
+  }
+  is(col: string, val: null) {
+    this.filters.push((r) => (r[col] ?? null) === val);
     return this;
   }
   or(expr: string) {
@@ -114,6 +123,7 @@ function doc(over: Row = {}): Row {
     title: 'Política',
     source_type: 'text',
     content: 'Texto do documento.',
+    content_hash: hashContent('Texto do documento.'),
     status: 'pending',
     index_attempts: 0,
     index_started_at: null,
@@ -322,6 +332,109 @@ describe('indexPendingDocuments (the after() path)', () => {
     await expect(
       indexPendingDocuments(db, 'acct', ['d1'])
     ).resolves.toBeDefined();
+  });
+});
+
+describe('a document edited while it is being indexed (SPEC 092 D-10)', () => {
+  it('does not mark it ready with the old text: it goes back to pending and is indexed again', async () => {
+    const { db, rows } = makeDb([doc()]);
+    const seenContents: string[] = [];
+    h.ingestDocument.mockImplementation(
+      async (_d, _a, _c, d: { content: string }) => {
+        seenContents.push(d.content);
+        if (seenContents.length === 1) {
+          // O PATCH grava o texto novo sem mexer no status (a execução em curso vê a troca).
+          rows[0].content = 'Texto novo.';
+          rows[0].content_hash = hashContent('Texto novo.');
+        }
+        return { chunkCount: 2, embeddingModel: null, embedError: null };
+      }
+    );
+    const out = await indexPendingDocuments(db, 'acct', ['d1']);
+    // Primeira passada: requeued; segunda (mesma chamada): ready com o texto novo.
+    expect(out).toMatchObject({ requeued: 1, ready: 1 });
+    expect(seenContents).toEqual(['Texto do documento.', 'Texto novo.']);
+    expect(rows[0]).toMatchObject({ status: 'ready', index_attempts: 0 });
+    expect(console.log).toHaveBeenCalledWith(
+      '[ai knowledge] document changed during indexing, requeued',
+      { documentId: 'd1' }
+    );
+  });
+
+  it('requeues exactly once per call: a document that keeps changing waits for the next cycle', async () => {
+    const { db, rows } = makeDb([doc()]);
+    let n = 0;
+    h.ingestDocument.mockImplementation(async () => {
+      n++;
+      rows[0].content_hash = hashContent(`texto ${n}`);
+      return { chunkCount: 1, embeddingModel: null, embedError: null };
+    });
+    const out = await indexPendingDocuments(db, 'acct', ['d1']);
+    expect(h.ingestDocument).toHaveBeenCalledTimes(2);
+    expect(out.requeued).toBe(2);
+    expect(rows[0]).toMatchObject({ status: 'pending', index_attempts: 0 });
+  });
+
+  it('a title change during indexing also requeues it', async () => {
+    const { db, rows } = makeDb([doc()]);
+    h.ingestDocument.mockImplementationOnce(async () => {
+      rows[0].title = 'Outro título';
+      return { chunkCount: 1, embeddingModel: null, embedError: null };
+    });
+    const out = await indexPendingDocuments(db, 'acct', ['d1']);
+    expect(out.requeued).toBe(1);
+    expect(h.ingestDocument.mock.calls[1][3]).toMatchObject({
+      title: 'Outro título',
+    });
+    expect(rows[0].status).toBe('ready');
+  });
+
+  it('the intermediate write of the embeddings-failure path also requeues', async () => {
+    const { db, rows } = makeDb([doc()]);
+    h.ingestDocument.mockImplementationOnce(async () => {
+      rows[0].content_hash = hashContent('mudou');
+      return {
+        chunkCount: 3,
+        embeddingModel: null,
+        embedError: new Error('boom'),
+      };
+    });
+    const out = await indexPendingDocuments(db, 'acct', ['d1']);
+    expect(out.requeued).toBe(1);
+    // Não foi tratado como falha de embeddings: sem tentativa gasta nem código de erro.
+    expect(rows[0]).toMatchObject({ status: 'ready', index_attempts: 0 });
+  });
+
+  it('a document with a null content_hash still closes (legacy row)', async () => {
+    const { db, rows } = makeDb([doc({ content_hash: null })]);
+    const out = await indexPendingDocuments(db, 'acct', ['d1']);
+    expect(out.ready).toBe(1);
+    expect(rows[0].status).toBe('ready');
+  });
+
+  it('is skipped, not requeued, when someone else owns the document (reindex put it back to pending)', async () => {
+    const { db, rows } = makeDb([doc()]);
+    h.ingestDocument.mockImplementationOnce(async () => {
+      rows[0].status = 'pending';
+      rows[0].index_attempts = 0;
+      rows[0].content_hash = hashContent('outro');
+      return { chunkCount: 1, embeddingModel: null, embedError: null };
+    });
+    const out = await indexPendingDocuments(db, 'acct', ['d1']);
+    expect(out.requeued).toBe(0);
+    expect(out.skipped).toBe(1);
+  });
+
+  it('the sweep counts a requeued document as retried and leaves it for the next cycle', async () => {
+    const { db, rows } = makeDb([doc({ updated_at: ago(5) })]);
+    h.ingestDocument.mockImplementationOnce(async () => {
+      rows[0].content_hash = hashContent('mudou');
+      return { chunkCount: 1, embeddingModel: null, embedError: null };
+    });
+    const out = await sweepKnowledgeIndexing(db, NOW);
+    expect(out).toMatchObject({ claimed: 1, retried: 1, ready: 0, failed: 0 });
+    expect(h.ingestDocument).toHaveBeenCalledTimes(1);
+    expect(rows[0]).toMatchObject({ status: 'pending', index_attempts: 0 });
   });
 });
 

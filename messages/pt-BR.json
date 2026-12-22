@@ -3252,6 +3252,7 @@
         "faq_invalid": "Confira os pares: toda pergunta e toda resposta são obrigatórias, com no máximo 200 pares.",
         "invalid_input": "Confira os campos e tente de novo.",
         "duplicate_content": "Já existe um documento idêntico: “{title}”.",
+        "index_busy": "Este documento está sendo indexado agora. Salve de novo em alguns segundos.",
         "quota_exceeded": "O limite do seu plano, de {limit} documentos na base de conhecimento, foi atingido.",
         "generic": "Algo deu errado. Tente de novo.",
         "file_too_complex": "O arquivo é complexo demais para ser processado. Exporte uma versão mais simples e tente de novo."
