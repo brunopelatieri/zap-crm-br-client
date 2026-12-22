@@ -5,7 +5,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 export interface RecordedOp {
   table: string;
-  op: 'select' | 'insert' | 'upsert' | 'update' | 'delete';
+  op: 'select' | 'insert' | 'upsert' | 'update' | 'delete' | 'rpc';
   payload?: unknown;
   filters: [string, string, unknown][];
 }
@@ -84,8 +84,21 @@ export function makeFakeDb(responder: Responder = () => ({ data: null })) {
     return chain;
   }
 
+  /** `db.rpc(nome, args)`: grava como op 'rpc' (table = nome, payload = args). */
+  function rpc(name: string, args?: unknown) {
+    const op: RecordedOp = {
+      table: name,
+      op: 'rpc',
+      payload: args,
+      filters: [],
+    };
+    ops.push(op);
+    const r = responder(op);
+    return Promise.resolve({ data: r.data ?? null, error: r.error ?? null });
+  }
+
   return {
-    db: { from } as unknown as SupabaseClient,
+    db: { from, rpc } as unknown as SupabaseClient,
     ops,
     /** Operações de escrita, na ordem. */
     writes: () => ops.filter((o) => o.op !== 'select'),

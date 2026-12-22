@@ -4,7 +4,8 @@
 // Lista e "resolver". A F0 §3.1 promete apagar a escalada 90 dias DEPOIS de
 // resolvida; sem esta ação nada gravava `resolved_at` e a escalada (resumo,
 // usuário, conta) ficava para sempre (achado S-1 da revisão de segurança).
-// A purga da 118 ainda tem uma rede de segurança para a escalada esquecida.
+// A purga (118, corrigida na 121) ainda tem uma rede de segurança para a
+// escalada esquecida: aberta há 180 dias, ou aberta e sem fio há 90.
 //
 // O console (`/api/platform/assistant/escalations`) e a API de plataforma
 // (`/api/platform/v1/assistant/escalations`) chamam ESTAS funções; só o
@@ -23,7 +24,7 @@ import { fail, type ConsoleResult } from '@/lib/platform/console-result';
 import { isPlainObject, type AssistantAdminCtx } from './context';
 
 export const ESCALATIONS_TABLE = 'platform_assistant_escalations';
-const THREADS_TABLE = 'platform_assistant_threads';
+const RESOLVE_RPC = 'resolve_platform_assistant_escalation';
 
 export const ESCALATIONS_DEFAULT_LIMIT = 25;
 export const ESCALATIONS_MAX_LIMIT = 100;
@@ -188,11 +189,37 @@ export function parseEscalationPatch(
   return { ok: true, data: { resolved: true } };
 }
 
+/** Linha que `resolve_platform_assistant_escalation` (121) devolve. */
+interface ResolveRpcRow {
+  outcome: 'ok' | 'not_found';
+  changed: boolean;
+  threadClosed: boolean;
+  accountId: string | null;
+  threadId: string | null;
+}
+
+function parseResolveRow(data: unknown): ResolveRpcRow | null {
+  const raw = Array.isArray(data) ? data[0] : data;
+  if (!isPlainObject(raw)) return null;
+  if (raw.outcome !== 'ok' && raw.outcome !== 'not_found') return null;
+  return {
+    outcome: raw.outcome,
+    changed: raw.changed === true,
+    threadClosed: raw.thread_closed === true,
+    accountId: isUuid(raw.esc_account_id) ? raw.esc_account_id : null,
+    threadId: isUuid(raw.esc_thread_id) ? raw.esc_thread_id : null,
+  };
+}
+
 /**
  * Marca a escalada como resolvida (a partir daí a retenção de 90 dias
- * corre) e fecha o fio, se ele ainda existe e está `escalated`. Idempotente:
- * já resolvida devolve `changed: false`, sem auditoria nova. Auditoria só
- * com ids — nunca o resumo.
+ * corre) e fecha o fio, se ele ainda está `escalated` e não restou outra
+ * escalada aberta nele. Idempotente: já resolvida devolve `changed: false`,
+ * sem auditoria nova. Auditoria só com ids — nunca o resumo.
+ *
+ * Tudo numa RPC (migração 121, CR-3): antes eram duas instruções, e um novo
+ * pedido de suporte entre elas deixava uma escalada ABERTA num fio `closed`,
+ * que o widget esconde. A RPC trava o fio primeiro, como a escalada e a purga.
  */
 export async function resolveEscalation(
   ctx: AssistantAdminCtx,
@@ -202,68 +229,44 @@ export async function resolveEscalation(
     return fail(404, 'not_found', 'Escalation not found');
   }
 
-  const resolvedAt = new Date().toISOString();
-  const { data: updated, error: updErr } = await ctx.db
-    .from(ESCALATIONS_TABLE)
-    .update({ resolved_at: resolvedAt })
-    .eq('id', input.id)
-    .is('resolved_at', null)
-    .select(SELECT)
-    .maybeSingle();
-  if (updErr) {
+  const { data, error } = await ctx.db.rpc(RESOLVE_RPC, {
+    p_escalation_id: input.id,
+  });
+  if (error) {
     return fail(500, 'internal_error', 'Failed to resolve the escalation');
   }
-
-  if (!updated) {
-    // Não existe, ou já estava resolvida (outro clique, outra chave).
-    const { data: existing, error: readErr } = await ctx.db
-      .from(ESCALATIONS_TABLE)
-      .select(SELECT)
-      .eq('id', input.id)
-      .maybeSingle();
-    if (readErr) {
-      return fail(500, 'internal_error', 'Failed to load the escalation');
-    }
-    if (!existing) return fail(404, 'not_found', 'Escalation not found');
-    return {
-      ok: true,
-      data: {
-        escalation: toItem(existing as unknown as EscalationRow),
-        changed: false,
-      },
-    };
+  const result = parseResolveRow(data);
+  if (!result) {
+    return fail(500, 'internal_error', 'Failed to resolve the escalation');
+  }
+  if (result.outcome === 'not_found') {
+    return fail(404, 'not_found', 'Escalation not found');
   }
 
-  const row = updated as unknown as EscalationRow;
-  let threadClosed = false;
-  if (row.thread_id) {
-    const { data: closed, error: closeErr } = await ctx.db
-      .from(THREADS_TABLE)
-      .update({ status: 'closed' })
-      .eq('id', row.thread_id)
-      .eq('status', 'escalated')
-      .select('id')
-      .maybeSingle();
-    if (closeErr) {
-      // A escalada já está resolvida (é o que importa para a retenção);
-      // o fio continuar `escalated` é só rótulo.
-      console.error(
-        '[platform assistant] thread not closed after resolve (code',
-        closeErr.code ?? 'unknown',
-        ')'
-      );
-    }
-    threadClosed = !!closed;
+  const { data: existing, error: readErr } = await ctx.db
+    .from(ESCALATIONS_TABLE)
+    .select(SELECT)
+    .eq('id', input.id)
+    .maybeSingle();
+  if (readErr) {
+    return fail(500, 'internal_error', 'Failed to load the escalation');
+  }
+  // Apagada pela retenção entre a RPC e a leitura.
+  if (!existing) return fail(404, 'not_found', 'Escalation not found');
+  const row = existing as unknown as EscalationRow;
+
+  if (!result.changed) {
+    return { ok: true, data: { escalation: toItem(row), changed: false } };
   }
 
   await writePlatformAudit(ctx.db, {
     actor: ctx.actor,
     action: 'assistant.escalation.resolve',
-    accountId: row.account_id,
+    accountId: result.accountId ?? row.account_id,
     payload: {
       escalationId: row.id,
-      threadId: row.thread_id ?? null,
-      threadClosed,
+      threadId: result.threadId,
+      threadClosed: result.threadClosed,
     },
   });
 
