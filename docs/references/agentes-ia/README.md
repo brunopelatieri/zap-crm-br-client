@@ -9,20 +9,20 @@ Este diretório reúne tudo o que é preciso para construir, em **outro projeto*
 | 1     | [`agentes-ia-referencia.md`](./agentes-ia-referencia.md)                         | Entrada: arquitetura neutra, portas, segurança, adaptação, extensão, roteiro e apêndices A a F |
 | 2     | [`agentes-ia-guia-de-reproducao.md`](./agentes-ia-guia-de-reproducao.md)         | Como cada peça funciona, seção por seção (27 seções), com contratos exatos dos módulos puros   |
 | 3     | [`agentes-ia-anexo-a-sql.md`](./agentes-ia-anexo-a-sql.md)                       | SQL literal das 16 migrações da feature                                                        |
-| 4     | [`agentes-ia-anexo-b-codigo.md`](./agentes-ia-anexo-b-codigo.md)                 | Código literal de 42 arquivos TypeScript centrais                                              |
+| 4     | [`agentes-ia-anexo-b-codigo.md`](./agentes-ia-anexo-b-codigo.md)                 | Código literal de 45 arquivos TypeScript centrais                                              |
 | 5     | [`agents-ai-components-architecture.md`](./agents-ai-components-architecture.md) | A tela: componentes, abas e como cada um conversa com as rotas                                 |
 | -     | [`scripts/`](./scripts/)                                                         | Conferência do conjunto contra o código e apoio à reprodução às cegas (abaixo)                 |
 
 **Para entregar o trabalho a um agente de código**, use o prompt pronto da seção 3 da referência ("Como usar este conjunto com um agente de código"): ele assume esta pasta em `docs/references/agentes-ia/` e já traz a ordem de leitura, o plano exigido antes do código e as regras sobre o apêndice F e os scripts.
 
-**Antes de copiar código para produção**, leia o apêndice F da referência: o código literal do Anexo B inclui os defeitos conhecidos do original, a tabela F.1 diz em que ordem corrigi-los e a seção F.2 descreve a correção recomendada de cada um, com o teste que a prova e o que muda para o usuário final.
+**Antes de copiar código para produção**, leia o apêndice F da referência: ele diz quais defeitos o original tinha, como cada um foi corrigido (com o teste que o prova e o que muda para o usuário final) e quais **resíduos aceitos** restam. O código literal do Anexo B já é o corrigido.
 
 ## Situação
 
-- Código verificado no commit `2043a73`; texto revisado em 2026-11-30, com `src/`, `supabase/` e `scripts/` inalterados desde esse commit (o único ajuste posterior foi um comentário da migração 030, copiado igual no Anexo A).
-- **O código de origem não foi corrigido.** O apêndice F foi revisto em 2026-11-30 para trazer, para cada defeito priorizado, a melhor correção conhecida, reconferida contra o código e, nos itens de sentinela e de links, testada por execução. Cada correção é uma proposta para o projeto que porta, não uma mudança no original.
+- Código verificado no commit `09624b1`, em 2026-12-22. A primeira versão do texto era de 2026-11-30 (commit `2043a73`).
+- **O código de origem foi corrigido** depois dessa primeira versão (commits `b1e63cc`, `ba06a96`, `692797a` e `05139cf`: 19 dos 20 defeitos do apêndice F; um foi refutado por medição). O guia, o Anexo B e o apêndice F descrevem o código **corrigido**, os blocos dos anexos foram regenerados dele (`regenerar-anexos.mjs`) e os resíduos aceitos estão no F.4.
 - Os anexos são cópias literais conferidas por script; o banco de produção nunca foi consultado.
-- A prova por reconstrução às cegas cobre 15 subseções do guia (registro no apêndice E da referência).
+- A prova por reconstrução às cegas cobre 16 subseções do guia (registro no apêndice E da referência; em 2026-12-22 foram repetidas a 10.1, a 15.8 e a 17.6, contra o código corrigido).
 
 ## Conferir o conjunto contra o código
 
@@ -37,15 +37,16 @@ node docs/references/agentes-ia/scripts/testar-sentinela.mjs
 node docs/references/agentes-ia/scripts/testar-guarda-links.mjs
 ```
 
-| Script                    | O que confere                                                                                                                                                                                                     |
-| ------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `verificar-anexos.mjs`    | Cada bloco dos anexos A e B é idêntico ao arquivo de origem (fim de linha normalizado)                                                                                                                            |
-| `verificar-links.mjs`     | Âncoras internas, links entre os documentos e para fora da pasta, referências "guia, seção N" e "seção N"                                                                                                         |
-| `verificar-citacoes.mjs`  | Cada citação `arquivo:linha` aponta para um arquivo existente e a faixa cabe nele                                                                                                                                 |
-| `verificar-tudo.mjs`      | Os três acima, em sequência; sai com código 1 se algum falhar                                                                                                                                                     |
-| `testar-sentinela.mjs`    | Reproduz o item 3 do apêndice F (sentinela de handoff) e testa a correção recomendada em F.2.1: nunca devolve o sentinela, é idempotente, não deixa tag de embrulho e devolve texto legítimo idêntico             |
-| `testar-guarda-links.mjs` | Importa o módulo real da guarda de links (`src/lib/ai/output-guard.ts`) e reproduz a tabela de formatos do item 1; testa a correção recomendada em F.2.2 contra a tabela e contra 28 frases comuns de atendimento |
-| `extrair-secao.mjs`       | Extrai subseções do guia para um arquivo, que é o único texto entregue ao agente na reprodução às cegas                                                                                                           |
+| Script                    | O que confere                                                                                                                                                                                                                                                                                              |
+| ------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `verificar-anexos.mjs`    | Cada bloco dos anexos A e B é idêntico ao arquivo de origem (fim de linha normalizado)                                                                                                                                                                                                                     |
+| `verificar-links.mjs`     | Âncoras internas, links entre os documentos e para fora da pasta, referências "guia, seção N" e "seção N"                                                                                                                                                                                                  |
+| `verificar-citacoes.mjs`  | Cada citação `arquivo:linha` aponta para um arquivo existente e a faixa cabe nele                                                                                                                                                                                                                          |
+| `verificar-tudo.mjs`      | Os três acima, em sequência; sai com código 1 se algum falhar                                                                                                                                                                                                                                              |
+| `testar-sentinela.mjs`    | Mostra a troca de passada única de antes (item 3 do apêndice F) e testa a varredura linear de F.2.1: nunca devolve o sentinela, é idempotente, não deixa tag de embrulho, devolve texto legítimo idêntico, tempo linear em entrada hostil; dentro do repositório, compara com o módulo real `untrusted.ts` |
+| `testar-guarda-links.mjs` | Importa o módulo real da guarda de links (`src/lib/ai/output-guard.ts`) e reproduz a tabela de formatos do item 1 (hoje corrigida); testa a regra recomendada em F.2.2 contra a tabela e contra 28 frases comuns de atendimento                                                                            |
+| `regenerar-anexos.mjs`    | Regrava os blocos literais dos anexos A e B a partir dos arquivos de origem e atualiza o "(N linhas)"; com `--check`, só lista as diferenças (depois de rodar, formate os anexos com `npx prettier --write`)                                                                                               |
+| `extrair-secao.mjs`       | Extrai subseções do guia para um arquivo, que é o único texto entregue ao agente na reprodução às cegas                                                                                                                                                                                                    |
 
 **Quando rodar:** sempre que mudar código em `src/lib/ai/`, `src/app/api/ai/`, `src/components/agents/` ou uma migração de IA. Um bloco que deixa de ser idêntico, ou uma citação que sai da faixa, é o sinal de que o texto precisa ser revisto.
 

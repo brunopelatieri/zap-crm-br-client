@@ -8,9 +8,9 @@ paths:
 # IA — rascunho, auto-reply e provedores
 
 - A chave do provedor é da conta e fica criptografada (`encryption.ts`); a rota de configuração nunca a devolve e ninguém a loga. As colunas cifradas de `ai_configs` só se leem com `supabaseAdmin()` (111): `loadAiConfig`/`loadEmbeddingsTarget` recebem o cliente de service role.
-- O auto-reply só responde quando todas as condições valem: conta não bloqueada (primeira checagem), IA configurada, nenhuma automação ativa de mensagem/palavra-chave, conversa sem agente atribuído, `ai_autoreply_disabled` falso, teto e limite de taxa. Qualquer uma falsa = deixa para o humano.
+- O auto-reply só responde quando todas as condições valem: conta não bloqueada (primeira checagem), IA configurada, nenhuma automação ativa de mensagem/palavra-chave sem canal ou deste canal (consulta que falha = não responde), conversa sem agente atribuído, `ai_autoreply_disabled` falso, teto e limite de taxa. Qualquer uma falsa = deixa para o humano.
 - O teto por conversa é reivindicado atomicamente por `claim_ai_reply_slot`; nunca "ler o contador e depois enviar".
-- Handoff: sentinela `[[HANDOFF]]` e resumo determinístico (`handoff.ts`), sem segunda chamada ao LLM.
+- Handoff: sentinela `[[HANDOFF]]` e resumo determinístico (`handoff.ts`), sem segunda chamada ao LLM; envio que lança depois da vaga também vira handoff (`send_failed`); todo texto de terceiros (base, exemplo, resultado de ferramenta) passa por `neutralizeUntrusted` (`untrusted.ts`).
 - A resposta sai pelo canal da conversa (`engineSendText`); não adicione checagem de janela de 24 h aqui.
 - O motor usa service role (`admin-client.ts`): filtre por `account_id`; nunca no navegador.
 - Modelo é texto livre na UI; `AI_PROVIDER_DEFAULT_MODEL` é só pré-preenchimento. Recuperação da base de conhecimento é melhor esforço.
@@ -27,6 +27,6 @@ paths:
 
 - Ajuste do agente (F7, `src/lib/ai/tuning/`): só exemplo `approved` entra no prompt (`compose.ts` → `match_ai_examples`, melhor esforço); candidato vem de `captureAfterSend` (rascunho editado ou 1ª resposta após handoff) e **nada** entra sem aprovação do admin; todo texto guardado, exportado ou avaliado passa por `maskPersonalData` (marcas, nunca valor parcial); rotas `examples/**` e `eval/**` são admin+ com `tuningGuard` e `ai_enabled`; a avaliação roda em modo `eval` (ferramentas em `dryRun`), exige `confirm: true` e uma rodada por conta; não crie treino de modelo (D-19).
 
-- Endurecimento (F8): resposta do auto-reply com link que não está no system prompt do turno é retida e vira handoff (`output-guard.ts`); o auto-reply relê a conversa antes de enviar e a 110 recusa vaga e ferramenta em conversa pausada ou atribuída; trechos da base vão embrulhados em `<knowledge_excerpt>` por `neutralizeUntrusted` e as instruções do admin vão por último; no máximo `MAX_CALLS_PER_TURN` chamadas por resposta; texto livre não entra na auditoria nem no rótulo do registro de atividade; `ai_tool_calls` sai com 90 dias (`purge_ai_tool_calls`).
+- Endurecimento (F8): resposta do auto-reply com link que não está no system prompt do turno é retida e vira handoff (`output-guard.ts`); o auto-reply relê a conversa antes de enviar e a 110 recusa vaga e ferramenta em conversa pausada ou atribuída; trechos da base e resultados de ferramenta vão embrulhados e passam por `neutralizeUntrusted` e as instruções do admin vão por último; no máximo `MAX_CALLS_PER_TURN` chamadas por resposta; texto livre não entra na auditoria nem no rótulo do registro de atividade; `ai_tool_calls` sai com 90 dias (`purge_ai_tool_calls`).
 
 Detalhe: leia `docs/context/ia-agentes.md`.

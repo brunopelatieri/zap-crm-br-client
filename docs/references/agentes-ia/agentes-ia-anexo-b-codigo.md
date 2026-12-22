@@ -1,12 +1,12 @@
 # Agentes de IA — Anexo B: código literal dos módulos centrais
 
-> **O que é.** A cópia literal de 42 arquivos TypeScript da feature de Agentes de IA do ZAP CRM BR: os contratos, os adaptadores de provedor, o laço de ferramentas, o transporte seguro, a composição do prompt, a base de conhecimento, a resposta automática e o mascaramento.
+> **O que é.** A cópia literal de 45 arquivos TypeScript da feature de Agentes de IA do ZAP CRM BR: os contratos, os adaptadores de provedor, o laço de ferramentas, o transporte seguro, a composição do prompt, a base de conhecimento, a resposta automática e o mascaramento.
 >
 > **Para que serve.** Reconstruir cada módulo sem abrir o repositório de origem, e conferir a descrição em prosa do guia contra o código real. **Quando pular:** na primeira leitura. Comece por [`agentes-ia-referencia.md`](./agentes-ia-referencia.md); venha aqui quando for escrever o módulo.
 >
-> **Situação.** `[implementado e verificado]`: cada bloco é o arquivo copiado por script, sem edição, com o código verificado no commit `2043a73` (2026-11-30). Texto revisado em 2026-11-30 sobre o commit `93b047d`, com `src/`, `supabase/` e `scripts/` inalterados desde `2043a73` (`git diff --stat` vazio); os 42 blocos foram comparados de novo com os arquivos de origem e continuam idênticos. A conferência de que a cópia é fiel foi feita por comparação automática depois da formatação (referência, apêndice E). O que **não** está aqui: as rotas HTTP, a tela, os extratores de arquivo e de URL, o conversor de HTML, a ferramenta HTTP da conta (`http.ts`, `http-schema.ts`, `http-headers.ts`, `custom-tools.ts`), as ferramentas de negócio e etiqueta, o restante do ajuste do agente e os testes. Para esses, vale a descrição do guia.
+> **Situação.** `[implementado e verificado]`: cada bloco é o arquivo copiado por script, sem edição, com o código verificado no commit `09624b1` (2026-12-22). O código de origem foi **corrigido** depois da primeira versão deste anexo (commits `b1e63cc`, `ba06a96`, `692797a` e `05139cf`, os defeitos do apêndice F da referência), e os blocos foram **regenerados** do código corrigido por `scripts/regenerar-anexos.mjs`; o anexo ganhou `untrusted.ts` (B.5.6), `knowledge-store.ts` (B.6.9), `document-edit.ts` (B.6.10) e `channel-scope.ts` (B.8.2), e os 45 blocos foram comparados de novo com os arquivos de origem e são idênticos (`scripts/verificar-anexos.mjs`). A conferência de que a cópia é fiel foi feita por comparação automática depois da formatação (referência, apêndice E). O que **não** está aqui: as rotas HTTP, a tela, os extratores de arquivo e de URL, o conversor de HTML, a ferramenta HTTP da conta (`http.ts`, `http-schema.ts`, `http-headers.ts`, `custom-tools.ts`), as ferramentas de negócio e etiqueta, o restante do ajuste do agente e os testes. Para esses, vale a descrição do guia.
 >
-> **O código daqui inclui os defeitos conhecidos do original.** Copiar um bloco literalmente copia também o que a referência registra no apêndice F, por exemplo o portão de respondedores concorrentes que ignora erro de consulta e os `UPDATE` de serviço sem filtro de inquilino (`auto-reply.ts` e `context.ts`, itens 7, 8 e 9). Os blocos ficam como estão, para continuarem iguais à origem; a correção sugerida de cada um, e a ordem em que vale corrigir, estão no apêndice F da referência. Aplique-as no seu projeto **antes** de pôr o código em produção.
+> **O código daqui é o código já corrigido.** Os defeitos que a referência registra no apêndice F (neutralizador de sentinela em passada única, portão de respondedores que ignorava erro de consulta, `UPDATE` de serviço sem filtro de conta, corrida entre editar e indexar, e os demais) foram corrigidos no original, e os blocos refletem a correção. Restam só os **resíduos aceitos** do apêndice F.4 (a guarda de links não vê `scheme://usuário@host` com arroba ASCII, a retomada de uma indexação parada pode intercalar fatias, e um código de log usa `??` onde `||` seria mais robusto). Leia-os antes de pôr o código em produção.
 >
 > **Conjunto.** [`agentes-ia-referencia.md`](./agentes-ia-referencia.md) (por onde começar) · [`agentes-ia-guia-de-reproducao.md`](./agentes-ia-guia-de-reproducao.md) (como cada peça funciona) · [`agentes-ia-anexo-a-sql.md`](./agentes-ia-anexo-a-sql.md) (SQL literal) · Anexo B (este) · [`agents-ai-components-architecture.md`](./agents-ai-components-architecture.md) (interface).
 
@@ -66,12 +66,15 @@
   - [B.6.6 `src/lib/ai/knowledge.ts`](#b66-srclibaiknowledgets)
   - [B.6.7 `src/lib/ai/sources.ts`](#b67-srclibaisourcests)
   - [B.6.8 `src/lib/ai/ingest/indexer.ts`](#b68-srclibaiingestindexerts)
+  - [B.6.9 `src/lib/ai/knowledge-store.ts`](#b69-srclibaiknowledge-storets)
+  - [B.6.10 `src/lib/ai/ingest/document-edit.ts`](#b610-srclibaiingestdocument-editts)
 - [B.7 Configuração, portão e uso](#b7-configuração-portão-e-uso)
   - [B.7.1 `src/lib/ai/config.ts`](#b71-srclibaiconfigts)
   - [B.7.2 `src/lib/ai/plan-gate.ts`](#b72-srclibaiplan-gatets)
   - [B.7.3 `src/lib/ai/usage.ts`](#b73-srclibaiusagets)
 - [B.8 Resposta automática](#b8-resposta-automática)
   - [B.8.1 `src/lib/ai/auto-reply.ts`](#b81-srclibaiauto-replyts)
+  - [B.8.2 `src/lib/automations/channel-scope.ts`](#b82-srclibautomationschannel-scopets)
 - [B.9 Mascaramento de dado pessoal](#b9-mascaramento-de-dado-pessoal)
   - [B.9.1 `src/lib/ai/tuning/mask.ts`](#b91-srclibaituningmaskts)
 
@@ -6550,6 +6553,500 @@ export async function sweepKnowledgeIndexing(
 }
 ```
 
+### B.6.9 `src/lib/ai/knowledge-store.ts`
+
+**Cópia literal** (373 linhas). O motor da base de conhecimento (fatiar, embutir, buscar), usado pela fachada `knowledge.ts` (B.6.6). Reaproveitável com Postgres e a função `match_ai_knowledge_hybrid` do Anexo A. Importa só o **tipo** `AgentScope` de `./scope` (o escopo do agente da conta ou do assistente do produto, que não vem neste anexo): troque pelo seu tipo de escopo ou por `string`. Traz `searchFailed` quando a busca ou a contagem falham (apêndice F, item 11).
+
+```ts
+import type { SupabaseClient } from '@supabase/supabase-js';
+import type { AiConfig, KnowledgeHit, KnowledgeHitOrigin } from './types';
+import type { AgentScope } from './scope';
+import { chunkDocument } from './chunk';
+import { KNOWLEDGE_MAX_DISTANCE, KNOWLEDGE_TOP_K } from './defaults';
+import { buildLexicalQuery } from './query';
+import {
+  EMBEDDINGS_PROVIDER_CONFIG,
+  embedTexts,
+  toVectorLiteral,
+} from './embeddings';
+
+// ============================================================
+// KnowledgeStore (SPEC 091 A-2, §5.2): o MESMO motor de base de
+// conhecimento da SPEC 089 (fatiamento D-12, embeddings D-4, recuperação
+// híbrida D-10) sobre dois conjuntos de tabelas que nunca se misturam:
+//
+//   conta       ai_knowledge_*  + match_ai_knowledge_hybrid  (account-store.ts)
+//   plataforma  platform_kb_*   + match_platform_kb_hybrid   (platform-store.ts)
+//
+// O código é reaproveitado, o dado não (A-1). Quem decide tabela, filtro de
+// escopo e argumentos da RPC é o `KnowledgeBackend`, e só os dois arquivos
+// acima montam um: o backend da conta é o ÚNICO lugar que conhece
+// `account_id`; o da plataforma não recebe conta nenhuma.
+// ============================================================
+
+export interface IngestDoc {
+  id: string;
+  title: string;
+  /** `text` | `file` | `url` | `faq` — escolhe o fatiador (D-12). */
+  sourceType: string;
+  content: string;
+}
+
+export interface IngestResult {
+  chunkCount: number;
+  /** Identificador PEDIDO ao provedor (D-4); nulo = fatias só léxicas. */
+  embeddingModel: string | null;
+  /** Falha do provedor de embeddings: as fatias ficaram gravadas, só léxicas. */
+  embedError: unknown;
+}
+
+export interface RetrieveOptions {
+  /** Excerpts to return (default `KNOWLEDGE_TOP_K`). */
+  k?: number;
+  /** Cosine-distance ceiling for the semantic half (default
+   *  `KNOWLEDGE_MAX_DISTANCE`). */
+  maxDistance?: number;
+}
+
+export interface KnowledgeSearch {
+  hits: KnowledgeHit[];
+  /** The hybrid RPC failed (database error): `hits` is empty because the
+   *  search did not run, not because nothing matched. */
+  searchFailed: boolean;
+  /** A query embedding went into the search. */
+  usedEmbedding: boolean;
+  /** The account has an embeddings target but the query embedding failed,
+   *  so only the word search ran. */
+  embeddingFailed: boolean;
+  /** The account has no knowledge-base chunks at all (nothing was searched). */
+  knowledgeEmpty: boolean;
+}
+
+export type EmbeddingsConfig = Pick<AiConfig, 'embeddingsTarget'>;
+
+/**
+ * A base de conhecimento de UM escopo. `ingest` (re)constrói as fatias de um
+ * documento; `search` faz a recuperação híbrida. Nenhum dos dois recebe id de
+ * conta: o escopo vem fixado na criação da store.
+ */
+export interface KnowledgeStore<
+  SearchOpts extends RetrieveOptions = RetrieveOptions,
+> {
+  readonly scope: AgentScope;
+  ingest(doc: IngestDoc, config: EmbeddingsConfig): Promise<IngestResult>;
+  search(
+    queryText: string,
+    config: EmbeddingsConfig,
+    opts?: SearchOpts
+  ): Promise<KnowledgeSearch>;
+}
+
+/** Filtro encadeável do PostgREST (`.eq`), só o que o backend usa. */
+export interface ScopeFilterable {
+  eq(column: string, value: string): ScopeFilterable;
+}
+
+/**
+ * Aplica `.eq(column, value)` a uma consulta do PostgREST preservando o tipo
+ * dela (o `eq` do builder devolve `this`). Sem genérico restrito de propósito:
+ * o tipo do builder é fundo demais para o TypeScript inferir por restrição.
+ */
+export function eqScope<Q>(query: Q, column: string, value: string): Q {
+  return (query as unknown as ScopeFilterable).eq(
+    column,
+    value
+  ) as unknown as Q;
+}
+
+/**
+ * O que difere entre os escopos. Interno ao motor: só `account-store.ts` e
+ * `platform-store.ts` constroem um.
+ */
+export interface KnowledgeBackend<SearchOpts extends RetrieveOptions> {
+  scope: AgentScope;
+  chunksTable: string;
+  rpc: string;
+  /** Prefixo dos logs (`[ai knowledge]` na conta, igual ao de antes). */
+  logTag: string;
+  /** Restringe uma consulta às fatias do escopo (conta: `.eq('account_id')`). */
+  scopeFilter<Q>(query: Q): Q;
+  /** Colunas de escopo gravadas em cada fatia (conta: `{ account_id }`). */
+  chunkScopeColumns(): Record<string, unknown>;
+  /** Argumentos de escopo da RPC (conta: `{ p_account_id }`), na frente dos demais. */
+  rpcScopeArgs(opts: SearchOpts): Record<string, unknown>;
+}
+
+// Linhas por INSERT: um vetor de 1536 floats pesa ~15 KB em texto, e um
+// documento de 500 mil caracteres passa de 600 fatias — numa requisição só
+// o corpo estoura o limite do PostgREST.
+const INSERT_BATCH = 40;
+
+interface HybridRow {
+  chunk_id: string;
+  document_id: string;
+  title: string | null;
+  heading: string | null;
+  content: string;
+  distance: number | null;
+  lexical_rank: number | null;
+  score: number;
+  source: string;
+}
+
+const ORIGINS: readonly KnowledgeHitOrigin[] = ['semantic', 'lexical', 'both'];
+
+/** Map one hybrid-RPC row (same shape in both scopes); null when malformed. */
+export function mapHybridRow(row: unknown): KnowledgeHit | null {
+  if (!row || typeof row !== 'object') return null;
+  const r = row as Partial<HybridRow>;
+  if (typeof r.chunk_id !== 'string' || typeof r.content !== 'string') {
+    return null;
+  }
+  const origin = ORIGINS.find((o) => o === r.source);
+  if (!origin) return null;
+  return {
+    chunkId: r.chunk_id,
+    documentId: typeof r.document_id === 'string' ? r.document_id : null,
+    title: typeof r.title === 'string' ? r.title : null,
+    heading: typeof r.heading === 'string' ? r.heading : null,
+    content: r.content,
+    distance: typeof r.distance === 'number' ? r.distance : null,
+    lexicalRank: typeof r.lexical_rank === 'number' ? r.lexical_rank : null,
+    score: typeof r.score === 'number' ? r.score : 0,
+    origin,
+  };
+}
+
+/**
+ * (Re)build the chunks for one document. Deletes the document's
+ * existing chunks, re-chunks the content (section title prefixed,
+ * 150-char overlap, Q&A pairs intact — D-12), and — when there is an
+ * embeddings target — embeds each chunk, recording the model on the row
+ * (D-4). Runs under whatever client the caller passes (service-role for
+ * the indexing paths).
+ *
+ * A DB error throws. An EMBEDDING failure does not: the chunks are still
+ * stored (so the document stays searchable lexically) and the error comes
+ * back in `embedError`, for the caller's state machine to decide between
+ * retry and `error`.
+ */
+async function ingestWith<O extends RetrieveOptions>(
+  db: SupabaseClient,
+  backend: KnowledgeBackend<O>,
+  config: EmbeddingsConfig,
+  doc: IngestDoc
+): Promise<IngestResult> {
+  const chunks = chunkDocument(doc);
+
+  const replaceChunks = async () => {
+    // Replace, don't append — re-ingest must be idempotent.
+    const { error: delErr } = await backend.scopeFilter(
+      db.from(backend.chunksTable).delete().eq('document_id', doc.id)
+    );
+    if (delErr) throw delErr;
+  };
+
+  if (chunks.length === 0) {
+    await replaceChunks();
+    return { chunkCount: 0, embeddingModel: null, embedError: null };
+  }
+
+  // Embed if a target is set, but DON'T let an embedding failure stop the
+  // chunks from being stored: a failed embed must still leave the
+  // document searchable lexically.
+  let embeddings: number[][] | null = null;
+  let embedError: unknown = null;
+  const embeddingModel = config.embeddingsTarget
+    ? EMBEDDINGS_PROVIDER_CONFIG[config.embeddingsTarget.provider].model
+    : null;
+  if (config.embeddingsTarget) {
+    try {
+      embeddings = await embedTexts(
+        config.embeddingsTarget,
+        chunks.map((c) => c.content)
+      );
+    } catch (err) {
+      embedError = err;
+    }
+  }
+
+  // Só agora troca as fatias: o embedding de um documento grande leva
+  // segundos ou minutos, e apagar ANTES deixaria o documento (num
+  // "Reindexar tudo", a base inteira) fora da recuperação durante todo
+  // esse tempo.
+  await replaceChunks();
+
+  const scopeColumns = backend.chunkScopeColumns();
+  const rows = chunks.map((chunk, i) => ({
+    document_id: doc.id,
+    ...scopeColumns,
+    chunk_index: i,
+    content: chunk.content,
+    heading: chunk.heading,
+    embedding: embeddings ? toVectorLiteral(embeddings[i]) : null,
+    embedding_model: embeddings ? embeddingModel : null,
+  }));
+
+  for (let i = 0; i < rows.length; i += INSERT_BATCH) {
+    const { error: insErr } = await db
+      .from(backend.chunksTable)
+      .insert(rows.slice(i, i + INSERT_BATCH));
+    if (insErr) throw insErr;
+  }
+
+  return {
+    chunkCount: rows.length,
+    embeddingModel: embeddings ? embeddingModel : null,
+    embedError,
+  };
+}
+
+/**
+ * Search the scope's knowledge base for `queryText` (SPEC 089 D-10).
+ *
+ * One call to the hybrid RPC: the query embedding (when there is an
+ * embeddings target) and the topical words of the text go in together; the
+ * RPC fuses both rankings by reciprocal rank and drops a vector-only excerpt
+ * beyond the distance ceiling, so a question with no answer in the base
+ * brings back nothing instead of the 5 "nearest" chunks.
+ *
+ * Best-effort (rule 9): every failure degrades to fewer or zero hits and
+ * never throws. An embedding failure leaves the lexical half; a hybrid RPC
+ * or chunk-count failure returns no hits with `searchFailed` set.
+ */
+async function searchWith<O extends RetrieveOptions>(
+  db: SupabaseClient,
+  backend: KnowledgeBackend<O>,
+  config: EmbeddingsConfig,
+  queryText: string,
+  opts: O
+): Promise<KnowledgeSearch> {
+  const k = opts.k ?? KNOWLEDGE_TOP_K;
+  const empty: KnowledgeSearch = {
+    hits: [],
+    searchFailed: false,
+    usedEmbedding: false,
+    embeddingFailed: false,
+    knowledgeEmpty: false,
+  };
+  const query = queryText.trim();
+  if (!query || k <= 0) return empty;
+
+  // Skip everything when the base is empty — otherwise every turn would pay
+  // for a query embedding plus an RPC just to get []. One cheap indexed
+  // COUNT (head, no rows) instead of a paid embeddings call on the hot path.
+  try {
+    const { count, error } = await backend.scopeFilter(
+      db.from(backend.chunksTable).select('id', { count: 'exact', head: true })
+    );
+    if (error) {
+      // SPEC 092 D-11: falha na contagem não é "nada casou". Só o código vai
+      // ao log (a mensagem do banco pode carregar valor de consulta).
+      console.error(`${backend.logTag} chunk count failed`, {
+        code: (error as { code?: string }).code,
+      });
+      return { ...empty, searchFailed: true };
+    }
+    if (!count) return { ...empty, knowledgeEmpty: true };
+  } catch (err) {
+    console.error(`${backend.logTag} chunk count failed`, {
+      code: (err as { code?: string } | null)?.code,
+    });
+    return { ...empty, searchFailed: true };
+  }
+
+  let embeddingLiteral: string | null = null;
+  let embeddingModel: string | null = null;
+  let embeddingFailed = false;
+  if (config.embeddingsTarget) {
+    try {
+      const [queryEmbedding] = await embedTexts(config.embeddingsTarget, [
+        query,
+      ]);
+      if (queryEmbedding) {
+        embeddingLiteral = toVectorLiteral(queryEmbedding);
+        embeddingModel =
+          EMBEDDINGS_PROVIDER_CONFIG[config.embeddingsTarget.provider].model;
+      } else {
+        embeddingFailed = true;
+      }
+    } catch (err) {
+      embeddingFailed = true;
+      console.error(
+        `${backend.logTag} query embedding failed, lexical only:`,
+        err
+      );
+    }
+  }
+
+  const lexical = buildLexicalQuery(query);
+  // Nothing to search with (no vector, no topical word).
+  if (!embeddingLiteral && !lexical) return { ...empty, embeddingFailed };
+
+  try {
+    const { data, error } = await db.rpc(backend.rpc, {
+      ...backend.rpcScopeArgs(opts),
+      p_query: lexical,
+      p_query_embedding: embeddingLiteral,
+      p_embedding_model: embeddingModel,
+      p_match_count: k,
+      p_max_distance: opts.maxDistance ?? KNOWLEDGE_MAX_DISTANCE,
+    });
+    if (!error && Array.isArray(data)) {
+      const hits = data
+        .map(mapHybridRow)
+        .filter((h): h is KnowledgeHit => h !== null)
+        .slice(0, k);
+      return {
+        hits,
+        searchFailed: false,
+        usedEmbedding: !!embeddingLiteral,
+        embeddingFailed,
+        knowledgeEmpty: false,
+      };
+    }
+    console.error(`${backend.logTag} hybrid retrieval failed:`, error);
+  } catch (err) {
+    console.error(`${backend.logTag} hybrid retrieval threw:`, err);
+  }
+
+  return {
+    hits: [],
+    searchFailed: true,
+    usedEmbedding: !!embeddingLiteral,
+    embeddingFailed,
+    knowledgeEmpty: false,
+  };
+}
+
+/** Monta a store de um escopo sobre o backend dado. Interno ao motor. */
+export function createKnowledgeStore<O extends RetrieveOptions>(
+  db: SupabaseClient,
+  backend: KnowledgeBackend<O>
+): KnowledgeStore<O> {
+  return {
+    scope: backend.scope,
+    ingest: (doc, config) => ingestWith(db, backend, config, doc),
+    search: (queryText, config, opts) =>
+      searchWith(db, backend, config, queryText, (opts ?? {}) as O),
+  };
+}
+```
+
+### B.6.10 `src/lib/ai/ingest/document-edit.ts`
+
+**Cópia literal** (107 linhas). Salvar a edição de um documento sem corrida com a indexação em curso (apêndice F, item 10, F.2.5). Importa `INDEXING_STALE_MINUTES` de `./limits` (vale 10, os minutos depois dos quais uma indexação parada é retomada). Reaproveitável.
+
+```ts
+import type { SupabaseClient } from '@supabase/supabase-js';
+
+import { INDEXING_STALE_MINUTES } from './limits';
+
+// ============================================================
+// Gravação de uma edição de documento da base (SPEC 092 D-10).
+//
+// Editar título/texto de um documento que está sendo indexado AGORA não pode
+// devolvê-lo a `pending`: o `after()` da rota criaria uma segunda execução
+// sobre o mesmo documento e as duas intercalariam o DELETE/INSERT das
+// fatias. Então:
+//
+//   1. documento fora de `indexing` (ou `indexing` parado há mais de
+//      INDEXING_STALE_MINUTES): grava tudo e volta a `pending`;
+//   2. documento `indexing` recente: grava só o conteúdo, sem mexer em
+//      status nem tentativas; a execução em curso confere título e hash ao
+//      fechar (`indexer.ts`) e, se mudaram, devolve o documento a `pending`;
+//   3. a execução terminou entre 1 e 2: repete o passo 1 uma vez; ainda sem
+//      linha: 404 (sumiu) ou `busy` (outra execução começou).
+//
+// `db` é o cliente da sessão (RLS), como o resto da rota.
+// ============================================================
+
+export type DocumentEditResult =
+  | { kind: 'requeue' } // voltou a `pending`: o chamador agenda a indexação
+  | { kind: 'saved' } // gravado enquanto indexa: a execução em curso vê a troca
+  | { kind: 'not_found' }
+  | { kind: 'busy' }
+  | { kind: 'error' };
+
+const TABLE = 'ai_knowledge_documents';
+
+/**
+ * @param contentPatch campos de conteúdo e extras (título, texto, hash, tags,
+ *   interruptor) — o que vale nos passos 1 e 2.
+ */
+export async function saveDocumentEdit(
+  db: SupabaseClient,
+  accountId: string,
+  id: string,
+  contentPatch: Record<string, unknown>,
+  now: Date = new Date()
+): Promise<DocumentEditResult> {
+  const cutoff = new Date(
+    now.getTime() - INDEXING_STALE_MINUTES * 60_000
+  ).toISOString();
+
+  // Mesmo filtro de `knowledge/reindex/route.ts`: o que não está indexando
+  // agora, ou está parado (órfão).
+  const requeue = async (): Promise<boolean | 'error'> => {
+    const { data, error } = await db
+      .from(TABLE)
+      .update({
+        ...contentPatch,
+        status: 'pending',
+        index_attempts: 0,
+        index_error: null,
+        index_started_at: null,
+      })
+      .eq('account_id', accountId)
+      .eq('id', id)
+      .or(`status.neq.indexing,index_started_at.lt.${cutoff}`)
+      .select('id')
+      .maybeSingle();
+    if (error) {
+      console.error('[ai/knowledge/[id] PATCH] error:', error);
+      return 'error';
+    }
+    return Boolean(data);
+  };
+
+  const first = await requeue();
+  if (first === 'error') return { kind: 'error' };
+  if (first) return { kind: 'requeue' };
+
+  const { data: inPlace, error: inPlaceErr } = await db
+    .from(TABLE)
+    .update(contentPatch)
+    .eq('account_id', accountId)
+    .eq('id', id)
+    .eq('status', 'indexing')
+    .gte('index_started_at', cutoff)
+    .select('id')
+    .maybeSingle();
+  if (inPlaceErr) {
+    console.error('[ai/knowledge/[id] PATCH] error:', inPlaceErr);
+    return { kind: 'error' };
+  }
+  if (inPlace) return { kind: 'saved' };
+
+  // A execução terminou entre os dois passos.
+  const second = await requeue();
+  if (second === 'error') return { kind: 'error' };
+  if (second) return { kind: 'requeue' };
+
+  const { data: still, error: readErr } = await db
+    .from(TABLE)
+    .select('id')
+    .eq('account_id', accountId)
+    .eq('id', id)
+    .maybeSingle();
+  if (readErr) {
+    console.error('[ai/knowledge/[id] PATCH] error:', readErr);
+    return { kind: 'error' };
+  }
+  return still ? { kind: 'busy' } : { kind: 'not_found' };
+}
+```
+
 ## B.7 Configuração, portão e uso
 
 Leitura da configuração com a chave decifrada, portão de plano e registro de uso.
@@ -7432,6 +7929,38 @@ export async function dispatchInboundToAiReply(
     });
     logIfSlow();
   }
+}
+```
+
+### B.8.2 `src/lib/automations/channel-scope.ts`
+
+**Cópia literal** (25 linhas). O escopo de canal que o portão 4 da resposta automática usa (apêndice F, item 5, F.2.3). Módulo puro, reaproveitável: devolve a expressão `.or()` do PostgREST ou `null`.
+
+```ts
+/**
+ * Escopo de canal das automações de mensagem — a regra do motor
+ * (`runAutomationsForTrigger`, SPEC 065 D-4) reaproveitada por quem
+ * precisa saber QUAIS automações responderiam a uma mensagem. Hoje, o
+ * portão do auto-reply da IA (SPEC 092 D-5): a IA só se cala quando uma
+ * automação que de fato rodaria nesta mensagem existe — a sem canal ou a
+ * deste canal; a restrita a OUTRO número não conta.
+ *
+ * Mesma regra de formato do motor: o id entra numa expressão `.or()` do
+ * PostgREST montada por STRING, então só passa o que não consegue
+ * reescrevê-la (vírgula, ponto, parêntese e aspas são a sintaxe do filtro).
+ */
+const SAFE_FILTER_ID = /^[A-Za-z0-9_-]+$/;
+
+/**
+ * Expressão para `.or()` que seleciona as automações sem canal e as do
+ * canal informado. `null` quando o canal é desconhecido ou o id não tem o
+ * formato seguro — o chamador então fica por conta (o lado conservador).
+ */
+export function automationChannelFilter(
+  channelId: string | null | undefined
+): string | null {
+  if (!channelId || !SAFE_FILTER_ID.test(channelId)) return null;
+  return `channel_id.is.null,channel_id.eq.${channelId}`;
 }
 ```
 

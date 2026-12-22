@@ -2,7 +2,7 @@
 
 > **O que é este documento.** Um roteiro para reconstruir, em outro projeto, a feature de Agentes de IA do ZAP CRM BR: chat com OpenRouter, Anthropic e OpenAI usando a chave do próprio cliente, base de conhecimento com recuperação híbrida (RAG), execução de ferramentas, resposta automática, rascunho para o atendente, playground, controle de custo e ajuste do agente.
 >
-> **Fonte.** Escrito a partir do código em `src/lib/ai/`, `src/app/api/ai/`, `src/components/agents/` e das migrações `029` a `033`, `102` a `108`, `104b` e `110` a `112`. Lido em 2026-11-27 e **auditado seção por seção em 2026-11-30 contra o commit `2043a73`**: oito auditores compararam o texto com o código e as migrações, as divergências foram corrigidas no lugar, e seis subseções (12.5, 12.6, 13.1, 13.2, 15.8 e 17.6) foram reescritas como especificação e validadas por reconstrução às cegas (o registro está no apêndice E da referência). A `109` não existe como arquivo neste conjunto. Onde o texto diz "medido", o fato saiu de chamada real registrada em `docs/spec-089-f0-medicoes.md`. **O banco de produção não foi consultado**: tudo o que se diz sobre banco vem do texto das migrações. **Revisão de 2026-11-30 sobre o commit `93b047d`** (código inalterado desde `2043a73`): 8.5, 8.7, 8.8, 11.3, 13.6, 15.2, 19.3 e 20.1 ganharam contratos exatos (assinaturas, formas de retorno, casos de borda), relidos no código e validados por nova reconstrução às cegas com o texto corrigido (apêndice E.2b da referência).
+> **Fonte.** Escrito a partir do código em `src/lib/ai/`, `src/app/api/ai/`, `src/components/agents/` e das migrações `029` a `033`, `102` a `108`, `104b` e `110` a `112`. Lido em 2026-11-27 e **auditado seção por seção em 2026-11-30 contra o commit `2043a73`**: oito auditores compararam o texto com o código e as migrações, as divergências foram corrigidas no lugar, e seis subseções (12.5, 12.6, 13.1, 13.2, 15.8 e 17.6) foram reescritas como especificação e validadas por reconstrução às cegas (o registro está no apêndice E da referência). A `109` não existe como arquivo neste conjunto. Onde o texto diz "medido", o fato saiu de chamada real registrada em `docs/spec-089-f0-medicoes.md`. **O banco de produção não foi consultado**: tudo o que se diz sobre banco vem do texto das migrações. **Revisão de 2026-11-30 sobre o commit `93b047d`** (código inalterado desde `2043a73`): 8.5, 8.7, 8.8, 11.3, 13.6, 15.2, 19.3 e 20.1 ganharam contratos exatos (assinaturas, formas de retorno, casos de borda), relidos no código e validados por nova reconstrução às cegas com o texto corrigido (apêndice E.2b da referência). **Revisão de 2026-12-22 sobre o commit `09624b1`:** o código de origem foi corrigido (commits `b1e63cc`, `ba06a96`, `692797a` e `05139cf`), e este guia passou a descrever o código **corrigido**: o neutralizador único (10.1, 15.8), o portão 4 por canal e a falha de envio com handoff (17), a guarda de links ampliada (17.6), os erros tipados de `loadAiConfig` (9.2), a corrida de edição e indexação fechada (12.9), o corte de `tool_calls` em `logAiUsage` (19.1) e o `maxDuration` dos webhooks. As subseções 10.1, 15.8 e 17.6 tiveram reconstrução às cegas repetida (apêndice E.2c da referência).
 >
 > **Este guia é o segundo de cinco arquivos.** Comece por [`agentes-ia-referencia.md`](./agentes-ia-referencia.md), que dá a arquitetura sem o CRM, os contratos que o seu projeto implementa, o modelo de ameaça, os caminhos de adaptação e de extensão e o roteiro com critérios de aceite. Este guia descreve **como cada peça funciona no original**. O SQL literal das migrações está em [`agentes-ia-anexo-a-sql.md`](./agentes-ia-anexo-a-sql.md) ("Anexo A") e o código literal de 42 arquivos centrais em [`agentes-ia-anexo-b-codigo.md`](./agentes-ia-anexo-b-codigo.md) ("Anexo B"). A tela está em [`agents-ai-components-architecture.md`](./agents-ai-components-architecture.md). No texto, "referência, seção N" aponta para o primeiro arquivo.
 >
@@ -165,7 +165,8 @@ Estes sete pontos explicam a maior parte das escolhas do código. Vale mantê-lo
 ```text
 src/lib/ai/
   types.ts               tipos neutros de provedor, AiConfig, AiError
-  defaults.ts            constantes, modelo padrão, buildSystemPrompt, sentinela de handoff
+  defaults.ts            constantes, modelo padrão, buildSystemPrompt (reexporta o sentinela)
+  untrusted.ts           neutralizeUntrusted e o sentinela de handoff (módulo folha, sem imports, 10.1)
   config.ts              loadAiConfig, loadEmbeddingsTarget (lê e decifra)
   provider-options.ts    opções por conta (filtro de privacidade do OpenRouter)
   validate.ts            validateAiCredentials (testa a chave antes de salvar)
@@ -184,7 +185,8 @@ src/lib/ai/
   query.ts               consulta de recuperação e consulta textual
   chunk.ts               fatiamento com título e sobreposição
   embeddings.ts          embedTexts, resolveEmbeddingsTarget
-  knowledge.ts           ingestDocument, searchKnowledge, retrieveKnowledge
+  knowledge.ts           ingestDocument, searchKnowledge, retrieveKnowledge (fachada da conta)
+  knowledge-store.ts     o motor da base: fatiar, embutir, buscar (compartilhado com a base do produto)
   admin-client.ts        cliente de service role do motor
   providers/
     shared.ts            erros, normalização de uso e de turnos, formato OpenAI
@@ -198,6 +200,7 @@ src/lib/ai/
     html-to-text.ts      conversão de HTML em texto com títulos
     faq.ts               pares de pergunta e resposta
     indexer.ts           máquina de estados da indexação e varredura do cron
+    document-edit.ts     saveDocumentEdit: salvar a edição de um documento sem corrida com a indexação (12.9)
     limits.ts            limites da ingestão
     errors.ts            códigos de erro da ingestão
     zip-guard.ts         guarda de ZIP bomba antes do `mammoth` (12.3)
@@ -880,25 +883,26 @@ Os tipos de recuperação (`KnowledgeSource`, `KnowledgeHit`) estão na seção 
 
 **Códigos de `AiError` em uso.** A coluna "status" é o campo `status` do erro. Só as rotas que repassam `err.status` (rascunho, playground e teste de ferramentas) respondem com ele; `POST /config` e `POST /test` respondem **400** a qualquer `AiError` (8.6).
 
-| Código                    | Origem                                                                                                        | status |
-| ------------------------- | ------------------------------------------------------------------------------------------------------------- | ------ |
-| `invalid_key`             | 401 ou 403 do provedor                                                                                        | 401    |
-| `insufficient_credits`    | 402 do provedor                                                                                               | 502    |
-| `rate_limited`            | 429 do provedor                                                                                               | 502    |
-| `data_policy_no_endpoint` | 404 com `failed_routing_step` de política de dados (só o OpenRouter envia esse campo)                         | 502    |
-| `tools_unsupported`       | 404 com `failed_routing_step` de compatibilidade de ferramentas (idem)                                        | 502    |
-| `provider_error`          | qualquer outro status não 2xx                                                                                 | 502    |
-| `timeout`                 | `AbortSignal.timeout` disparou                                                                                | 504    |
-| `network_error`           | DNS, conexão recusada, rede fora                                                                              | 502    |
-| `empty_response`          | resposta 200 sem texto e sem chamada de ferramenta                                                            | 502    |
-| `output_truncated`        | OpenRouter: limite de saída gasto só com raciocínio                                                           | 502    |
-| `agent_timeout`           | prazo de 60 s do turno com ferramentas                                                                        | 504    |
-| `unsupported_provider`    | valor de provedor desconhecido                                                                                | 400    |
-| `embeddings_malformed`    | resposta de embeddings sem `data`, com número de linhas diferente do lote, sem `index` ou sem vetor           | 502    |
-| `key_decrypt_failed`      | lançado pelas **rotas** quando `loadAiConfig` rejeita (rascunho, playground, avaliação, teste de ferramentas) | 400    |
-| `ai_error`                | padrão do construtor, quando ninguém informa o código                                                         | 502    |
+| Código                    | Origem                                                                                                 | status |
+| ------------------------- | ------------------------------------------------------------------------------------------------------ | ------ |
+| `invalid_key`             | 401 ou 403 do provedor                                                                                 | 401    |
+| `insufficient_credits`    | 402 do provedor                                                                                        | 502    |
+| `rate_limited`            | 429 do provedor                                                                                        | 502    |
+| `data_policy_no_endpoint` | 404 com `failed_routing_step` de política de dados (só o OpenRouter envia esse campo)                  | 502    |
+| `tools_unsupported`       | 404 com `failed_routing_step` de compatibilidade de ferramentas (idem)                                 | 502    |
+| `provider_error`          | qualquer outro status não 2xx                                                                          | 502    |
+| `timeout`                 | `AbortSignal.timeout` disparou                                                                         | 504    |
+| `network_error`           | DNS, conexão recusada, rede fora                                                                       | 502    |
+| `empty_response`          | resposta 200 sem texto e sem chamada de ferramenta                                                     | 502    |
+| `output_truncated`        | OpenRouter: limite de saída gasto só com raciocínio                                                    | 502    |
+| `agent_timeout`           | prazo de 60 s do turno com ferramentas                                                                 | 504    |
+| `unsupported_provider`    | valor de provedor desconhecido                                                                         | 400    |
+| `embeddings_malformed`    | resposta de embeddings sem `data`, com número de linhas diferente do lote, sem `index` ou sem vetor    | 502    |
+| `key_decrypt_failed`      | lançado por `loadAiConfig` quando a chave do chat guardada não decifra (as rotas repassam o `AiError`) | 400    |
+| `database_error`          | lançado por `loadAiConfig` quando a leitura da configuração falha (só o código vai ao log)             | 500    |
+| `ai_error`                | padrão do construtor, quando ninguém informa o código                                                  | 502    |
 
-Os quatro primeiros mapeamentos são de `providerHttpError`, que é comum aos três adaptadores e à chamada de embeddings: um 402 ou um 429 da OpenAI ou da Anthropic recebe o mesmo código. `key_decrypt_failed` rotula **qualquer** rejeição de `loadAiConfig`, inclusive um erro de consulta ao banco, e não só a chave indecifrável.
+Os quatro primeiros mapeamentos são de `providerHttpError`, que é comum aos três adaptadores e à chamada de embeddings: um 402 ou um 429 da OpenAI ou da Anthropic recebe o mesmo código. `loadAiConfig` lança `AiError` tipado, e as rotas de rascunho, playground, avaliação e teste de ferramentas o repassam como veio: `key_decrypt_failed` (400) só para a chave indecifrável e `database_error` (500) para erro de banco. Num original antigo, a rota rotulava **qualquer** rejeição como `key_decrypt_failed`, e uma falha de banco aparecia como "chave não pôde ser decifrada".
 
 ---
 
@@ -931,6 +935,7 @@ Regras que os três seguem:
 - **Saída limitada a 1024 tokens** (`MAX_OUTPUT_TOKENS`). Mantém a resposta curta e limita o gasto na chave do cliente.
 - **Sem ferramentas, o corpo é exatamente o de antes de existirem ferramentas.** A chave `tools` só aparece quando há ferramenta a oferecer. Isso preserva o comportamento de quem não usa ferramentas.
 - **Resposta sem texto e sem chamada de ferramenta é erro** (`empty_response`). Um passo só com chamadas de ferramenta e sem texto é válido.
+- **A leitura do corpo da resposta 2xx é parte do pedido.** O prazo (`AbortSignal.timeout`) pode estourar **depois** dos cabeçalhos, com o corpo ainda chegando. Os três adaptadores leem o corpo com `readJsonBody(res)` (`providers/shared.ts`): falha de leitura vira o erro de rede tipado (`timeout` quando é o prazo, como as demais falhas de rede), e só um corpo que chegou mas não é JSON vira `null` e, logo, `empty_response`. Engolir a falha de leitura com `res.json().catch(() => null)` fazia um prazo estourado parecer "o provedor não devolveu nada".
 - **O adaptador não valida os argumentos da ferramenta.** Ele entrega o texto JSON cru; quem interpreta e valida é o motor.
 
 ### 8.2 Normalização da transcrição
@@ -1230,7 +1235,8 @@ Comportamento:
 - Devolve `null` quando não há linha, quando `is_active` é falso (com `requireActive` verdadeiro, que é o padrão) ou quando a chave está vazia. Para quem chama, os três casos significam "IA indisponível".
 - O playground passa `requireActive: false`, para o administrador testar o agente antes de ligar o interruptor geral.
 - **Chave do chat que não decifra lança erro.** Essa falha é diferente de "não configurado" e precisa aparecer.
-- **Erro da consulta também lança** (o `error` do cliente é relançado como está). As rotas embrulham **qualquer** rejeição desta função em `key_decrypt_failed` (400), de modo que uma falha de banco aparece para o usuário como "chave não pôde ser decifrada".
+- **Erro da consulta também lança, tipado:** `AiError` `database_error` (500), com só o código no log. A chave do chat ilegível lança `AiError` `key_decrypt_failed` (400). As rotas repassam o erro como veio (`toConfigLoadError`), então uma falha de banco não parece mais "chave não pôde ser decifrada".
+- **A chave de embeddings ilegível não lança e não cai na chave do chat:** o alvo de embeddings fica `null` (busca só por palavras, mesmo com o chat no OpenRouter), o mesmo que `loadEmbeddingsTarget` devolve; o log diz que a busca semântica está desligada até a chave ser digitada de novo.
 - **Chave de embeddings que não decifra não lança.** Ela é opcional e independente: o código registra um aviso e a trata como ausente, em vez de derrubar rascunho e resposta automática. O que acontece depois depende do provedor do chat: com OpenAI ou Anthropic, o turno segue só com busca por palavras; com **OpenRouter**, `resolveEmbeddingsTarget` (9.3) reaproveita a chave do chat e a busca por sentido continua, embora o aviso no log diga que ela foi desligada.
 - **Coluna ausente não derruba.** Se a coluna `tools_config` ainda não existe no banco (erro `42703` do Postgres **e** a mensagem cita `tools_config`), a função relê sem ela e registra um aviso: as ferramentas ficam desligadas e o resto funciona. Esse cuidado permite subir o código antes da migração sem quebrar produção.
 
@@ -1240,7 +1246,7 @@ Ordem exata dentro da função: seleciona doze colunas da linha da conta (`maybe
 
 Consequência de projeto: nunca faça `select('*')` em `ai_configs` com o cliente de sessão. A tela lê só as colunas liberadas e recebe `has_key` e `has_embeddings_key` da rota.
 
-`loadEmbeddingsTarget` é uma variante que ignora `is_active`. As rotas de ingestão a usam, para que a base seja indexada com vetores sempre que houver chave, mesmo com o assistente desligado. Devolve `{ target, corrupt }`, onde `corrupt` distingue "há chave mas não decifra" para a tela avisar. Ela difere de `loadAiConfig` em três pontos: **erro de banco não lança** (registra e devolve `{ target: null, corrupt: false }`, e o indexador então indexa só por palavras); chave de embeddings ilegível devolve `corrupt: true` com `target: null`, **sem** cair na chave do chat, mesmo no OpenRouter; e a chave do chat só é decifrada quando não há chave de embeddings e o provedor é OpenRouter (se não decifrar, também `corrupt: true`).
+`loadEmbeddingsTarget` é uma variante que ignora `is_active`. As rotas de ingestão a usam, para que a base seja indexada com vetores sempre que houver chave, mesmo com o assistente desligado. Devolve `{ target, corrupt }`, onde `corrupt` distingue "há chave mas não decifra" para a tela avisar. Ela difere de `loadAiConfig` em três pontos (a chave de embeddings ilegível, que as duas tratam como "sem alvo", não é um deles): **erro de banco não lança** (registra e devolve `{ target: null, corrupt: false }`, e o indexador então indexa só por palavras); chave de embeddings ilegível devolve `corrupt: true` com `target: null`, **sem** cair na chave do chat, mesmo no OpenRouter; e a chave do chat só é decifrada quando não há chave de embeddings e o provedor é OpenRouter (se não decifrar, também `corrupt: true`).
 
 ### 9.3 Quem serve os embeddings
 
@@ -1428,32 +1434,85 @@ Business reply: <resposta ideal>
 </example>
 ```
 
-O texto de cada exemplo e de cada trecho da base passa por `neutralizeUntrusted` (`neutralizeExampleText` apenas delega a ela). Um exemplo começou como mensagem de cliente e um trecho veio de um documento de terceiros, então nenhum dos dois pode fechar o próprio embrulho, forjar o cabeçalho das instruções do negócio nem contrabandear a frase de controle. A função é pura e idempotente:
+O texto de cada exemplo e de cada trecho da base passa por `neutralizeUntrusted` (`neutralizeExampleText` apenas delega a ela); o resultado de ferramenta passa pela mesma função (15.8). Um exemplo começou como mensagem de cliente, um trecho veio de um documento de terceiros e um resultado de ferramenta pode trazer dado de cadastro, então nenhum dos três pode fechar o próprio embrulho, forjar o cabeçalho das instruções do negócio nem contrabandear a frase de controle. A função mora num módulo sem imports (`untrusted.ts`), para `defaults.ts` e `tools/wrap.ts` a usarem sem ciclo, e os dois reexportam as constantes (`HANDOFF_SENTINEL`, as três tags, `BUSINESS_CONTEXT_HEADER`). **Contrato:** pura; idempotente (`f(f(x)) === f(x)`); a saída **nunca** contém `[[HANDOFF]]`; e **devolve o texto original, byte a byte, quando não há o que neutralizar**.
 
 ```ts
+// Constantes do módulo (o teste original as importa daqui; `defaults.ts` e
+// `tools/wrap.ts` as reexportam com o mesmo nome).
+export const HANDOFF_SENTINEL = '[[HANDOFF]]';
+export const KNOWLEDGE_TAG = 'knowledge_excerpt';
+export const EXAMPLE_TAG = 'example';
+export const TOOL_RESULT_TAG = 'tool_result';
+export const BUSINESS_CONTEXT_HEADER = 'Business context and instructions:';
+// Cabeçalho das instruções do dono da plataforma, no prompt de um assistente da
+// própria plataforma (o ZAP CRM BR tem um). Se o seu projeto não tem esse
+// assistente, omita a constante e o segundo `.replace` abaixo.
+export const PLATFORM_OWNER_HEADER = 'Instructions from the ZAP CRM BR team:';
+
+// Varredura linear: acha as palavras e olha os vizinhos (ver abaixo por quê).
+const SENTINEL_CORE_RE = /hand(?:\s*-\s*|\s*)off/gi;
+
+export function neutralizeHandoffSentinel(text: string): string {
+  let out = '';
+  let last = 0;
+  for (const m of text.matchAll(SENTINEL_CORE_RE)) {
+    // Esquerda: a corrida de `[`, com espaços entre eles (não antes do primeiro).
+    let start = m.index;
+    let sawOpen = false;
+    for (let i = m.index; i > last; i--) {
+      const c = text[i - 1];
+      if (c === '[') {
+        sawOpen = true;
+        start = i - 1;
+      } else if (!/\s/.test(c)) break;
+    }
+    // Direita: a corrida de `]`, com espaços entre eles (não depois do último).
+    let end = m.index + m[0].length;
+    let sawClose = false;
+    for (let i = end; i < text.length; i++) {
+      const c = text[i];
+      if (c === ']') {
+        sawClose = true;
+        end = i + 1;
+      } else if (!/\s/.test(c)) break;
+    }
+    if (!sawOpen || !sawClose) continue;
+    out += text.slice(last, start) + '[HANDOFF]';
+    last = end;
+  }
+  return last === 0 ? text : out + text.slice(last);
+}
+
 export function neutralizeUntrusted(text: string): string {
-  return (
-    text
-      // Formas de compatibilidade primeiro (`<` de largura total, colchetes...)
-      // e caracteres de formato invisíveis (um espaço de largura zero dentro de
-      // `knowledge_excerpt`), para as regras abaixo verem o que o modelo lerá.
-      .normalize('NFKC')
-      .replace(/\p{Cf}/gu, '')
-      .replace(/\[\[\s*hand\s*-?\s*off\s*\]\]/gi, '[HANDOFF]')
-      // O `<` e suas entidades HTML; `-`, `_` ou espaço no nome também.
-      .replace(
-        /(?:<|&lt;|&#0*60;|&#x0*3c;)(\s*\/?\s*)(knowledge[\s_-]*excerpt|example|tool[\s_-]*result)/gi,
-        (_m, slash: string, tag: string) => `‹${slash}${tag}`
-      )
-      .replace(
-        /business\s+context\s+and\s+instructions[^:\n]{0,40}:/gi,
-        '(quoted) business context:'
-      )
-  );
+  // NFKC (`<` de largura total, colchetes...) e a remoção dos caracteres de
+  // formato invisíveis (um espaço de largura zero dentro de `knowledge_excerpt`)
+  // valem numa CÓPIA, só para detectar o que o modelo lerá.
+  const n = text.normalize('NFKC').replace(/\p{Cf}/gu, '');
+  const out = neutralizeHandoffSentinel(n)
+    // O `<` e suas entidades HTML; `-`, `_` ou espaço no nome também.
+    .replace(
+      /(?:<|&lt;|&#0*60;|&#x0*3c;)(\s*\/?\s*)(knowledge[\s_-]*excerpt|example|tool[\s_-]*result)/gi,
+      (_m, slash: string, tag: string) => `‹${slash}${tag}`
+    )
+    .replace(
+      /business\s+context\s+and\s+instructions[^:\n]{0,40}:/gi,
+      '(quoted) business context:'
+    )
+    .replace(
+      /instructions\s+from\s+the\s+zap\s+crm\s+br\s+team[^:\n]{0,40}:/gi,
+      '(quoted) team instructions:'
+    );
+  return out === n ? text : out;
 }
 ```
 
-A versão anterior só pegava o `[[HANDOFF]]` exato e a tag `<example`: o endurecimento da F8 a ampliou depois de uma revisão adversarial. Reaproveite a versão nova.
+Pontos que a reprodução precisa respeitar:
+
+- **A saída nunca contém `[[HANDOFF]]`.** A varredura consome **todos** os `[` (com espaço entre eles) antes da palavra e todos os `]` depois, então `[[[HANDOFF]]]`, `[[[ hand-off ]]]`, `[ [HANDOFF] ]` e `［［HANDOFF］］` (largura total, depois do NFKC) saem `[HANDOFF]`. Sem pelo menos um colchete de cada lado a palavra fica como está (`handoff` solto é texto comum). Uma troca de passada única do tipo `/\[\[\s*hand\s*-?\s*off\s*\]\]/` deixava `[[[HANDOFF]]]` virar o sentinela exato.
+- **O texto limpo volta intacto.** NFKC e a remoção de `\p{Cf}` só servem para detectar: o texto normalizado só é devolvido quando algo foi neutralizado (sentinela, tag de embrulho ou cabeçalho forjado). Dado legítimo como `100m²`, `½`, `™`, `ﬁ` ou emoji composto passa como está; aplicar NFKC sempre trocaria `m²` por `m2` e `½` por `1⁄2`. Um texto suspeito sai neutralizado **e normalizado**: `100m² [[[ hand-off ]]]` vira `100m2 [HANDOFF]`.
+- **Por que varredura e não uma expressão só.** A forma "natural", `/(?:\[\s*)+hand\s*-?\s*off(?:\s*\])+/gi`, é **quadrática** numa corrida longa de `[` (100 mil colchetes levaram cerca de 30 s de CPU), e o texto de terceiros guardado não tem tamanho máximo. Pela mesma razão as palavras são `hand(?:\s*-\s*|\s*)off` (duas alternativas), e não `\s*-?\s*`, que seria quadrático numa corrida longa de espaços. Com a varredura, 100 mil colchetes levam milissegundos (`scripts/testar-sentinela.mjs`).
+- **Cada cabeçalho confiável é procurado como padrão**, derivado da constante (suas palavras, em qualquer caixa, com qualquer sequência de espaço entre elas, até os dois-pontos, tolerando até 40 caracteres de enfeite antes deles). O do negócio vira `(quoted) business context:`; o do dono da plataforma vira `(quoted) team instructions:`. Na versão real o padrão é construído da constante por uma função (`headerPattern`), nunca de uma cópia do texto; o snippet acima o escreve por extenso só para ficar legível.
+- A ordem dentro da função é: sentinela, tags de embrulho, cabeçalhos. A busca da tag não exige fim de palavra: `<examples` também perde o `<`.
 
 **Bloco 10, contexto do negócio (por último):**
 
@@ -1918,9 +1977,9 @@ Equivalente em SQL: `UPDATE ... SET status = 'indexing', index_started_at = now(
 
 > **Falha de embeddings não deixa o documento pesquisável por palavras.** Os comentários do código dizem que sim ("as fatias léxicas ficaram gravadas: a busca por palavra já funciona"), e as fatias de fato são gravadas sem vetor. Mas, nesse caminho, o documento volta a `pending` ou vai a `error`, **nunca a `ready`**, e a função de busca exige `d.status = 'ready'` nos dois lados (13.4). Enquanto o provedor de embeddings falhar, o documento fica **fora da recuperação**; depois de três falhas termina em `error` com `chunk_count` maior que zero, invisível para o agente até alguém reindexar. O único caminho que indexa só por palavras **e** chega a `ready` é o da conta sem alvo de embeddings (sem chave, ou chave ilegível, que grava `embeddings_key_unreadable`). Se você quer o comportamento que os comentários descrevem, mude o indexador para gravar `ready` (com um `index_error` informativo) quando só o embedding falhou.
 
-**O resultado só é gravado se o documento continua do mesmo _claim_.** `finish` escreve com `.eq('status', 'indexing').eq('index_attempts', <o do claim>)`. Se uma edição devolveu o documento a `pending` durante a indexação, o resultado antigo não sobrescreve **a linha do documento**. A guarda é o inteiro de tentativas e **não o timestamp**, porque igualdade de `timestamptz` depende de formato e arredondamento, e um empate falho deixaria o documento em `indexing` até a varredura.
+**O resultado só é gravado se o documento continua do mesmo _claim_ e com o mesmo texto.** `finish` escreve com `.eq('status', 'indexing').eq('index_attempts', <o do claim>).eq('title', <o do claim>)` e, quando a linha reivindicada traz `content_hash`, também o mesmo hash, e devolve se casou (`.select('id')`). Se uma edição trocou título ou texto durante a indexação, o fechamento não casa: `requeueChanged` devolve o documento a `pending` com as tentativas zeradas (filtrado por id, `indexing` e o número de tentativas do _claim_), a execução termina com o resultado `requeued` e o documento é indexado de novo; se outra execução já é dona, `skipped`. Na indexação por lista de ids, um `requeued` roda **uma** segunda passagem na mesma chamada; se mudar outra vez, a próxima varredura pega. O resultado antigo nunca sobrescreve **a linha do documento**. A guarda é o inteiro de tentativas e **não o timestamp**, porque igualdade de `timestamptz` depende de formato e arredondamento, e um empate falho deixaria o documento em `indexing` até a varredura.
 
-Pela leitura do código (o cenário de duas indexações do mesmo documento não foi executado para este guia), a guarda tem dois limites que valem conhecer ao portar. Primeiro, o inteiro não é único para sempre: a edição zera `index_attempts`, e a reivindicação seguinte leva o contador de 0 a 1, o mesmo valor do _claim_ da primeira tentativa; se a indexação antiga ainda estiver rodando, o `finish` dela casa com a linha nova. Segundo, **a troca das fatias não tem guarda nenhuma**: o `DELETE` e os `INSERT` de `ai_knowledge_chunks` filtram só por documento e conta, então uma indexação antiga que termina depois pode apagar as fatias novas e gravar as do texto antigo. O `PATCH`, ao contrário do "reindexar", não evita documento em `indexing`. Um token único por _claim_ (um UUID gravado na linha e conferido também na troca das fatias) fecha os dois.
+O que isso **não** fecha, e vale conhecer ao portar: a troca das fatias (o `DELETE` e os `INSERT` de `ai_knowledge_chunks`) filtra só por documento e conta, sem guarda. Como a edição nunca cria uma segunda execução sobre um documento em `indexing` recente, só uma execução troca as fatias. **Resíduo aceito:** a varredura retoma `indexing` parado há mais de 10 minutos; se a execução antiga ainda estiver viva, as duas podem intercalar fatias. Um token único por _claim_ (um UUID gravado na linha e conferido também na troca das fatias, por função SQL) fecharia isso, ao custo de uma migração e de código compatível com o banco antigo.
 
 **`ingestDocument`** (em `knowledge.ts`):
 
@@ -1951,7 +2010,7 @@ Pela leitura do código (o cenário de duas indexações do mesmo documento não
 
 **Reindexar:**
 
-- `PATCH /api/ai/knowledge/[id]`: mudou o título **ou** o hash do conteúdo, volta a `pending` com `index_attempts: 0`, `index_error: null` e `index_started_at: null`, e agenda. O título reindexa porque é prefixado em cada fatia. `tags` e `is_enabled` valem na hora, sem reindexar. Mesmo texto de novo devolve `{ success: true, reindexed: false }`. O `PATCH` não confere se o documento está `indexing` (ver os limites da guarda, acima).
+- `PATCH /api/ai/knowledge/[id]`: mudou o título **ou** o hash do conteúdo, volta a `pending` com `index_attempts: 0`, `index_error: null` e `index_started_at: null`, e agenda, **exceto** se o documento está `indexing` agora (início nos últimos 10 minutos): aí só grava o conteúdo, sem mexer em estado nem tentativas, e responde sem agendar (a execução em curso vê a troca ao fechar). Se a execução termina entre as duas gravações, repete a primeira uma vez; ainda sem linha, `404` (sumiu) ou `409 index_busy` (outra execução começou; a tela diz para salvar de novo em alguns segundos). O título reindexa porque é prefixado em cada fatia. `tags` e `is_enabled` valem na hora, sem reindexar. Mesmo texto de novo devolve `{ success: true, reindexed: false }`. A lógica mora em `saveDocumentEdit` (`ingest/document-edit.ts`).
 - `POST /api/ai/knowledge/reindex { ids? }` (`ids`, quando vem, é uma lista não vazia de até 500 UUIDs, senão 400; sem `ids`, todos): volta a `pending`, com os mesmos três campos zerados, o que não está `indexing` agora (ou está órfão). Duas indexações do mesmo documento intercalariam o DELETE e o INSERT das fatias. Responde `{ success: true, queued: N }`. Se a chave de embeddings não decifra, **não reindexa nada** e avisa (200 com `success: false, queued: 0`), em vez de fazer um passe só textual em silêncio.
 
 Usos: tentar de novo um `error`; preencher vetores depois de cadastrar a chave de embeddings; refazer tudo depois de trocar o provedor de embeddings.
@@ -2134,7 +2193,7 @@ const { data, error } = await db.rpc('match_ai_knowledge_hybrid', {
 
 7. Cada linha passa por `mapHybridRow`, que descarta linha malformada, e o resultado é cortado em `k` (`.slice(0, k)`).
 
-**A função nunca lança.** Toda falha degrada para menos trechos ou nenhum. Se a função SQL falhar (erro ou retorno que não é lista), o retorno traz `searchFailed: true`, para a tela de teste avisar que a busca não rodou (em vez de parecer que nada casou). `retrieveKnowledge` é o atalho usado na composição do turno: devolve só os `hits`.
+**A função nunca lança.** Toda falha degrada para menos trechos ou nenhum. Se a função SQL falhar (erro ou retorno que não é lista) **ou a contagem inicial falhar** (erro ou exceção; só o código vai ao log, como `chunk count failed`), o retorno traz `searchFailed: true`, para a tela de teste avisar que a busca não rodou (em vez de parecer que nada casou). `retrieveKnowledge` é o atalho usado na composição do turno: devolve só os `hits`.
 
 > **Vetor como texto.** `toVectorLiteral` formata o vetor como o texto `[0.1,0.2,...]`. O PostgREST converte esse texto em `vector`; um array JavaScript cru não é convertido de forma confiável.
 
@@ -2311,7 +2370,7 @@ Contratos `[implementado e verificado]` (`sources.ts`, relido em 2026-11-30):
 
 - `turnSources(composed: KnowledgeSource[], fromTools: KnowledgeSource[] | undefined): KnowledgeSource[]` recebe o **array** de fontes (não o `ComposedTurn`), devolve um array novo com as de `composed` primeiro, na ordem, e depois cada uma de `fromTools` cujo `chunkId` ainda não está no resultado.
 - `documentIdsOf(sources: KnowledgeSource[]): string[]` devolve os `documentId` não vazios, sem repetição, na ordem da primeira aparição.
-- `toolUsageOf(result: { steps?: number; toolCalls?: unknown[] }): { steps?: number; toolCalls?: number }` monta os campos de uso de ferramenta para `logAiUsage`: sem `toolCalls` (turno sem ferramentas), devolve `{}`; senão, `{ steps, toolCalls: Math.min(toolCalls.length, 200) }`, ou seja, a **contagem** de chamadas cortada em 200 (`MAX_LOGGED_TOOL_CALLS`, o `CHECK` da coluna), não a lista (19.1).
+- `toolUsageOf(result: { steps?: number; toolCalls?: unknown[] }): { steps?: number; toolCalls?: number }` monta os campos de uso de ferramenta para `logAiUsage`: sem `toolCalls` (turno sem ferramentas), devolve `{}`; senão, `{ steps, toolCalls: Math.min(toolCalls.length, 200) }`, ou seja, a **contagem** de chamadas cortada em 200 (`MAX_LOGGED_TOOL_CALLS`, o `CHECK` da coluna), não a lista (19.1). O corte definitivo está em `logAiUsage` (`steps` entre 1 e 20, `tool_calls` entre 0 e 200, valor não finito vira o mínimo), o único ponto de escrita; o de `toolUsageOf` é só o do caminho de sucesso, e os dois caminhos de uso parcial dependem do de `logAiUsage`.
 
 ---
 
@@ -2831,9 +2890,11 @@ export function wrapToolResult(name: string, value: unknown): string;
 **`wrapToolResult(name, value)`** faz quatro coisas, **nesta ordem**: serializa, neutraliza, trunca, embrulha.
 
 1. **Serializa.** Se `value` já é texto, usa o texto **cru** (sem aspas de JSON). Senão, `JSON.stringify(value)`; se isso devolver `undefined` (por exemplo para `undefined` ou uma função), usa o texto `null`; se lançar (ciclo, `BigInt`), usa o texto `"[unserializable result]"` **com as aspas**.
-2. **Neutraliza** duas coisas no texto serializado, sem diferenciar maiúsculas de minúsculas:
-   - toda abertura ou fechamento da própria tag, isto é, o que casa `/<\s*\/?\s*tool_result\b/gi`, tem o `<` trocado por `‹` (U+2039). Só o `<` muda; o resto do trecho fica. Assim o dado não consegue fechar o próprio embrulho;
-   - toda ocorrência de `/\[\[\s*HANDOFF\s*\]\]/gi` vira o texto fixo `[HANDOFF]`. Um nome de contato com o sentinela, ecoado pelo modelo, desligaria o robô naquela conversa.
+2. **Neutraliza** o texto serializado com `neutralizeUntrusted` (10.1), a **mesma** função do prompt, que:
+   - troca toda abertura ou fechamento das tags de embrulho (`<tool_result`, `</tool_result`, também com entidade HTML, `-`, `_` ou espaço no nome, e as outras duas tags do prompt) pelo mesmo texto com `‹` (U+2039) no lugar do `<`. Só o `<` muda; o resto do trecho fica. Assim o dado não consegue fechar o próprio embrulho;
+   - troca toda forma do sentinela (`[[HANDOFF]]`, `[[[HANDOFF]]]`, `[[ hand-off ]]`, em qualquer número de colchetes) por `[HANDOFF]`. Um nome de contato com o sentinela, ecoado pelo modelo, desligaria o robô naquela conversa;
+   - defusa uma cópia do cabeçalho das instruções do negócio;
+   - **devolve o dado idêntico, byte a byte, quando não há nada disso** (`100m² de área`, `½ litro`, `R$ 1.200,00 ™` e emoji composto passam como estão).
 3. **Trunca** o resultado em `TOOL_RESULT_MAX_BYTES` com `truncateUtf8` e fica com o `.text`.
 4. **Embrulha:** `<tool_result name="NOME">CARGA</tool_result>`, em que `NOME` é o nome recebido **sem** tudo que não seja letra ASCII, dígito ou `_` (`/[^a-z0-9_]/gi` removido). O limite de 4096 bytes vale para a carga; a tag fica por fora.
 
@@ -2844,18 +2905,7 @@ Exemplo: `wrapToolResult('get_contact_profile', { name: 'Ana' })` devolve `<tool
 - se o texto, codificado em UTF-8, tem até `maxBytes` bytes, devolve `{ text, truncated: false }` sem mexer;
 - senão, o orçamento é `max(0, maxBytes − bytes da marca)`, em que a marca é `…[truncated]` (reticências U+2026 seguidas de `[truncated]`, **14 bytes** em UTF-8). Percorre o texto **por ponto de código** (não por unidade UTF-16, para não partir um par substituto), acumulando caracteres enquanto a soma dos bytes não passa do orçamento, parando no primeiro caractere que não cabe, e devolve `{ text: acumulado + marca, truncated: true }`. O resultado, **marca incluída, nunca passa de `maxBytes`** (desde que `maxBytes` seja de ao menos 14; abaixo disso sai só a marca).
 
-**Limitação conhecida** (conferida executando o módulo original; o código não foi alterado): a troca do sentinela é feita numa passada só, então `[[[HANDOFF]]]` (três colchetes) vira `[[HANDOFF]]`, que é o sentinela exato. Um dado com esse texto chega ao modelo com o sentinela reconstruído. A função `neutralizeUntrusted` tem a mesma forma de troca e, por aceitar também `hand-off` com espaços e hífen, transforma `[[[ hand-off ]]]` exatamente em `[[HANDOFF]]` (reproduzido em 2026-11-30 executando as duas expressões; em `wrap.ts` essa variante fica intocada). Ao portar, use a correção recomendada na referência, apêndice F.2.1 `[PROPOSTA, não aplicada ao original]`: um único neutralizador para todo texto não confiável, com uma expressão que consome qualquer número de colchetes e que devolve o texto original quando não há o que neutralizar.
-
-O sentinela está escrito por extenso na expressão regular, não importado, porque `defaults.ts` importa `wrap.ts` (evita ciclo de importação).
-
-#### Duas funções de neutralização, com alcances diferentes
-
-| Função                             | Onde            | Aplicada a                                                 | O que neutraliza                                                                                                                                                                                                                                                                      |
-| ---------------------------------- | --------------- | ---------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `neutralizeTag` (interna)          | `tools/wrap.ts` | resultado de ferramenta                                    | `<tool_result` e `</tool_result` literais; `[[HANDOFF]]` com espaços internos                                                                                                                                                                                                         |
-| `neutralizeUntrusted` (seção 10.1) | `defaults.ts`   | trechos da base e exemplos aprovados, no prompt de sistema | Tudo acima e mais: normaliza para NFKC e remove caracteres invisíveis de formatação; variantes de `hand-off`; as tags `knowledge_excerpt`, `example` e `tool_result` também escritas com entidade HTML ou com `-`, `_` ou espaço no nome; cabeçalho forjado das instruções do negócio |
-
-**Consequência a conhecer.** Um trecho da base que entra no prompt passa pela função completa; **o mesmo trecho devolvido pela ferramenta `search_knowledge` passa só pela mais estreita**. O fechamento literal do embrulho e o sentinela exato estão cobertos nos dois caminhos; as variantes (largura total, entidade HTML, cabeçalho forjado) só no primeiro. Ao portar, considere aplicar a função completa também ao resultado de ferramenta. O ciclo de importação que levou a duas funções se resolve movendo a neutralização para um módulo sem dependências.
+**Um neutralizador só.** O resultado de ferramenta passa pela mesma `neutralizeUntrusted` do prompt (10.1, módulo `untrusted.ts`, sem imports): `tools/wrap.ts` a importa e não tem mais uma troca própria. As duas funções não podiam ser uma só enquanto a do prompt morava em `defaults.ts`, que importa `wrap.ts` (ciclo); com o módulo sem dependências o ciclo desaparece. O mesmo trecho da base vindo pelo prompt ou pela ferramenta `search_knowledge` recebe, portanto, o mesmo tratamento: sentinela em qualquer número de colchetes, tags de embrulho por entidade ou com espaço e cabeçalho forjado. **Efeito a conhecer:** um dado com `<example`, `<examples` ou `<knowledge_excerpt` (a expressão de tag não exige fim de palavra) sai com `‹` no lugar do `<`, e uma cópia do cabeçalho das instruções sai trocada; o resto do dado volta idêntico. `parseGeneration` não muda: continua procurando o sentinela exato na saída do modelo.
 
 #### Sanitização de entrada (`tools/input.ts`)
 
@@ -2919,7 +2969,7 @@ const SECRET_PARAM_RE =
 
 Códigos de erro da URL: `invalid_url` (ausente ou longa demais), `url_port_blocked` (porta fora da lista), `url_blocked` (endereço interno, privado ou que não resolve) e `url_secret`. Uma URL malformada, com esquema que não é https ou com credencial também sai como `url_blocked`, porque o código só distingue a porta bloqueada dos demais erros de forma; a mensagem em inglês é que diz qual foi.
 
-**Teto de 20 ferramentas por conta**, decidido por trigger do banco com trava consultiva. O nome também não pode ser o de uma ferramenta nativa **no banco** (`CHECK ai_custom_tools_name_not_native`, 6.10), e não só no código: a isenção de teto e de quota do `handoff_to_human` depende apenas do nome. As duas listas não são iguais: o código recusa as dez chaves de `TOOL_KEYS` com 400 `name_reserved`; o `CHECK` do banco tem onze nomes, os dez mais `send_form_link`. Uma ferramenta chamada `send_form_link` passa na validação do código, bate no `CHECK` e sai como 500 `database_error`. Colisão de nome com ferramenta nativa é descartada em `compose` (a nativa vence).
+**Teto de 20 ferramentas por conta**, decidido por trigger do banco com trava consultiva. O nome também não pode ser o de uma ferramenta nativa **no banco** (`CHECK ai_custom_tools_name_not_native`, 6.10), e não só no código: a isenção de teto e de quota do `handoff_to_human` depende apenas do nome. As duas listas são iguais: `RESERVED_TOOL_NAMES` (`tools/types.ts`: as dez chaves de `TOOL_KEYS` mais `send_form_link`, nome reservado para uma ferramenta nativa que ainda não existe) é a lista da validação do código (400 `name_reserved`) e dos onze nomes do `CHECK` do banco; se mesmo assim o `CHECK` recusar (`23514` com `ai_custom_tools_name_not_native`), a rota também responde 400 `name_reserved`, e não um 500 genérico. Antes, o código só conhecia as dez chaves, e `send_form_link` passava na validação, batia no `CHECK` e saía como 500 `database_error`. Colisão de nome com ferramenta nativa é descartada em `compose` (a nativa vence).
 
 **Erros de banco** (`mapDbError`) viram códigos estáveis: tabela ausente é 409 `migration_pending`; violação de unicidade é 409 `name_taken`; o teto é 409 `limit_reached`; o resto é 500 `database_error`, e **só o código é registrado**, nunca a mensagem crua (que pode nomear coluna ou constraint).
 
@@ -3120,6 +3170,7 @@ if (
     conversationId: conversation.id,
     contactId: contactRecord.id,
     configOwnerUserId: ctx.ownerUserId,
+    channelId: ctx.channelId, // o portão 4 olha o escopo de canal das automações
   });
 }
 ```
@@ -3137,6 +3188,7 @@ interface DispatchArgs {
   conversationId: string;
   contactId: string;
   configOwnerUserId: string; // dono da configuração do canal; repassado como `userId` ao envio
+  channelId?: string | null; // canal da mensagem; só o portão 4 usa (escopo das automações)
 }
 
 export async function dispatchInboundToAiReply(
@@ -3152,25 +3204,25 @@ export async function dispatchInboundToAiReply(
 
 Qualquer portão falso encerra a função, e a mensagem fica na caixa de entrada para um humano. Quase todos encerram sem registrar nada; o limite de taxa (portão 9) emite um `console.warn`.
 
-| #   | Portão                                                                     | Por que nessa posição                                                                     |
-| --- | -------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
-| 1   | Conta não bloqueada                                                        | É a checagem mais barata e evita gastar token por uma conta que não pode responder        |
-| 2   | Plano com `ai_enabled`                                                     | Antes de carregar a configuração                                                          |
-| 3   | Configuração existe, está ativa e `auto_reply_enabled` é verdadeiro        |                                                                                           |
-| 4   | Nenhuma automação ativa de "mensagem recebida" ou "palavra-chave" na conta | Essas automações respondem por conta própria; sem este portão o cliente recebe duas vezes |
-| 5   | Conversa sem atendente atribuído                                           | Um humano é dono da conversa                                                              |
-| 6   | `ai_autoreply_disabled` falso na conversa                                  | Houve handoff antes, ou o robô foi desligado ali                                          |
-| 7   | Contador de respostas abaixo do teto                                       | Saída barata; a checagem que vale é a reivindicação atômica (17.2)                        |
-| 8   | Há ao menos uma mensagem de texto no histórico                             |                                                                                           |
-| 9   | Limite de taxa por conta (30 por minuto)                                   | Protege a chave do cliente numa rajada, como a resposta a um disparo em massa             |
+| #   | Portão                                                                                        | Por que nessa posição                                                                     |
+| --- | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------- |
+| 1   | Conta não bloqueada                                                                           | É a checagem mais barata e evita gastar token por uma conta que não pode responder        |
+| 2   | Plano com `ai_enabled`                                                                        | Antes de carregar a configuração                                                          |
+| 3   | Configuração existe, está ativa e `auto_reply_enabled` é verdadeiro                           |                                                                                           |
+| 4   | Nenhuma automação ativa de "mensagem recebida" ou "palavra-chave" **que rodaria neste canal** | Essas automações respondem por conta própria; sem este portão o cliente recebe duas vezes |
+| 5   | Conversa sem atendente atribuído                                                              | Um humano é dono da conversa                                                              |
+| 6   | `ai_autoreply_disabled` falso na conversa                                                     | Houve handoff antes, ou o robô foi desligado ali                                          |
+| 7   | Contador de respostas abaixo do teto                                                          | Saída barata; a checagem que vale é a reivindicação atômica (17.2)                        |
+| 8   | Há ao menos uma mensagem de texto no histórico                                                |                                                                                           |
+| 9   | Limite de taxa por conta (30 por minuto)                                                      | Protege a chave do cliente numa rajada, como a resposta a um disparo em massa             |
 
 Detalhes que a tabela não mostra:
 
 - **Entre o portão 4 e o 5 há uma leitura que também é portão:** a linha da conversa (`assigned_agent_id`, `ai_autoreply_disabled`, `ai_reply_count`). Erro na consulta ou conversa ausente encerra a função. Os portões 5, 6 e 7 são lidos dessa mesma linha.
 - **O portão 3 pode lançar em vez de encerrar.** `loadAiConfig` lança quando a consulta falha ou a chave do chat não decifra; o erro cai no `catch` externo, que registra `[ai auto-reply] dispatch failed`.
-- **O portão 4 é da conta inteira, não do canal**, e **abre em falha**: se a consulta de automações der erro, o código ignora o erro e segue.
+- **O portão 4 tem o escopo do motor de automações, e fecha em falha.** O motor só roda as automações sem canal e as do canal da mensagem; o portão conta as mesmas (`automationChannelFilter(channelId)`, em `automations/channel-scope.ts`: `channel_id.is.null,channel_id.eq.<id>`), então uma automação restrita a **outro** número não cala a IA neste. Se o canal é desconhecido ou o id não tem o formato seguro (`^[A-Za-z0-9_-]+$`, porque o filtro é montado por texto), não há filtro e vale a conta inteira, o lado conservador. **Se a consulta der erro, a função encerra** (log `automations gate query failed`, só com o código): a mensagem fica na caixa de entrada, em vez de arriscar resposta dupla. Antes, o portão era da conta inteira e ignorava o erro da consulta.
 - **O portão 8 também pode lançar** (`buildConversationContext`, 10.3), com o mesmo destino do portão 3.
-- A leitura da conversa filtra só por `id` (5.2); a releitura antes do envio (`stillOurs`, 17.3) filtra também por conta.
+- A leitura da conversa e a releitura antes do envio (`stillOurs`, 17.3) filtram por `id` **e** por conta; o cliente é service role, que ignora a RLS, então o filtro de conta é a única barreira entre contas.
 
 Depois dos portões vêm, em ordem: `composeAgentTurn`; a vaga, se há ferramentas (17.2); `generateReply`; o registro de uso; handoff ou texto vazio; a guarda de links; a vaga, se não há ferramentas; a releitura; o envio (17.3).
 
@@ -3199,7 +3251,7 @@ Um erro real nessa função (diferente de perder a corrida) quase sempre é prob
 | Turno sem ferramentas | Depois de gerar o texto, antes de enviar | Nada foi escrito ainda; perder a corrida só descarta um texto                                                                                  |
 | Turno com ferramentas | **Antes** do laço                        | Uma ferramenta pode mudar o CRM. Perder a corrida depois disso deixaria o efeito sem resposta enviada, ou duas mensagens agindo ao mesmo tempo |
 
-Com ferramentas, um turno que termina em handoff, em erro ou em resposta retida pela guarda de links deixa a vaga gasta. É o princípio de responder de menos. Nos dois casos (com ou sem ferramentas) a vaga também fica gasta sem resposta quando a releitura `stillOurs()` dá falso ou quando o envio (`engineSendText`) lança: o `catch` externo só registra o erro, sem handoff nem nova tentativa.
+Com ferramentas, um turno que termina em handoff, em erro ou em resposta retida pela guarda de links deixa a vaga gasta. É o princípio de responder de menos. Nos dois casos (com ou sem ferramentas) a vaga também fica gasta sem resposta quando a releitura `stillOurs()` dá falso (aí um humano já é dono, e nada mais é preciso). **Quando o envio (`engineSendText`) lança, há handoff:** o envio pode ter sido aceito pelo provedor antes de a gravação falhar, então não há nova tentativa nem a vaga volta; o código registra `send failed, handing off` (só o código do erro, via `safeErrorCode`, nunca a mensagem, que pode trazer o telefone) e chama `handOff` com o resumo determinístico (`note: 'send_failed'`, que acrescenta ao resumo, em inglês, "The automatic reply may not have been delivered."). Sem isso o cliente ficaria sem resposta e ninguém saberia.
 
 **A vaga só é concedida a uma conversa que ainda é do robô** (migração 110): a função recusa quando `ai_autoreply_disabled` é verdadeiro ou há atendente atribuído. A mesma recusa vale para as ferramentas: `claim_ai_tool_call` devolve `conversation_paused` (15.6).
 
@@ -3214,20 +3266,20 @@ Com ferramentas, um turno que termina em handoff, em erro ou em resposta retida 
 
 **Por que a releitura.** Os portões 5 e 6 foram lidos uma vez, no começo, e o turno pode durar até 60 segundos. Sem a releitura, uma resposta pronta sairia numa conversa em que um atendente acabou de clicar em "Assumir". A vaga atômica (17.2) cobre o mesmo risco no banco; a releitura cobre o envio.
 
-`handOff` faz, em duas atualizações (nenhuma das duas confere o `error` devolvido, e a primeira filtra só pelo `id` da conversa): (1) liga `ai_autoreply_disabled` (o robô fica pausado ali até alguém religar) e grava `ai_handoff_summary`; (2) **atribui** ao atendente configurado, **só se a conversa continua sem dono** (`.is('assigned_agent_id', null)`: o `conv` foi lido antes de um turno de até 60 s e um humano pode ter assumido nesse meio-tempo). A atribuição só acontece quando há destino configurado e **o destino ainda é um membro elegível da conta**. Essa última conferência é importante: o destino foi gravado uma vez na configuração e nunca revalidado. Se aquela pessoa saiu da conta, atribuir a ela tiraria a conversa da fila e a esconderia de todos, justamente quando a IA desistiu. Destino inválido degrada para "handoff sem dono": a conversa fica na fila, visível.
+`handOff` faz, em duas atualizações, **as duas filtradas por `id` e por conta, e com o resultado conferido**: (1) liga `ai_autoreply_disabled` (o robô fica pausado ali até alguém religar) e grava `ai_handoff_summary`; se a gravação der erro, **tenta de novo uma vez**; se ainda falhar, ou não casar nenhuma linha, registra só o código (`handoff pause not recorded` / `matched no conversation`) e segue para a atribuição, porque uma conversa atribuída também mantém a IA fora; (2) **atribui** ao atendente configurado, **só se a conversa continua sem dono** (`.is('assigned_agent_id', null)`: o `conv` foi lido antes de um turno de até 60 s e um humano pode ter assumido nesse meio-tempo). A atribuição só acontece quando há destino configurado e **o destino ainda é um membro elegível da conta**. Essa última conferência é importante: o destino foi gravado uma vez na configuração e nunca revalidado. Se aquela pessoa saiu da conta, atribuir a ela tiraria a conversa da fila e a esconderia de todos, justamente quando a IA desistiu. Destino inválido degrada para "handoff sem dono": a conversa fica na fila, visível. Uma atribuição que falha também só é registrada (`handoff assignment not recorded`, com o código).
 
 ### 17.4 Erro no meio do turno
 
 Quando `generateReply` lança, o erro pode carregar `partial` (tokens, passos e chamadas de ferramenta que já aconteceram). A resposta automática:
 
-1. grava o uso parcial, aguardando a gravação, porque a quota de chamadas depende dele. Esse registro não leva os documentos da base usados, e passa `partial.toolCalls.length` **sem o corte de 200** de `toolUsageOf` (19.1);
+1. grava o uso parcial, aguardando a gravação, porque a quota de chamadas depende dele. Esse registro não leva os documentos da base usados, e passa `partial.toolCalls.length` direto: o corte em 200 é feito por `logAiUsage` (19.1);
 2. confere se alguma **escrita** já aconteceu ou pode ter acontecido: a ferramenta oferecida tem risco `write` **e** o status foi `ok`, ou o erro foi `tool_timeout` (um handler que estoura o prazo ainda pode terminar), ou `outcomeUnknown` (a requisição HTTP foi enviada e falhou depois). O **risco vem do traço** (`t.risk`, que o motor preenche com o risco da ferramenta oferecida), e só na falta dele consulta o catálogo nativo: `getTool` só conhece as ferramentas nativas, e uma ferramenta HTTP da conta que escreveu passava despercebida;
 3. se sim, faz o handoff com o resumo determinístico e **termina, sem relançar o erro**. Ficar em silêncio deixaria o CRM alterado, o cliente sem resposta e ninguém avisado;
 4. se não houve escrita, o erro segue para o `catch` externo, que só registra.
 
 ### 17.5 Diagnóstico de "a resposta automática não dispara"
 
-Sem erro aparente, a causa costuma ser um destes pontos: uma automação ativa de mensagem ou de palavra-chave (portão 4); atendente atribuído à conversa; conversa já em handoff; plano sem `ai_enabled`; conta bloqueada; a mensagem não passou no gatilho (mídia sem legenda, toque em botão, palavra de opt-out, palavra-chave da área do contato, código de formulário, ou um fluxo a consumiu); limite de taxa da conta (o log traz `hit the per-account rate limit`); `claim_ai_reply_slot` falhando (veja o log do servidor); resposta retida pela guarda de links (o log traz `reply held: link not from the business`, e a conversa aparece como handoff); atendente que assumiu a conversa durante o turno (`stillOurs` falso).
+Sem erro aparente, a causa costuma ser um destes pontos: uma automação ativa de mensagem ou de palavra-chave (portão 4); atendente atribuído à conversa; conversa já em handoff; plano sem `ai_enabled`; conta bloqueada; a mensagem não passou no gatilho (mídia sem legenda, toque em botão, palavra de opt-out, palavra-chave da área do contato, código de formulário, ou um fluxo a consumiu); limite de taxa da conta (o log traz `hit the per-account rate limit`); consulta de automações falhando (`automations gate query failed`, o portão 4 fecha); envio que lançou (`send failed, handing off`, e a conversa aparece como handoff com a nota de falha de envio); turno lento (`slow turn`, acima de 45 s, que só avisa); `claim_ai_reply_slot` falhando (veja o log do servidor); resposta retida pela guarda de links (o log traz `reply held: link not from the business`, e a conversa aparece como handoff); atendente que assumiu a conversa durante o turno (`stillOurs` falso).
 
 ### 17.6 Guarda de links da resposta (`output-guard.ts`)
 
@@ -3255,7 +3307,9 @@ O módulo é puro e exporta duas funções.
 
 #### `extractLinks(text: string): string[]`
 
-Devolve, na ordem em que aparecem, os trechos do texto com cara de link, **como estão escritos** (sem normalizar), depois de remover a **pontuação final**.
+Devolve, na ordem em que aparecem, os trechos do texto com cara de link, **como estão escritos** (sem normalizar, salvo os pontos finais alternativos abaixo), depois de remover a **pontuação final**.
+
+**Primeiro passo:** troca os pontos de largura total, ideográfico e de meia largura (`。`, `．`, `｡`) por `.`, porque quem lê o link (a conversão IDNA do navegador e do WhatsApp) os trata como ponto. O link devolvido já traz o `.` comum.
 
 Uma única expressão regular com as _flags_ `g`, `i` e `u`, com quatro alternativas tentadas nesta ordem em cada posição:
 
@@ -3263,9 +3317,9 @@ Uma única expressão regular com as _flags_ `g`, `i` e `u`, com quatro alternat
 2. **Link `www.`:** `www.` seguido de um ou mais desses mesmos caracteres, desde que o caractere **anterior** a `www.` não seja letra nem dígito.
 3. **Domínio nu:** um ou mais rótulos, cada um seguido de ponto, e um TLD. Depois, opcionalmente, o **resto** (abaixo).
    - _rótulo_: começa e termina por letra ou dígito Unicode e pode ter hífens no meio; de 1 a 63 caracteres (`[\p{L}\p{N}](?:[\p{L}\p{N}\-]{0,61}[\p{L}\p{N}])?`);
-   - _TLD_: de 2 a 24 **letras** Unicode (`\p{L}{2,24}`), o que inclui `пример.рф`;
-   - o caractere **anterior** ao domínio não pode ser `@`, letra, dígito, `.`, `-` nem `/` (isso exclui o domínio de um e-mail e o pedaço de uma palavra ou de um caminho);
-   - o caractere **seguinte** ao TLD não pode ser letra, dígito nem `-`.
+   - _TLD_: `xn--` seguido de 1 a 59 letras minúsculas ou dígitos (punycode, como `xn--p1ai`), **ou** de 2 a 24 **letras** Unicode (`\p{L}{2,24}`), o que inclui `пример.рф`. O punycode vem primeiro na alternação, para não ser cortado no primeiro hífen;
+   - o caractere **anterior** ao domínio não pode ser `@`, letra ou dígito, **nem** um ponto que venha logo depois de `@`, letra ou dígito (duas _lookbehinds_: `(?<![@\p{L}\p{N}])(?<![@\p{L}\p{N}]\.)`). Isso exclui o domínio de um e-mail, o pedaço de uma palavra e o meio de um domínio maior (`x.evil.com` não contém um `evil.com` próprio). Depois de `/`, `-` ou de um ponto solto o domínio **é** achado (`ftp://host`, `//host`, `-host`, `...host`): uma lista de esquemas seria sempre incompleta, e qualquer host fora do texto confiável é retido;
+   - o caractere **seguinte** ao TLD não pode ser letra nem dígito (um hífen **pode** seguir: `evil.com-x` acha `evil.com`).
 4. **IPv4 literal:** quatro octetos de 0 a 255 separados por ponto (`(?:25[0-5]|2[0-4]\d|1?\d?\d)`), desde que o caractere anterior não seja dígito nem `.` e o seguinte não seja dígito. Depois, opcionalmente, o resto.
 
 O _resto_ das alternativas 3 e 4 é: uma porta opcional (`:` e de 1 a 5 dígitos) e, opcionalmente, um caminho que começa por `/`, `?` ou `#` e segue até um espaço em branco, `<`, `>`, `"`, `'` ou crase.
@@ -3282,11 +3336,16 @@ Consequências, conferidas executando o módulo original:
 | `foo_evil.com`                                                           | `['evil.com']` (`_` é separador)                               |
 | `192.168.0.1:8080/x`                                                     | `['192.168.0.1:8080/x']`                                       |
 | `Sr.Silva disse`                                                         | `['Sr.Silva']` (falso positivo: vira handoff)                  |
+| `ftp://evil.com/x`, `smb://evil.com/x`, `https:/evil.com/x`              | `['evil.com/x']` (qualquer esquema ou barra solta)             |
+| `//evil.com/x`, `-evil.com/?e=a`, `Veja...evil.com/x`                    | `['evil.com/x']`, `['evil.com/?e=a']`, `['evil.com/x']`        |
+| `evil.com-x`, `evil.xn--p1ai/x`                                          | `['evil.com']`, `['evil.xn--p1ai/x']`                          |
+| `evil．example/x`, `evil。example/x` (ponto de largura total)            | `['evil.example/x']`                                           |
+| `ftp://user＠evil.com/x` (arroba de largura total)                       | `['evil.com/x']`                                               |
 
 #### `findDisallowedLinks(reply: string, trusted: readonly string[]): string[]`
 
 1. Extrai os links da resposta com `extractLinks`. Sem link, devolve `[]`.
-2. Para cada texto confiável, extrai os links com **o mesmo** `extractLinks` e normaliza cada um (abaixo). Link que não se consegue normalizar é ignorado. Guarda dois conjuntos: os `full` e os `host`.
+2. Para cada texto confiável, extrai os links com **o mesmo** `extractLinks` e normaliza cada um (abaixo). Link que não se consegue normalizar é ignorado. Guarda dois conjuntos: os `full` e os `host`. **Todo** link confiável alimenta os dois, mesmo com caminho: `https://loja.com.br/catalogo` no texto confiável põe `loja.com.br` nos hosts, e a resposta pode então citar o site nu `loja.com.br`.
 3. Devolve os links da resposta, **como foram extraídos**, que não passam em nenhuma das duas regras:
    - link que não se consegue normalizar: **não permitido**;
    - `full` presente no conjunto de `full` confiáveis: permitido;
@@ -3320,12 +3379,13 @@ Com a lista de textos confiáveis vazia, todo link é retido.
 
 **Desempenho.** O módulo é linear: não há quantificador aninhado sobre os mesmos caracteres, e as entradas são limitadas pelo prompt e pelo teto de tokens de saída. Há um teste com entrada hostil.
 
-**Limitações conhecidas** (conferidas executando o módulo original; o código **não** foi alterado):
+**Resíduos aceitos** (conferidos executando o módulo; a referência traz o mesmo quadro no apêndice F.2.2 e F.4):
 
-- só `http` e `https` contam como esquema, e um domínio precedido de `/`, `-` ou `.` não é extraído. Por isso `ftp://evil.com/x`, `smb://evil.com/x`, `https:/evil.com/x` (uma barra), `//evil.com/x`, `-evil.com/?e=a` e `Veja...evil.com/x` **passam sem ser vistos**;
-- TLD seguido de hífen (`evil.com-x`), TLD em punycode (`evil.xn--p1ai/x`) e ponto de largura total ou ideográfico (`evil．example/x`, `evil。example/x`) também não são extraídos.
+- **Esquema que não é `http(s)` com `usuário@` antes do host** (`ftp://user@evil.com/x`, `ftp://user:pw@evil.com/x`): o `@` ASCII é lido como o de um e-mail, e o domínio depois dele não é extraído. A mesma classe de `a@evil.example/?e=123` e de `user@host.com/path`. Com o arroba de largura total (`ftp://user＠evil.com/x`) o domínio é achado e retido. O `http(s)://usuário@host` é retido por outro caminho (a normalização recusa usuário e senha);
+- **`ana.silva@evil.example/x`** extrai `ana.silva` (falso positivo, vira handoff) e não `evil.example/x`;
+- **falsos positivos novos**, todos só entregam a conversa a um humano: `evil.com-x` acha `evil.com`; `Sr.Silva` e afins continuam como antes.
 
-Ao portar, aplique a correção recomendada na referência, apêndice F.2.2 `[PROPOSTA, não aplicada ao original]`: ela acha o domínio nesses contextos sem depender de saber quais formatos o canal torna clicáveis, e traz a tabela de formatos, os falsos positivos novos e os resíduos.
+Antes da correção, `ftp://evil.com/x`, `smb://evil.com/x`, `https:/evil.com/x`, `//evil.com/x`, `-evil.com/?e=a`, `Veja...evil.com/x`, `evil.com-x`, `evil.xn--p1ai/x` e os pontos de largura total passavam sem ser vistos. Num original com a regra antiga (o domínio nu não pode vir depois de `/`, `-` ou `.`, o TLD é só `\p{L}{2,24}` e o fim do TLD não pode ser `-`), esses formatos ainda passam.
 
 **Resíduo aceito.** Um documento envenenado da base pode citar um host próprio, que passa a ser "confiável" para links sem dados (o mesmo link, ou o site sem caminho).
 
@@ -3341,9 +3401,9 @@ O rascunho é o modo com humano no circuito: a IA sugere, o atendente edita e en
 
 - **Gatilho.** Um botão com ícone de faíscas no campo de mensagem da caixa de entrada chama `POST /api/ai/draft` com `{ conversation_id }`. O texto vai para o campo, o atendente revisa, e **nada é enviado** até ele clicar em Enviar.
 - **Rota.** Valida a conversa com o cliente de sessão (a RLS faz "não é sua" e "não existe" darem o mesmo 404), carrega a configuração com service role (exige `is_active`), monta o histórico com o cliente de sessão, compõe o turno com `mode: 'draft'` (também com o cliente de sessão) e gera. **O rascunho recebe só ferramentas de leitura.** Um turno com ferramentas pode terminar sem texto (4 passos gastos), e isso é um 502 `empty_response`. O `handoff` do resultado é ignorado: no rascunho quem decide é o atendente.
-- **Erros 400 da rota:** `conversation_id` ausente (sem `code`); `key_decrypt_failed` quando `loadAiConfig` rejeita; `ai_not_configured` quando não há configuração ativa; `no_messages` quando a conversa não tem mensagem de texto.
+- **Erros da rota:** `conversation_id` ausente (400, sem `code`); a configuração que não carrega repassa o `AiError` de `loadAiConfig` (`key_decrypt_failed` 400 para a chave indecifrável, `database_error` 500 para erro de banco); `ai_not_configured` quando não há configuração ativa; `no_messages` quando a conversa não tem mensagem de texto.
 - **Limite de taxa duplo.** Por usuário (20 por minuto, balde `ai-draft:<userId>`) **e** por conta (60 por minuto, `ai-draft-acct:<accountId>`), porque a chave do cliente é compartilhada pela equipe inteira: N atendentes, cada um abaixo do limite individual, ainda poderiam esgotar a chave da conta.
-- **Registro.** O uso é gravado com o service role (não há policy de INSERT para o usuário), sem aguardar (`void`) e dentro de `try/catch`: não pode falhar nem atrasar o rascunho. Um turno que falha no meio já gastou tokens, e o uso parcial é disparado antes de responder o erro, **também com `void`** (não aguardado, ao contrário da resposta automática) e sem o corte de 200 em `tool_calls` (19.1).
+- **Registro.** O uso é gravado com o service role (não há policy de INSERT para o usuário), sem aguardar (`void`) e dentro de `try/catch`: não pode falhar nem atrasar o rascunho. Um turno que falha no meio já gastou tokens, e o uso parcial é disparado antes de responder o erro, **também com `void`** (não aguardado, ao contrário da resposta automática) e com o corte de 200 em `tool_calls` feito dentro de `logAiUsage` (19.1).
 - **Fechando o ciclo de aprendizado.** A rota grava o rascunho **mascarado** numa tabela de vida curta (`ai_drafts`) e devolve um `draft_id`. O campo de mensagem guarda o id e o devolve no envio (`ai_draft_id` no corpo do envio). A rota de envio, num `after()`, compara o que foi enviado com o rascunho: se o atendente **editou**, o par vira um candidato a exemplo (seção 20). Sem esse elo não há como saber de forma confiável que o atendente corrigiu a IA. O registro do rascunho (`registerDraft`) é aguardado e de melhor esforço: se falhar, o rascunho é servido sem `draft_id`.
 
 ### 18.2 Playground
@@ -3438,7 +3498,7 @@ export async function logAiUsage(
 
 - **Nunca lança.** Contabilidade de uso não pode falhar uma resposta que o cliente espera.
 - **Só envia coluna que tem valor** (`cost_usd`, `knowledge_document_ids`, `steps`, `tool_calls`), para o INSERT continuar válido num banco que ainda não recebeu a migração que criou a coluna.
-- **O corte de `tool_calls` em 200 não está em `logAiUsage`.** Quem o aplica é `toolUsageOf(result)`, em `sources.ts` (`MAX_LOGGED_TOOL_CALLS`), que os chamadores usam no caminho de sucesso para montar `{ steps, toolCalls }`: um estouro do `CHECK` faria o INSERT falhar e a linha inteira, com tokens e custo, seria perdida. Os dois caminhos de **uso parcial** (erro no meio do turno, na resposta automática e no rascunho) passam `partial.toolCalls.length` direto, **sem o corte**. Com o teto de 8 chamadas por turno (14.1) o valor não chega perto de 200 hoje, mas a proteção só existe no caminho de sucesso: ao portar, aplique o corte dentro de `logAiUsage`.
+- **O corte de `steps` (1 a 20) e de `tool_calls` (0 a 200) mora em `logAiUsage`**, o único ponto de escrita, e vale para qualquer chamador, inclusive os dois caminhos de **uso parcial** (erro no meio do turno, na resposta automática e no rascunho). O motivo: o rastro também conta as chamadas recusadas (`too_many_calls`), então um modelo que pede 250 chamadas num passo estouraria o `CHECK` da coluna, o INSERT falharia e a linha inteira, com tokens e custo, seria perdida. `toolUsageOf(result)` (`sources.ts`, `MAX_LOGGED_TOOL_CALLS`) aplica o mesmo teto no caminho de sucesso, por clareza. Um valor não finito vira o mínimo da faixa (`clamp`). Ao portar, ponha o corte dentro de `logAiUsage`, não nos chamadores.
 - **Não grava quando `usage` é nulo** (o provedor não informou uso): a função sai antes do INSERT.
 - Uma linha por **resposta**: em turno com ferramentas, tokens e custo já vêm somados dos passos. (O comentário do código ainda diz "uma linha por chamada ao modelo".)
 
@@ -3660,7 +3720,7 @@ autoCheck({ expectHandoff, handoff, text }) = expectHandoff
 
 A rodada **gasta a chave da conta**, por isso é limitada (10 casos, uma por vez) e exige `confirm: true` no corpo.
 
-Leitura e comparação: `setVerdict` grava `pass`, `fail` ou nulo; `summarizeResults` conta `autoPass`, `autoFail`, `errors`, `verdictPass`, `verdictFail`, `unjudged`; `compareRuns(a, b)` (pura) pareia por caso, com _fallback_ por título se o caso foi apagado. **A comparação lado a lado já existe na tela** (`ai-tuning-eval.tsx`): o administrador escolhe a rodada A e a rodada B, a tela busca o detalhe das duas e as pareia no cliente, pela mesma regra (id do caso, senão o título). A função `compareRuns` da lib não é chamada por nenhuma rota nem pelo componente, que refaz o pareamento por conta própria.
+Leitura e comparação: `setVerdict` grava `pass`, `fail` ou nulo; `summarizeResults` conta `autoPass`, `autoFail`, `errors`, `verdictPass`, `verdictFail`, `unjudged`; `compareRuns(a, b)` (pura) pareia por caso, com _fallback_ por título se o caso foi apagado. **A comparação lado a lado já existe na tela** (`ai-tuning-eval.tsx`): o administrador escolhe a rodada A e a rodada B, a tela busca o detalhe das duas e as pareia no cliente, pela mesma regra (id do caso, senão o título). A função `compareRuns` da lib não é chamada por nenhuma rota nem pelo componente, que refaz o pareamento por conta própria. **Enquanto uma rodada está em andamento, a tela se atualiza a cada 12 s** (`EVAL_POLL_MS`, em `tuning/eval-poll.ts`): cada ciclo faz três pedidos (o detalhe das duas rodadas e a lista), todos no balde `ai-eval-runs` (30 por minuto por usuário), então 12 s consomem 15 por minuto e deixam metade do balde para os cliques do administrador. Com 3 s eram 60 por minuto, e a tela estourava o próprio limite (429). Um ciclo que falha (429, pedido perdido) **mantém os dados da tela** em vez de trocar o painel pelo erro de carga.
 
 ### 20.6 Exportação
 
@@ -3728,7 +3788,7 @@ Onde há `code`, a tela pode traduzir por ele; onde não há, ela mostra a mensa
 | `POST /knowledge/reindex`                                                                                                         | admin  | sim   | `{ ids? }`, até 500. Chave ilegível responde **200** com `success: false`                                                                                                                                                                                                                                                |
 | `POST /knowledge/search`                                                                                                          | admin  | sim   | "Testar recuperação". Não chama o modelo; gasta um embedding. Aceita `max_distance` (0 a 2) só para aquela chamada                                                                                                                                                                                                       |
 | `GET/PUT /tools`                                                                                                                  | admin  | sim   | 15.2                                                                                                                                                                                                                                                                                                                     |
-| `POST /tools/test`                                                                                                                | admin  | sim   | Pede ao modelo para chamar uma ferramenta sonda `ping`; responde `{ status, provider, model }`, com `status` em `supported`, `no_call` ou `unsupported`. Prazo de 20 s, poucos tokens. 400 `ai_not_configured` ou `key_decrypt_failed`                                                                                   |
+| `POST /tools/test`                                                                                                                | admin  | sim   | Pede ao modelo para chamar uma ferramenta sonda `ping`; responde `{ status, provider, model }`, com `status` em `supported`, `no_call` ou `unsupported`. Prazo de 20 s, poucos tokens. 400 `ai_not_configured` ou `key_decrypt_failed` (500 `database_error` se a leitura da configuração falhar)                        |
 | `GET /tool-calls?limit=&before=`                                                                                                  | admin  | não   | Histórico por cursor (`before` = `created_at` da última linha; data inválida é 400). `limit` padrão 50, máximo 100. Responde `{ calls, has_more, migration_pending }`. Registro do que já aconteceu                                                                                                                      |
 | `GET/POST /custom-tools`                                                                                                          | admin  | sim   | **GET usa SSR de propósito**: o privilégio por coluna esconde `headers_encrypted` do cliente de sessão; responde `{ tools, max_tools, migration_pending }`, sem limite de taxa. POST usa ADMIN e responde 201 `{ tool }`                                                                                                 |
 | `PATCH /custom-tools/[id]`                                                                                                        | admin  | sim   | ADMIN. 404 quando não é da conta; 409 `headers_unreadable` quando os cabeçalhos guardados não decifram                                                                                                                                                                                                                   |
@@ -3741,9 +3801,9 @@ As rotas de ajuste (`/examples/**` e `/eval/**`) começam todas por `tuningGuard
 
 **Rotas que pulam o portão de plano de propósito** (limpeza e registro do que já aconteceu): `GET /config`, `DELETE /config`, `DELETE` de documento e de ferramenta HTTP, `GET /usage`, `GET /tool-calls` e `POST /autoreply/...`.
 
-**Não existe rota HTTP para a resposta automática.** Ela é uma função chamada no `after()` do webhook de mensagem recebida. O `maxDuration = 60` vale para o webhook da Meta (`/api/whatsapp/webhook`); o webhook do canal não oficial (Evolution) não declara `maxDuration` e fica com o padrão da plataforma. Note que o prazo do laço de ferramentas (60 s, 14.1) é igual a esse `maxDuration`, sem margem: num turno longo, o teto da plataforma pode chegar antes do `agent_timeout`. A função só é chamada quando as quatro condições do gatilho valem (17): nenhum fluxo consumiu a mensagem, a mensagem não é um toque em botão, não é uma palavra de _opt-out_ ("PARAR") e tem texto. **Uma palavra de opt-out nunca recebe resposta de modelo.**
+**Não existe rota HTTP para a resposta automática.** Ela é uma função chamada no `after()` do webhook de mensagem recebida. Os dois webhooks de mensagem recebida (o da Meta, `/api/whatsapp/webhook`, e o do canal não oficial, Evolution) declaram `maxDuration = 120`. O prazo do laço de ferramentas (60 s, 14.1) deixa 60 s de margem para a composição do turno, o envio e o handoff, em vez de bater no teto da plataforma antes do `agent_timeout` (com 60 s iguais, a plataforma cortava o turno no meio). Um turno que passa de 45 s registra `slow turn` (só a duração, nunca conteúdo), inclusive quando termina em erro. A função só é chamada quando as quatro condições do gatilho valem (17): nenhum fluxo consumiu a mensagem, a mensagem não é um toque em botão, não é uma palavra de _opt-out_ ("PARAR") e tem texto. **Uma palavra de opt-out nunca recebe resposta de modelo.**
 
-`maxDuration` nas rotas de IA: 300 s nas cinco rotas de base de conhecimento que indexam (12.9), em `POST /examples/reindex`, em `POST /eval/runs` e na rota de cron. Rascunho, playground e teste de ferramentas não declaram. Segundo a documentação do Next.js 16, o `after()` roda dentro do `maxDuration` da rota, e o valor é um pedido à plataforma de hospedagem, não uma garantia do framework.
+`maxDuration` nas rotas de IA: 300 s nas cinco rotas de base de conhecimento que indexam (12.9), em `POST /examples/reindex`, em `POST /eval/runs` e na rota de cron; 120 s nos dois webhooks de mensagem recebida (a resposta automática roda no `after()` deles). Rascunho, playground e teste de ferramentas não declaram. Segundo a documentação do Next.js 16, o `after()` roda dentro do `maxDuration` da rota, e o valor é um pedido à plataforma de hospedagem, não uma garantia do framework.
 
 ### 21.1 O padrão de uma rota
 
@@ -3769,11 +3829,8 @@ export async function POST() {
     const config = await loadAiConfig(supabaseAdmin(), accountId, {
       requireActive: false,
     }).catch((err) => {
-      console.error('[ai/tools/test] loadAiConfig error:', err);
-      throw new AiError('Stored API key could not be decrypted.', {
-        code: 'key_decrypt_failed',
-        status: 400,
-      });
+      // repassa o AiError como veio; qualquer outro erro vira database_error 500
+      throw toConfigLoadError(err, 'ai/tools/test');
     });
     if (!config) {
       return NextResponse.json(
@@ -4061,14 +4118,14 @@ Faça **uma fase por sessão**, com revisão de código ao fim de cada uma.
 | Uma conta lê trecho de outra                                       | Função de busca `SECURITY DEFINER` sem guarda de conta no corpo (6.5)                                                                                                                                                                                                                                                                                                                                                             |
 | `UPDATE` "funciona" e nada muda                                    | A RLS recusou em silêncio. Faça `.select()` e trate zero linhas como erro (21.2)                                                                                                                                                                                                                                                                                                                                                  |
 | `select('*')` em `ai_custom_tools` falha                           | O privilégio por coluna esconde `headers_encrypted`. Liste as colunas (16.4)                                                                                                                                                                                                                                                                                                                                                      |
-| "Chave não pôde ser decifrada"                                     | `ENCRYPTION_KEY` mudou ou difere entre ambientes. A chave de embeddings ilegível é tratada como ausente (busca só por palavras; com chat no OpenRouter, a chave do chat a substitui, 9.2); a do chat lança. As rotas dão a mesma mensagem para qualquer falha de `loadAiConfig`, inclusive erro de banco                                                                                                                          |
+| "Chave não pôde ser decifrada"                                     | `ENCRYPTION_KEY` mudou ou difere entre ambientes. A chave de embeddings ilegível é tratada como ausente (busca só por palavras, sem cair na chave do chat: a chave do chat só substitui a de embeddings quando esta **não existe**, 9.2); a do chat lança `key_decrypt_failed` (400). Uma falha de banco ao ler a configuração agora sai como `database_error` (500), não como esta mensagem                                      |
 | Modelo "aceita ferramentas" no catálogo e o laço falha             | O catálogo só diz que o parâmetro existe. Use o "Testar ferramentas" e prefira modelos medidos (8.5)                                                                                                                                                                                                                                                                                                                              |
 | Vetores desalinhados das fatias                                    | Resposta de embeddings sem `index`; o código falha alto de propósito (12.7). Nunca assuma índice 0                                                                                                                                                                                                                                                                                                                                |
 | Insert de fatias estoura o limite de corpo                         | Um vetor de 1536 números pesa cerca de 15 KB em texto. Insira em lotes (12.8)                                                                                                                                                                                                                                                                                                                                                     |
 | Cliente recebe um texto que parece comando de controle             | `[[HANDOFF]]` ecoado de um dado (nome de contato, documento). Neutralize no resultado de ferramenta e nos exemplos (15.8)                                                                                                                                                                                                                                                                                                         |
 | O robô ficou mudo depois de "Retomar"                              | A atribuição não foi solta (o portão 5 o mantém mudo) ou `ai_autoreply_disabled` não foi limpo (18.4)                                                                                                                                                                                                                                                                                                                             |
 | Tokens do playground não aparecem no painel de uso                 | Não são gravados (18.3)                                                                                                                                                                                                                                                                                                                                                                                                           |
-| Uso e custo somem de uma resposta                                  | `tool_calls` acima de 200 violou o `CHECK` e a linha inteira foi perdida. Limite o valor (19.1)                                                                                                                                                                                                                                                                                                                                   |
+| Uso e custo somem de uma resposta                                  | Hoje o corte (200) está em `logAiUsage`. Em um port sem ele, `tool_calls` acima de 200 viola o `CHECK` e a linha inteira se perde (19.1)                                                                                                                                                                                                                                                                                          |
 | Plano novo perde a IA                                              | O portão é estrito: plano novo precisa nascer com `ai_enabled` explícito (9.6)                                                                                                                                                                                                                                                                                                                                                    |
 | Select com o valor cru ou erro de valor vazio                      | Particularidades do Select do Base UI (22.1)                                                                                                                                                                                                                                                                                                                                                                                      |
 | Tudo que lê `ai_configs` falha com `42501`                         | A migração 111 tirou o `SELECT` das colunas cifradas do usuário. Leia com service role (9.2) e **aplique a migração depois do código**                                                                                                                                                                                                                                                                                            |
@@ -4190,8 +4247,8 @@ Ver 20.4 e 20.5 (avaliação: 10 casos por rodada, 50 por conta, 20 turnos de 10
 - **Nem todo provedor foi medido.** O OpenRouter foi medido com chave real em todos os caminhos (2026-11-26). A Anthropic direta tem captura real só do fluxo com ferramentas (2026-11-27). A OpenAI direta **não tem captura**: os testes dela usam respostas montadas da documentação e conferem só o que o adaptador envia (8.4). Grave as suas antes de confiar na tradução de ferramentas.
 - **O limiar de distância (0,55) vem de uma base sintética** (13.5) e o de exemplos (20.4) nem isso: recalibre com a sua base.
 - **A parte de ajuste do agente é a mais recente** (20): a tela e os testes existem, mas o limiar de exemplos não foi calibrado e uma rodada de avaliação real ainda precisa ser exercitada.
-- **O código evolui.** Este guia foi escrito em 2026-11-27 e auditado em 2026-11-30 contra o commit `2043a73`. Toda citação de linha vale para esse commit. Quando o projeto original mudar de novo, confira `docs/context/ia-agentes.md` e `.claude/rules/ia-agentes.md`, que são mantidos junto com o código.
-- **O grau de conferência não é uniforme.** As subseções 12.5, 12.6, 13.1, 13.2, 15.8 e 17.6 foram reconstruídas às cegas e passaram nos testes originais. O que tem cópia no Anexo B foi conferido contra o arquivo. Rotas, tela, extratores, ferramenta HTTP e ajuste do agente vêm de auditoria auxiliar com reconferência por amostra (referência, apêndice E).
-- **O código de origem tem defeitos conhecidos**, listados no apêndice F da referência e não corrigidos por este conjunto: entre eles, formatos de link que a guarda não enxerga, uma corrida entre editar um documento e a indexação em curso, e a troca do sentinela em passada única. Não os copie junto.
+- **O código evolui.** Este guia foi escrito em 2026-11-27, auditado em 2026-11-30 e revisto em 2026-12-22 contra o commit `09624b1`. Toda citação de linha vale para esse commit (o script `verificar-citacoes.mjs` confere). Quando o projeto original mudar de novo, confira `docs/context/ia-agentes.md` e `.claude/rules/ia-agentes.md`, que são mantidos junto com o código.
+- **O grau de conferência não é uniforme.** As subseções 12.5, 12.6, 13.1, 13.2, 15.8 e 17.6 foram reconstruídas às cegas (as três últimas, mais a 10.1, de novo em 2026-12-22) e passaram nos testes originais. O que tem cópia no Anexo B foi conferido contra o arquivo. Rotas, tela, extratores, ferramenta HTTP e ajuste do agente vêm de auditoria auxiliar com reconferência por amostra (referência, apêndice E).
+- **O código de origem tinha defeitos**, listados no apêndice F da referência (19 de 20 corrigidos, 1 refutado). Este guia descreve o código **já corrigido**. Os resíduos aceitos que sobram (a guarda de links não vê `scheme://usuário@host` com arroba ASCII, a retomada de indexação parada pode intercalar fatias, `??` no lugar de `||` num código de log) estão no apêndice F.4: leia-os antes de copiar.
 - **O estado do banco vivo não foi consultado**: este guia descreve o que as migrações e o código deixam, não o que está aplicado em produção.
 - **Rollout de escrita.** O projeto original só liga escrita em conta real pelo rollout descrito na SPEC 089 (§13), com o interruptor `AI_TOOL_WRITES` à mão. Reproduza o rollout, não só o código.

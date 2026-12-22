@@ -5,7 +5,7 @@
 >
 > **Relação com os outros documentos.** Este é o quinto arquivo de um conjunto de cinco. **Comece por [`agentes-ia-referencia.md`](./agentes-ia-referencia.md)**: é a referência para construir agentes de IA em outro projeto, com a arquitetura sem o CRM, os contratos a implementar, a segurança, a adaptação, a extensão e o roteiro. O detalhe de cada peça (schema SQL, adaptadores, RAG, ferramentas, SSRF, rotas, testes) está em [`agentes-ia-guia-de-reproducao.md`](./agentes-ia-guia-de-reproducao.md), citado aqui como "guia, seção N"; o SQL literal em [`agentes-ia-anexo-a-sql.md`](./agentes-ia-anexo-a-sql.md) e o código literal em [`agentes-ia-anexo-b-codigo.md`](./agentes-ia-anexo-b-codigo.md). Este documento cobre o que os outros tratam de passagem: **como a tela está montada e como cada componente conversa com as rotas**. As regras vigentes do domínio ficam em [`../../context/ia-agentes.md`](../../context/ia-agentes.md).
 >
-> **Situação.** Auditado contra o código em 2026-11-30 (commit `2043a73`) por um auditor auxiliar; as divergências achadas foram corrigidas no lugar. Cabeçalho revisado em 2026-11-30 sobre o commit `93b047d`, com `src/` inalterado desde `2043a73`; o corpo deste arquivo não mudou nessa revisão. A tela segue a biblioteca de componentes do projeto original: ao portar, reescreva-a, e use este documento pelo desenho das abas e dos fluxos, não pelos componentes.
+> **Situação.** Auditado contra o código em 2026-11-30 (commit `2043a73`) por um auditor auxiliar; as divergências achadas foram corrigidas no lugar. Cabeçalho revisado em 2026-11-30 sobre o commit `93b047d`, com `src/` inalterado desde `2043a73`; o corpo deste arquivo não mudou nessa revisão. Revisão de 2026-12-22 sobre o commit `09624b1`, depois da correção dos defeitos do código de origem: a tela de avaliação passou a atualizar a cada 12 s (`EVAL_POLL_MS`) e a manter os dados quando um ciclo falha; as demais telas não mudaram. A tela segue a biblioteca de componentes do projeto original: ao portar, reescreva-a, e use este documento pelo desenho das abas e dos fluxos, não pelos componentes.
 
 ---
 
@@ -150,7 +150,7 @@ AiPlayground acrescenta o turno do assistente com fontes,
 traço de ferramentas e avisos
 ```
 
-O playground **não grava uso**: a rota não chama `logAiUsage`, e `LogAiUsageArgs.mode` só aceita `'auto_reply' | 'draft'` (`src/lib/ai/usage.ts:9`), com o mesmo `CHECK` no banco. Ver guia, seção 18.3.
+O playground **não grava uso**: a rota não chama `logAiUsage`, e `LogAiUsageArgs.mode` só aceita `'auto_reply' | 'draft'` (`src/lib/ai/usage.ts:22`), com o mesmo `CHECK` no banco. Ver guia, seção 18.3.
 
 #### B. Resposta automática (produção)
 
@@ -178,7 +178,7 @@ dispatchInboundToAiReply (auto-reply.ts), nunca lança
   └─ engineSendText({ ..., aiGenerated: true })
 ```
 
-`handOff` liga `ai_autoreply_disabled`, grava `ai_handoff_summary` e, se houver destino configurado e ele ainda for membro atribuível, atribui a conversa só se ela continuar sem dono (`.is('assigned_agent_id', null)`, `auto-reply.ts:194-200`). Detalhe dos portões e da vaga atômica: guia, seção 17.
+`handOff` liga `ai_autoreply_disabled`, grava `ai_handoff_summary` e, se houver destino configurado e ele ainda for membro atribuível, atribui a conversa só se ela continuar sem dono (`.is('assigned_agent_id', null)`, `auto-reply.ts:269-275`). Detalhe dos portões e da vaga atômica: guia, seção 17.
 
 #### C. Rascunho no inbox
 
@@ -272,7 +272,7 @@ export async function callProvider(
 
 ### Decisões de design que o código segue
 
-1. **Chave do cliente, cifrada.** AES-256-GCM com `ENCRYPTION_KEY` (`src/lib/whatsapp/encryption.ts`). A rota de configuração nunca devolve a chave: só `has_key` e `has_embeddings_key`. Desde a migração 111, `authenticated` não lê as colunas `api_key` e `embeddings_api_key`; por isso `loadAiConfig` recebe o cliente de service role (`config.ts:53-57`).
+1. **Chave do cliente, cifrada.** AES-256-GCM com `ENCRYPTION_KEY` (`src/lib/whatsapp/encryption.ts`). A rota de configuração nunca devolve a chave: só `has_key` e `has_embeddings_key`. Desde a migração 111, `authenticated` não lê as colunas `api_key` e `embeddings_api_key`; por isso `loadAiConfig` recebe o cliente de service role (`config.ts:55-59`).
 2. **Um ponto só monta o turno.** `composeAgentTurn` serve aos quatro modos. O playground usa o prompt do modo `auto_reply` (`compose.ts:136-138`), então o que o administrador vê é o que o cliente receberia.
 3. **Sem SDK de provedor.** `fetch` com `AbortSignal.timeout`, um adaptador por provedor, normalização em `shared.ts`.
 4. **Erro tipado.** `AiError` tem `code` e `status`, e as rotas devolvem `{ error, code }` para os erros de domínio. A tradução pelo `code` na tela é **parcial**: a base de conhecimento, o teste de recuperação, as ferramentas, as ferramentas HTTP, o histórico de chamadas e a aba Ajuste traduzem pelo código; o Setup (`AiConfig`), o Playground, o painel de uso, o histórico de versões do prompt e a faixa do inbox mostram a mensagem em inglês do servidor (`data.error`), com texto traduzido só de reserva. Vários erros nem trazem `code` (401, 403 de papel, 403 do portão de plano, 429, 500 e 400 de validação simples). Guia, seções 21 e 22.1.
@@ -517,7 +517,7 @@ Formulário com nome, descrição, URL, método, risco, tempo limite em segundos
 **Props:** nenhuma. Alterna entre `AiTuningExamples` e `AiTuningEval`.
 
 - `AiTuningExamples`: `GET/POST /api/ai/examples`, `PATCH/DELETE /api/ai/examples/[id]`, `POST /api/ai/examples/reindex`, `POST /api/ai/examples/search`, e um link de download para `GET /api/ai/examples/export` (com `?include_system=1` opcional). A lista abre no filtro **`candidate`** (os candidatos a revisar), com os três filtros de status (`candidate`, `approved`, `rejected`), e é paginada de **30 em 30** (`limit` e `offset`, com o botão "carregar mais" enquanto `has_more`). Apagar pede `window.confirm`.
-- `AiTuningEval`: `GET/POST /api/ai/eval/cases`, `PATCH/DELETE /api/ai/eval/cases/[id]`, `GET/POST /api/ai/eval/runs`, `GET /api/ai/eval/runs/[id]`, `PATCH /api/ai/eval/results/[id]`. A seleção de casos começa com os **primeiros 10** (o máximo por rodada, `max_cases_per_run`). A rodada abre um diálogo de confirmação (com estimativa de custo pela última rodada concluída, quando há) e envia `{ confirm: true, case_ids }`. Enquanto há rodada em andamento, a tela **se atualiza a cada 3 s** (o detalhe das rodadas escolhidas e as listas). Há **comparação A/B**: dois seletores de rodada (por padrão, B é a mais nova e A a anterior), e a tela pareia os resultados das duas por caso (pelo id do caso, senão pelo título) lado a lado, com o veredito humano em cada um. Apagar caso pede `window.confirm`.
+- `AiTuningEval`: `GET/POST /api/ai/eval/cases`, `PATCH/DELETE /api/ai/eval/cases/[id]`, `GET/POST /api/ai/eval/runs`, `GET /api/ai/eval/runs/[id]`, `PATCH /api/ai/eval/results/[id]`. A seleção de casos começa com os **primeiros 10** (o máximo por rodada, `max_cases_per_run`). A rodada abre um diálogo de confirmação (com estimativa de custo pela última rodada concluída, quando há) e envia `{ confirm: true, case_ids }`. Enquanto há rodada em andamento, a tela **se atualiza a cada 12 s** (`EVAL_POLL_MS`, o detalhe das rodadas escolhidas e as listas: três pedidos por ciclo, 15 por minuto dos 30 do balde `ai-eval-runs`; com 3 s a tela estourava o limite). Um ciclo que falha mantém os dados já na tela. Há **comparação A/B**: dois seletores de rodada (por padrão, B é a mais nova e A a anterior), e a tela pareia os resultados das duas por caso (pelo id do caso, senão pelo título) lado a lado, com o veredito humano em cada um. Apagar caso pede `window.confirm`.
 
 Guia, seção 20 (lógica, mascaramento e limites).
 
@@ -694,7 +694,7 @@ O prompt é montado por `buildSystemPrompt` (`defaults.ts`): papel, diretrizes, 
 | Anthropic  | `generateAnthropic`  | `https://api.anthropic.com/v1/messages`         | `max_tokens: 1024`            | `normalizeTurnOrder` |
 | OpenRouter | `generateOpenRouter` | `https://openrouter.ai/api/v1/chat/completions` | `max_tokens: 1024`            | `normalizeTurnOrder` |
 
-O limite é `MAX_OUTPUT_TOKENS = 1024` (`defaults.ts:45`). Nenhum adaptador envia `temperature`. Peças comuns em `shared.ts`: `ProviderArgs`, `splitToolTail`, `normalizeUsage` (Anthropic não manda total; o OpenRouter manda `cost`), `toNetworkError` (`timeout` vs `network_error`), `providerHttpError` (`invalid_key`, `insufficient_credits`, `rate_limited`, `data_policy_no_endpoint`, `tools_unsupported`, `provider_error`; o corpo cru nunca é guardado) e o formato OpenAI compartilhado (`toOpenAiMessages`, `toOpenAiTools`, `parseOpenAiChoice`). Guia, seção 8.
+O limite é `MAX_OUTPUT_TOKENS = 1024` (`defaults.ts:55`). Nenhum adaptador envia `temperature`. Peças comuns em `shared.ts`: `ProviderArgs`, `splitToolTail`, `normalizeUsage` (Anthropic não manda total; o OpenRouter manda `cost`), `toNetworkError` (`timeout` vs `network_error`), `providerHttpError` (`invalid_key`, `insufficient_credits`, `rate_limited`, `data_policy_no_endpoint`, `tools_unsupported`, `provider_error`; o corpo cru nunca é guardado) e o formato OpenAI compartilhado (`toOpenAiMessages`, `toOpenAiTools`, `parseOpenAiChoice`). Guia, seção 8.
 
 ### 5.5 Handoff
 
@@ -798,7 +798,7 @@ Leitura por membro, escrita por admin ou mais. Tabela por tabela (uso, auditoria
 
 ### Defesas no texto que sai
 
-- Resposta da resposta automática com link que não aparece no prompt do turno é **retida** e vira handoff (`findDisallowedLinks`, `auto-reply.ts:319-337`).
+- Resposta da resposta automática com link que não aparece no prompt do turno é **retida** e vira handoff (`findDisallowedLinks`, `auto-reply.ts:402-420`).
 - Antes de enviar, a resposta automática relê a conversa (`stillOurs`); a migração 110 faz `claim_ai_reply_slot` recusar vaga em conversa pausada ou atribuída.
 
 Guia, seção 23.
