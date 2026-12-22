@@ -17,7 +17,7 @@ import {
   type HttpInputSchema,
 } from './http-schema';
 import { isWriteSwitchedOff } from './kill-switch';
-import { TOOL_KEYS, type AgentTool, type ToolMode } from './types';
+import { RESERVED_TOOL_NAMES, type AgentTool, type ToolMode } from './types';
 
 // ============================================================
 // Service layer of the account-defined HTTP tools (SPEC 089 F6).
@@ -125,6 +125,16 @@ function mapDbError(error: unknown): {
       error: 'That name is already used.',
     };
   }
+  if (
+    e?.code === '23514' &&
+    e.message?.includes('ai_custom_tools_name_not_native')
+  ) {
+    return {
+      status: 400,
+      code: 'name_reserved',
+      error: 'That name belongs to a built-in tool.',
+    };
+  }
   if (e?.message?.includes('AI_CUSTOM_TOOL_LIMIT')) {
     return {
       status: 409,
@@ -161,7 +171,7 @@ export function validateName(raw: unknown): NameResult {
         'name must be snake_case: 3 to 48 characters, a-z, 0-9 and _, starting with a letter',
     };
   }
-  if ((TOOL_KEYS as readonly string[]).includes(name)) {
+  if ((RESERVED_TOOL_NAMES as readonly string[]).includes(name)) {
     return {
       ok: false,
       code: 'name_reserved',
@@ -711,7 +721,8 @@ export async function loadCustomToolsForTurn(
     }
     const tools: AgentTool[] = [];
     for (const row of (data ?? []) as unknown as Row[]) {
-      if ((TOOL_KEYS as readonly string[]).includes(row.name)) continue;
+      if ((RESERVED_TOOL_NAMES as readonly string[]).includes(row.name))
+        continue;
       // The filter above is the first line; this is the second.
       if (args.mode === 'draft' && row.risk !== 'read') continue;
       // Global kill switch (SPEC 089 F8): in a live turn, no HTTP tool that

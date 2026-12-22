@@ -33,9 +33,9 @@ interface SendTextEngineArgs {
    *  lookups so a flow authored by user A still sends through the
    *  WhatsApp number user B saved on the same account. */
   accountId: string;
-  /** Original author of the flow — used for INSERT audit columns
-   *  and for resolving the agent's identity in logs. Not consulted
-   *  for tenancy. */
+  /** Original author of the flow. Not used in the send or in the audit, and
+   *  not consulted for tenancy: kept for signature compatibility with the
+   *  callers (SPEC 092 D-18). */
   userId: string;
   conversationId: string;
   contactId: string;

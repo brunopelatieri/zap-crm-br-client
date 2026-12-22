@@ -11,7 +11,7 @@ import {
   validateToolUrl,
   type CustomToolsDeps,
 } from './custom-tools';
-import { TOOL_KEYS } from './types';
+import { RESERVED_TOOL_NAMES, TOOL_KEYS } from './types';
 import { fakeDb, type Row } from './test-fake-db';
 
 // The service layer against an in-memory two-account database. Real
@@ -106,6 +106,32 @@ describe('validateName', () => {
       ok: false,
       code: 'name_reserved',
     });
+  });
+
+  it('reserves send_form_link (SPEC 086 I-15, not implemented yet)', () => {
+    expect(validateName('send_form_link')).toMatchObject({
+      ok: false,
+      code: 'name_reserved',
+    });
+  });
+
+  it('RESERVED_TOOL_NAMES lists exactly the 11 names of migration 110', () => {
+    // Literal list copied from `ai_custom_tools_name_not_native` (110:415-422).
+    expect([...RESERVED_TOOL_NAMES].sort()).toEqual(
+      [
+        'search_knowledge',
+        'get_contact_profile',
+        'list_contact_deals',
+        'update_contact_fields',
+        'add_contact_tags',
+        'remove_contact_tags',
+        'create_deal',
+        'move_deal_stage',
+        'add_internal_note',
+        'handoff_to_human',
+        'send_form_link',
+      ].sort()
+    );
   });
 });
 
@@ -308,6 +334,19 @@ describe('createCustomTool', () => {
     expect(
       await createCustomTool(fail({ code: 'PGRST205' }), A, USER, valid())
     ).toMatchObject({ ok: false, status: 409, code: 'migration_pending' });
+    // The CHECK of migration 110 is the second line behind validateName.
+    expect(
+      await createCustomTool(
+        fail({
+          code: '23514',
+          message:
+            'new row violates check constraint "ai_custom_tools_name_not_native"',
+        }),
+        A,
+        USER,
+        valid()
+      )
+    ).toMatchObject({ ok: false, status: 400, code: 'name_reserved' });
     const generic = await createCustomTool(
       fail({ code: 'XX000', message: 'column secret_x leaked' }),
       A,

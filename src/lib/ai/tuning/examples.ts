@@ -612,7 +612,9 @@ export async function searchExamples(
     // readable by admin+ only, so an agent's client would always count 0 and
     // never get an example. It only yields a number for the code (the
     // account id comes from an already authorized route); the examples
-    // themselves come from the SECURITY DEFINER RPC, which checks membership.
+    // themselves come from the SECURITY DEFINER RPC, which answers only an
+    // admin session (migration 110); the engine calls it with the service
+    // role too, below.
     const { count, error } = await existenceDb(db)
       .from('ai_examples')
       .select('id', { count: 'exact', head: true })

@@ -7,13 +7,12 @@
 // `src/lib/forms/plan-gate.ts`. Fail-closed na falha: RPC ausente ou erro
 // = "não está no plano".
 //
-// ⚠️ ORDEM OBRIGATÓRIA (D-20): primeiro o DADO (todo plano e as contas
-// com IA ganham `ai_enabled`, SQL do §3.1 de `spec-089-f0-medicoes.md`),
-// só então o CÓDIGO que lê a chave. Em 2026-11-26 o dado ainda não estava
-// no `vn` (vn_personal e unlimited sem a chave), então este módulo existe
-// e é testado, mas NÃO está ligado ao auto-reply nem às rotas. Ligar =
-// chamar `hasAiFeature` / `requireAiFeature` nos pontos da F1 do §5.1,
-// depois da checagem de conta bloqueada.
+// O portão está ligado: `hasAiFeature` no auto-reply (depois da checagem de
+// conta bloqueada) e `requireAiFeature` nas rotas de IA, desde 2026-11-27.
+// A ordem obrigatória (D-20 da SPEC 089: primeiro o DADO, `ai_enabled` em
+// todo plano e nas contas com IA, SQL do §3.1 de `spec-089-f0-medicoes.md`;
+// só então o CÓDIGO que lê a chave) já foi cumprida. Uma conta nova ou um
+// plano novo precisam nascer com `ai_enabled`, senão a IA fica desligada.
 // ============================================================
 
 import type { SupabaseClient } from '@supabase/supabase-js';

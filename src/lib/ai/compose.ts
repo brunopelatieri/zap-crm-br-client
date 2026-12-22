@@ -100,8 +100,8 @@ export async function composeAgentTurn(
     ? await resolveChannelTypeForConversation(db, accountId, conversationId)
     : undefined;
 
-  // Tools (SPEC 089 F4). Nothing is queried when the account has none on,
-  // so a tool-less account costs exactly what it did before.
+  // Tools (SPEC 089 F4). The query for the account's HTTP tools runs on every
+  // turn; with no tool switched on, the turn simply carries no tool.
   // Built-in tools (per the account's `tools_config`) plus the account's own
   // HTTP tools (F6, `ai_custom_tools`: each one is its own switch). A custom
   // name that collides with a built-in one is dropped: the built-in wins.

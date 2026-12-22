@@ -27,6 +27,7 @@ import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Skeleton } from '@/components/dashboard/skeleton';
 import { cn } from '@/lib/utils';
+import { EVAL_POLL_MS } from '@/lib/ai/tuning/eval-poll';
 
 interface Turn {
   role: 'user' | 'assistant';
@@ -75,8 +76,6 @@ interface RunDetail {
   results: EvalResult[];
 }
 
-const POLL_MS = 3000;
-
 function errKey(code: unknown): string {
   return typeof code === 'string' ? code : 'unknown';
 }
@@ -117,7 +116,10 @@ export function AiTuningEval() {
     [te]
   );
 
-  const loadAll = useCallback(async () => {
+  // `quiet` is the polling path: a failed tick (a 429, a dropped request)
+  // keeps the last data on screen instead of replacing the panel by the load
+  // error (SPEC 092 D-16).
+  const loadAll = useCallback(async (quiet = false) => {
     try {
       const [c, r] = await Promise.all([
         fetch('/api/ai/eval/cases', { cache: 'no-store' }),
@@ -126,7 +128,7 @@ export function AiTuningEval() {
       const cj = await c.json().catch(() => null);
       const rj = await r.json().catch(() => null);
       if (!c.ok || !r.ok || !cj || !rj) {
-        setFailed(true);
+        if (!quiet) setFailed(true);
         return;
       }
       setFailed(false);
@@ -135,7 +137,7 @@ export function AiTuningEval() {
       setMaxCases(cj.limits?.max_cases ?? 50);
       setRuns(rj.runs ?? []);
     } catch {
-      setFailed(true);
+      if (!quiet) setFailed(true);
     } finally {
       setLoading(false);
     }
@@ -159,12 +161,22 @@ export function AiTuningEval() {
     });
   }, [cases, maxPerRun]);
 
-  const fetchDetail = useCallback(async (id: string) => {
-    const res = await fetch(`/api/ai/eval/runs/${id}`, { cache: 'no-store' });
-    const data = await res.json().catch(() => null);
-    if (!res.ok || !data) return null;
-    return data as RunDetail;
-  }, []);
+  // `undefined` = the request failed: the caller keeps what it already has.
+  const fetchDetail = useCallback(
+    async (id: string): Promise<RunDetail | undefined> => {
+      try {
+        const res = await fetch(`/api/ai/eval/runs/${id}`, {
+          cache: 'no-store',
+        });
+        const data = await res.json().catch(() => null);
+        if (!res.ok || !data) return undefined;
+        return data as RunDetail;
+      } catch {
+        return undefined;
+      }
+    },
+    []
+  );
 
   // Default to the two newest runs (B = newest, A = the one before), ONCE:
   // picking "None" later must stick instead of being refilled.
@@ -190,15 +202,22 @@ export function AiTuningEval() {
         runBId ? fetchDetail(runBId) : Promise.resolve(null),
       ]);
       if (cancelled) return;
-      setDetailA(a);
-      setDetailB(b);
+      // A failed fetch keeps the last data, but only of the same run: after
+      // switching the selection, the old run must not stay under the new id.
+      const keep = (
+        next: RunDetail | null | undefined,
+        id: string | null,
+        prev: RunDetail | null
+      ) => (next === undefined ? (prev?.run.id === id ? prev : null) : next);
+      setDetailA((prev) => keep(a, runAId, prev));
+      setDetailB((prev) => keep(b, runBId, prev));
     };
     void tick();
     if (!detailRunning) return () => void (cancelled = true);
     const timer = setInterval(() => {
       void tick();
-      void loadAll();
-    }, POLL_MS);
+      void loadAll(true);
+    }, EVAL_POLL_MS);
     return () => {
       cancelled = true;
       clearInterval(timer);
