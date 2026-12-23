@@ -60,7 +60,7 @@ Limitações do teste A/B:
 - Não funciona com "Verificar estes números no WhatsApp".
 - Apagar a variante A apaga o teste inteiro, incluindo a B.
 - Apagar só a variante B é possível, e a A vira uma campanha comum.
-- Quem pediu para sair e os números mortos são retirados antes do sorteio.
+- Números mortos são retirados antes do sorteio; quem pediu para sair também é retirado quando os templates são de Marketing.
 
 ## Rascunho de disparo: como salvar
 
