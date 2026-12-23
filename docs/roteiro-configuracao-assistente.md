@@ -122,7 +122,7 @@ A base é o **único** material que o assistente pode afirmar. Um guia errado vi
 
 ### 4.1. O que carregar
 
-Os documentos prontos estão em [`assistente-base/base/`](./assistente-base/base/): 45 arquivos Markdown, sem marcas pendentes. **Nunca** carregue `assistente-base/fontes/`. A ordem, o título, as etiquetas e o público de cada um estão no [`README.md`](./assistente-base/README.md) e no `manifesto.json`.
+Os documentos prontos estão em [`assistente-base/base/`](./assistente-base/base/): 46 arquivos Markdown, sem marcas pendentes. **Nunca** carregue `assistente-base/fontes/`. A ordem, o título, as etiquetas e o público de cada um estão no [`README.md`](./assistente-base/README.md) e no `manifesto.json`.
 
 ### 4.2. Como carregar
 
@@ -131,7 +131,7 @@ Os documentos prontos estão em [`assistente-base/base/`](./assistente-base/base
 
 Se os guias antigos (G-1 a G-9) já estiverem carregados, desligue ou exclua os nove.
 
-O que ainda falta na base é a política comercial e o suporte: preencha o [modelo](./assistente-base/modelos/suporte-e-politica-comercial.md). Sem ele, toda pergunta comercial é encaminhada. As demais decisões estão em [`PENDENCIAS.md`](./assistente-base/PENDENCIAS.md).
+O canal de suporte já está no documento 65. O que ainda falta é a política comercial: preencha o [modelo](./assistente-base/modelos/suporte-e-politica-comercial.md). Sem ela, toda pergunta comercial é encaminhada. As demais decisões estão em [`PENDENCIAS.md`](./assistente-base/PENDENCIAS.md).
 
 ### 4.3. Reindexar e conferir a indexação
 
@@ -146,7 +146,7 @@ O que ainda falta na base é a política comercial e o suporte: preencha o [mode
    - "A base ainda não tem trecho indexado." = nada em **Pronto** ainda.
    - "Nenhum trecho correspondeu." = o limiar de distância (**0,55**) cortou tudo: a pergunta não tem guia que a cubra, ou o guia precisa de um título/sinônimo mais próximo da fala do cliente.
 
-- [ ] Os 45 documentos em **Pronto**, público **Todos os planos**.
+- [ ] Os 46 documentos em **Pronto**, público **Todos os planos**.
 - [ ] **Testar recuperação** devolve o guia certo para 5 perguntas de amostra, com origem **ambas** ou **semântica**.
 
 ---
@@ -392,7 +392,7 @@ Ao escrever este roteiro, a leitura do código atual divergiu de partes do guia 
 - [ ] **1.** Chave do OpenRouter exclusiva, limite US$ 5/mês.
 - [ ] **2.** Configuração salva e testada; assistente **Desligado**.
 - [ ] **3.** Prompt salvo; sabe restaurar.
-- [ ] **4.** Os 45 documentos em **Pronto**; política comercial e suporte preenchidos (ou deliberadamente fora); **Testar recuperação** ok.
+- [ ] **4.** Os 46 documentos em **Pronto**; política comercial preenchida (ou deliberadamente fora); **Testar recuperação** ok.
 - [ ] **5.** Seis ferramentas ligadas, JSON intocado.
 - [ ] **6.** Sabe atender e **Resolver** uma escalada.
 - [ ] **7.** (Opcional) chave de menor escopo, MCP em `https://`, escritas desligadas.

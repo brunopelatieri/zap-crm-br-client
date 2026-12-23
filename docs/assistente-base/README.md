@@ -7,7 +7,7 @@ Prompt do sistema, base de conhecimento, avaliação e pendências do **Assisten
 | Caminho | O que é | Vai para o console? |
 | --- | --- | --- |
 | `prompt/prompt-sistema.txt` | Prompt do proprietário (cerca de 5.500 dos 20.000 caracteres) | **Sim**, aba **Prompt** |
-| `base/` | 45 documentos da base de conhecimento | **Sim**, aba **Conhecimento** |
+| `base/` | 46 documentos da base de conhecimento | **Sim**, aba **Conhecimento** |
 | `manifesto.json` | Ordem, etiquetas e público de cada documento | Usado pelo script |
 | `ferramentas/carregar-base.mjs` | Carga em lote pela API de plataforma | Não |
 | [`avaliacao-30-perguntas.md`](./avaliacao-30-perguntas.md) | 30 perguntas essenciais e 11 casos de segurança | Não |
@@ -41,7 +41,7 @@ Aba **Prompt** → apague o que houver → cole o conteúdo inteiro de `prompt/p
 
 Se os guias antigos (G-1 a G-9) já foram carregados, **desligue ou exclua** os nove depois: eles contradizem partes da base nova.
 
-**Opção A, pelo script (recomendada para 45 documentos).** Precisa de uma chave de plataforma (`/admin/settings` → "Chaves de API da plataforma") com `platform:assistant:read` e `platform:assistant:content`. Antes de criar, leia o [roteiro §7](../roteiro-configuracao-assistente.md): ele recomenda não usar chave de escrita sem necessidade e exige conferir a correção F4B-1 em produção. Revogue a chave depois da carga. Na raiz do repositório, no PowerShell:
+**Opção A, pelo script (recomendada para 46 documentos).** Precisa de uma chave de plataforma (`/admin/settings` → "Chaves de API da plataforma") com `platform:assistant:read` e `platform:assistant:content`. Antes de criar, leia o [roteiro §7](../roteiro-configuracao-assistente.md): ele recomenda não usar chave de escrita sem necessidade e exige conferir a correção F4B-1 em produção. Revogue a chave depois da carga. Na raiz do repositório, no PowerShell:
 
 ```powershell
 $env:ZAPCRM_URL = "https://SEU-ENDERECO"
@@ -116,13 +116,14 @@ Método para todos: arquivo Markdown (**Enviar arquivo** ou script). Público: *
 | 36 | 62-conta-bloqueada-ou-suspensa.md | Conta bloqueada, suspensa ou login recusado | bloqueio, acesso suspenso, suspenso, login, suporte |
 | 37 | 63-excluir-conta-e-dados.md | Excluir a conta, exportar dados e sair | excluir conta, exportar, apagar dados, sair, lgpd |
 | 38 | 64-o-assistente-virtual.md | O Assistente virtual do ZAP CRM BR | assistente, ajuda, suporte, privacidade, limites |
-| 39 | faq-caixa-de-entrada.md | Dúvidas comuns sobre a Caixa de entrada | perguntas frequentes, caixa de entrada, atendimento, janela de 24 horas, atribuicao |
-| 40 | faq-canais-e-templates.md | Perguntas frequentes: WhatsApp e templates | perguntas frequentes, whatsapp, qrcode, templates, meta |
-| 41 | faq-contatos-e-funis.md | Perguntas frequentes sobre contatos e funis | contatos, funil, formularios, area do contato, perguntas frequentes |
-| 42 | faq-disparos-e-automacoes.md | Perguntas sobre disparos, automações e fluxos | perguntas frequentes, disparos, automacoes, fluxos |
-| 43 | faq-equipe-e-planos.md | Perguntas frequentes sobre equipe, plano e acesso | equipe, plano, acesso, perguntas frequentes |
-| 44 | faq-ia-e-integracoes.md | Perguntas sobre agente de IA e integrações | perguntas frequentes, agente de ia, api, webhooks, n8n, mcp |
-| 45 | faq-primeiros-passos.md | Perguntas frequentes: começo, telas gerais e ajustes | faq, primeiros-passos, login, senha, painel |
+| 39 | 65-suporte.md | Suporte do ZAP CRM BR: como pedir ajuda | suporte, atendimento, chamado, ajuda |
+| 40 | faq-caixa-de-entrada.md | Dúvidas comuns sobre a Caixa de entrada | perguntas frequentes, caixa de entrada, atendimento, janela de 24 horas, atribuicao |
+| 41 | faq-canais-e-templates.md | Perguntas frequentes: WhatsApp e templates | perguntas frequentes, whatsapp, qrcode, templates, meta |
+| 42 | faq-contatos-e-funis.md | Perguntas frequentes sobre contatos e funis | contatos, funil, formularios, area do contato, perguntas frequentes |
+| 43 | faq-disparos-e-automacoes.md | Perguntas sobre disparos, automações e fluxos | perguntas frequentes, disparos, automacoes, fluxos |
+| 44 | faq-equipe-e-planos.md | Perguntas frequentes sobre equipe, plano e acesso | equipe, plano, acesso, perguntas frequentes |
+| 45 | faq-ia-e-integracoes.md | Perguntas sobre agente de IA e integrações | perguntas frequentes, agente de ia, api, webhooks, n8n, mcp |
+| 46 | faq-primeiros-passos.md | Perguntas frequentes: começo, telas gerais e ajustes | faq, primeiros-passos, login, senha, painel |
 
 ## Como o assistente usa a base
 

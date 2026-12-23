@@ -6,7 +6,7 @@ Ao responder: edite o documento citado (ou preencha o [modelo de suporte e polí
 
 ## Primeiro: sem isto o assistente encaminha muita coisa
 
-1. **Suporte:** qual o canal oficial (e-mail, WhatsApp), o horário e se há prazo de resposta a informar? O `support_email` da plataforma está preenchido? Vale também para quem não consegue entrar ou perdeu o e-mail de login. (02, 61, 62, 64)
+1. **Suporte:** a base já ensina o botão "Falar com o suporte" (documento 65). Falta: há outro canal oficial, qual o horário e há prazo de resposta a informar? O `support_email` da plataforma está preenchido? Vale também para quem não consegue entrar ou perdeu o e-mail de login. (02, 61, 62, 64)
 2. **Preço e pagamento:** formas de pagamento, quem emite a cobrança, nota fiscal, desconto, reembolso e cancelamento. (61)
 3. **Vencimento:** há carência? O cliente é avisado? Hoje não achei e-mail de aviso para ele. (61)
 4. **Planos:** existe período de teste? Qual o prazo de aprovação de uma troca de plano e de revisão de um bloqueio? (61, 62)

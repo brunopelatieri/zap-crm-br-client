@@ -22,7 +22,7 @@ Não carregar na base. Documentos em `base/`; o código do caso de avaliação (
 | Agentes de IA (`/agents`, cinco abas) | 50, 51, 52 | faq-ia-e-integracoes | F |
 | Plano e uso (`/plan`) | 61 | faq-equipe-e-planos | G |
 | Área do contato (`/area/…`) | 23 | faq-contatos-e-funis | C |
-| Widget do Assistente | 64 | faq-equipe-e-planos | G |
+| Widget do Assistente | 64, 65 | faq-equipe-e-planos | G |
 
 ## Configurações (`/settings`)
 

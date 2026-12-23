@@ -1,18 +1,15 @@
-# Suporte, pagamento e política comercial
+# Pagamento e política comercial
 
 <!--
 MODELO para o mantenedor. Não carregue como está.
 1. Preencha os trechos entre < > só com o que é verdade. Apague a seção que não quiser informar.
 2. Apague este comentário.
-3. Salve em base/65-suporte-e-politica-comercial.md e acrescente a linha no manifesto.json.
+3. Salve em base/66-politica-comercial.md e acrescente a linha no manifesto.json.
+   O suporte já está em base/65-suporte.md.
 4. Não escreva endereço de site, e-mail nem telefone: o assistente mascara ou descarta a resposta.
    Diga onde a pessoa encontra o contato (por exemplo, "o botão Falar com o suporte").
 5. Atualize na avaliação os casos de preço, reembolso e suporte (G7, G8, G9, G10).
 -->
-
-## Como falar com o suporte
-
-Para falar com o suporte do ZAP CRM BR, abra o Assistente, escreva o problema e clique em "Falar com o suporte". A equipe responde por e-mail. <horário de atendimento> <prazo de resposta, só se houver compromisso>
 
 ## Formas de pagamento do plano
 
