@@ -89,3 +89,4 @@
 8. A foto de perfil fica em armazenamento público (confirmar se é intencional).
 9. Os cartões de modo em Aparência aparecem como "Light" e "Dark", sem tradução.
 10. Não verificado: teto de 1.000 linhas nos gráficos do Painel; anexos de contato excluído saindo do armazenamento.
+11. Excluir a conta não apaga o bucket `form-media`, com as imagens dos formulários (`src/lib/account/delete.ts`, `storagePrefixesFor`).
