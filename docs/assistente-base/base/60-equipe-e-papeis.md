@@ -2,7 +2,7 @@
 
 ## Onde ver a equipe e quem pode mexer nela
 
-A equipe da conta fica em menu "Configurações" → "Membros da equipe". Todo membro, de qualquer papel, vê a lista com nome, e-mail, papel, a data "Entrou em" e se a pessoa está online, ausente ou offline. Os controles de equipe, porém, só aparecem para o Proprietário e o Admin: o botão "Convidar membro", a troca de papel, a remoção (ícone de lixeira) e a lista "Convites pendentes". Atendente e Visualizador veem a equipe apenas para consulta. Se você não vê o botão "Convidar membro", seu papel é Atendente ou Visualizador: peça a um Admin ou ao Proprietário.
+A equipe da conta fica em menu "Configurações" → "Membros da equipe". Todo membro, de qualquer papel, vê a lista com nome, papel, a data "Entrou em" e se a pessoa está online, ausente ou offline. O e-mail dos colegas aparece somente para o Proprietário e o Admin. Os controles de equipe, porém, só aparecem para o Proprietário e o Admin: o botão "Convidar membro", a troca de papel, a remoção (ícone de lixeira) e a lista "Convites pendentes". Atendente e Visualizador veem a equipe apenas para consulta. Se você não vê o botão "Convidar membro", seu papel é Atendente ou Visualizador: peça a um Admin ou ao Proprietário.
 
 ## Os quatro papéis da conta
 
@@ -134,4 +134,4 @@ Titularidade é o papel de Proprietário. Hoje não existe tela nem botão no pa
 
 ## Sair de uma equipe por conta própria
 
-Não existe botão para um membro sair sozinho da equipe. Quem precisa sair deve pedir a um Admin ou ao Proprietário que o remova em "Configurações" → "Membros da equipe". O menu do usuário tem a opção "Sair", mas ela só encerra a sessão no aparelho: não tira você da equipe. O Proprietário não pode ser removido; para encerrar tudo, existe a exclusão da conta em "Zona de risco".
+Não existe botão para um membro sair sozinho da equipe. Quem precisa sair deve pedir a um Admin ou ao Proprietário que o remova em "Configurações" → "Membros da equipe". O menu do usuário tem a opção "Sair", mas ela só encerra a sua sessão, em todos os aparelhos: não tira você da equipe. O Proprietário não pode ser removido; para encerrar tudo, existe a exclusão da conta em "Zona de risco".
