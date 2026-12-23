@@ -36,7 +36,7 @@ O botão também fica desativado sem "Nome do disparo" ou quando a audiência pa
 
 Não existe botão de cancelar nem de editar um disparo já agendado. Para cancelar, abra o menu "Disparos", clique na campanha com status "Agendado", clique em "Excluir" e em "Confirmar". Para mudar a data, o texto ou o público, exclua a campanha e crie um disparo novo.
 
-Faça isso com antecedência: depois que o status muda para "Enviando", não dá mais para excluir nem parar o envio. Excluir um agendamento apaga também a preparação da audiência.
+Faça isso com antecedência: depois que o status muda para "Enviando", não dá mais para excluir nem parar o envio. Excluir um agendamento apaga também a preparação da audiência. Só Proprietário, Admin e Atendente conseguem excluir.
 
 ## Quem recebe um disparo agendado
 
@@ -109,7 +109,7 @@ Use "Todos os status" para filtrar. "Enviado" parado por muito tempo pode ser ap
 
 ## Exportar os destinatários do disparo
 
-O botão "Exportar CSV", na tela do disparo, baixa um arquivo com contato, telefone, status, datas de envio, entrega e leitura e a mensagem de erro. O arquivo sai com todos os destinatários carregados na tela, mesmo que um filtro de status esteja ativo; filtre depois na planilha.
+O botão "Exportar CSV", na tela do disparo, baixa um arquivo com contato, telefone, status, datas de envio, entrega e leitura e a mensagem de erro. O arquivo sai com os destinatários carregados na tela, mesmo que um filtro de status esteja ativo; filtre depois na planilha. Em campanhas grandes, confira se o número de linhas bate com o "Total de destinatários".
 
 Na coluna de status do arquivo os valores aparecem em inglês: pending é pendente, sent é enviado, delivered é entregue, read é lida, replied é respondido e failed é falhou.
 
@@ -221,6 +221,6 @@ Erros de conteúdo que aparecem na coluna "Erro" do disparo:
 
 ## Como excluir um disparo
 
-Para excluir um disparo, abra a campanha no menu "Disparos", clique em "Excluir" e depois em "Confirmar" na pergunta "Excluir este disparo?". A exclusão apaga a campanha e o relatório de destinatários e não pode ser desfeita. Mensagens já enviadas não são apagadas do WhatsApp de quem recebeu. Exporte o CSV antes se quiser guardar o resultado.
+Para excluir um disparo, abra a campanha no menu "Disparos", clique em "Excluir" e depois em "Confirmar" na pergunta "Excluir este disparo?". Só Proprietário, Admin e Atendente conseguem. A exclusão apaga a campanha e o relatório de destinatários e não pode ser desfeita. Mensagens já enviadas não são apagadas do WhatsApp de quem recebeu. Exporte o CSV antes se quiser guardar o resultado.
 
 Não dá para excluir enquanto a campanha está em "Enviando". Em teste A/B, apagar a variante A apaga o teste inteiro. Não existe arquivar campanha.
