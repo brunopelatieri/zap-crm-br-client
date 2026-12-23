@@ -64,11 +64,11 @@ Caminhos mais usados:
 - /api/v1/webhooks: webhooks de saída;
 - /api/v1/ingest/contact: entrada de contatos.
 
-O envio imediato de disparo aceita até 1.000 destinatários por pedido.
+O envio imediato de disparo aceita até 1.000 destinatários por pedido e não confere quem pediu para não receber mensagens, a janela de horário nem o limite da Meta. Para ter essas conferências, envie o pedido com draft igual a true e depois agende ou envie o rascunho.
 
 ## Como enviar uma mensagem pela API
 
-Envie POST /api/v1/messages com "to" no formato internacional, somando o sinal de mais, o código do país, o DDD e o número, "type" e "text". Também aceita modelo aprovado, botões, lista, imagem, vídeo, documento e áudio por endereço de mídia. Valem as mesmas regras do WhatsApp: fora da janela de 24 horas, na API oficial, só modelo aprovado. Para escolher o número de envio, use channel_id; sem ele, sai pelo número padrão. Canal desconectado ou tipo que o canal não suporta devolve erro.
+Envie POST /api/v1/messages com "to" no formato internacional, somando o sinal de mais, o código do país, o DDD e o número, "type" e "text". Também aceita modelo aprovado, botões, lista, imagem, vídeo, documento e áudio por endereço de mídia. Valem as mesmas regras do WhatsApp: fora da janela de 24 horas, na API oficial, só modelo aprovado. Para escolher o número de envio, use channel_id; sem ele, sai pelo número padrão. Canal desconectado ou tipo que o canal não suporta devolve erro. Esse envio não confere quem pediu para não receber marketing: filtre no seu sistema.
 
 ## Como evitar mensagens duplicadas pela API
 
