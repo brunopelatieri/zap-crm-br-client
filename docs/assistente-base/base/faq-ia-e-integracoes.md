@@ -12,7 +12,7 @@ Outras formas de perguntar: o robô parou, IA muda, não responde sozinho.
 
 ## A IA respondeu uns clientes e depois parou numa conversa. Por quê?
 
-O mais comum é o limite do campo "Máximo de respostas automáticas por conversa", que vem com 3. Ao atingir o limite o agente apenas para de responder ali, sem avisar. Também para se um atendente respondeu ou assumiu, ou se a IA transferiu a conversa. Para religar, clique em "Assumir" e depois em "Retomar IA". Você pode aumentar o limite até 20 na aba "Configuração".
+O mais comum é o limite do campo "Máximo de respostas automáticas por conversa", que vem com 3. Ao atingir o limite o agente apenas para de responder ali, sem avisar. Também para se um atendente respondeu ou assumiu, ou se a IA transferiu a conversa. Depois do limite, religue clicando em "Assumir" e depois em "Retomar IA". Se a conversa ficou atribuída a um atendente, remova a atribuição. Você pode aumentar o limite até 20 na aba "Configuração".
 
 ## Respondi um cliente e o robô parou. Como volto a IA nessa conversa?
 
@@ -130,7 +130,7 @@ Sim, pelo MCP da conta. Você usa uma chave de API sua e instala o servidor MCP 
 
 ## Dá para agendar disparo ou enviar mensagem pela API?
 
-Sim. POST /api/v1/messages envia mensagem a um telefone, e /api/v1/broadcasts cria disparo; rascunhos podem ser agendados ou enviados. É preciso chave com as permissões de mensagens ou de disparos. Fora da janela de 24 horas, na API oficial, só modelo aprovado. O envio imediato aceita até 1.000 destinatários por pedido.
+Sim. POST /api/v1/messages envia mensagem a um telefone, e /api/v1/broadcasts cria disparo; rascunhos podem ser agendados ou enviados. É preciso chave com as permissões de mensagens ou de disparos. Fora da janela de 24 horas, na API oficial, só modelo aprovado. O envio imediato aceita até 1.000 destinatários por pedido e não confere horário, quem pediu para sair nem o limite da Meta; para isso, use rascunho e depois agende ou envie.
 
 ## A API cria negócio no funil ou fecha conversa?
 
