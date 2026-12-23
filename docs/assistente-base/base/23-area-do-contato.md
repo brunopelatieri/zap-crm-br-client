@@ -41,7 +41,7 @@ Com a palavra-chave ligada (o padrão é SENHA), o contato manda essa palavra so
 
 ## Template de autenticação no número oficial
 
-No número oficial da Meta, fora da janela de 24 horas, o código só pode ser enviado por um template da categoria Autenticação aprovado. Cada envio é uma conversa cobrada pela Meta na sua conta. Esse tipo de template não é criado pelo painel: crie no Gerenciador do WhatsApp da Meta e depois use "Sincronizar da Meta" em "Configurações" → "Templates". Sem template, o envio pela ficha falha e avisa, mas a palavra-chave continua funcionando. O QRCode não usa template.
+No número oficial da Meta, fora da janela de 24 horas, o código só pode ser enviado por um template da categoria Autenticação aprovado. Cada envio desse template pode ser cobrado pela Meta na sua conta. Esse tipo de template não é criado pelo painel: crie no Gerenciador do WhatsApp da Meta e depois use "Sincronizar da Meta" em "Configurações" → "Templates". Sem template, o envio pela ficha falha e avisa, mas a palavra-chave continua funcionando. O QRCode não usa template.
 
 ## Por que o acesso não foi enviado
 
