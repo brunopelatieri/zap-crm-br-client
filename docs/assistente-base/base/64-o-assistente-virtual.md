@@ -70,7 +70,7 @@ A exclusão não tem como desfazer e aparece "Conversa apagada." Se a conversa j
 
 ## Privacidade e quanto tempo as conversas ficam guardadas
 
-Segundo o aviso do próprio painel, as conversas com o Assistente ficam guardadas por 90 dias para a equipe do produto melhorar as respostas. Dados pessoais reconhecidos, como e-mail, telefone, CPF e CNPJ, são ocultados antes de ir ao provedor de inteligência artificial. Não digite senhas, chaves de acesso, dados de cartão nem dados de clientes finais. O aviso aparece na primeira abertura, com o botão "Entendi", e pode ser revisto em "Privacidade". Para pedidos sobre seus dados pessoais, fale com o suporte.
+Segundo o aviso do próprio painel, as conversas com o Assistente ficam guardadas por 90 dias para a equipe do produto melhorar as respostas. Uma conversa encaminhada ao suporte e ainda em aberto, em que você continue escrevendo, pode ficar até 180 dias. Dados pessoais reconhecidos, como e-mail, telefone, CPF e CNPJ, são ocultados antes de ir ao provedor de inteligência artificial. Não digite senhas, chaves de acesso, dados de cartão nem dados de clientes finais. O aviso aparece na primeira abertura, com o botão "Entendi", e pode ser revisto em "Privacidade". Para pedidos sobre seus dados pessoais, fale com o suporte.
 
 ## Falar com o suporte pelo Assistente
 
