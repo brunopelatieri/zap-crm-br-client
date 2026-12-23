@@ -1906,6 +1906,11 @@
           "title": "Template send error",
           "description": "The template is paused or rejected, a variable is missing, or the wrong language was used.",
           "action": "Sync template status (Approved/Paused/Rejected) daily and re-check the variables sent."
+        },
+        "empty_variable": {
+          "title": "Empty template variable",
+          "description": "The contact has no value in the field used by the template and there is no fallback value. The message was not sent.",
+          "action": "Fill in the contact's field or set a fallback value in the broadcast."
         }
       }
     },
@@ -2086,7 +2091,10 @@
             "whatsapp_invalid": "Dead number",
             "not_found": "Not found"
           }
-        }
+        },
+        "fallbackLabel": "If the field is empty, use",
+        "fallbackPlaceholder": "e.g. customer",
+        "fallbackHint": "Without a fallback value, contacts with this field empty do not receive the message."
       },
       "scheduleSend": {
         "title": "Review & Send",

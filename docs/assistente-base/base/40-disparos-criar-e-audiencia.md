@@ -208,7 +208,7 @@ No passo "Personalizar" do disparo, na área "Personalizar variáveis", cada var
 - "Campo do contato": "Nome", "Telefone" ou "E-mail".
 - "Campo personalizado": um campo criado por você.
 
-O sistema não deixa avançar com variável sem preencher. A "Pré-visualização" mostra como a mensagem fica. Atenção: contato sem o dado escolhido fica com a variável vazia, e a Meta pode recusar o envio para ele. Confira os cadastros antes.
+O sistema não deixa avançar com variável sem preencher. A "Pré-visualização" mostra como a mensagem fica. Para "Campo do contato" e "Campo personalizado" há o campo "Se o campo estiver vazio, usar": o texto escrito ali vai para quem não tem o dado, por exemplo "cliente". Sem valor reserva, quem não tem o dado não recebe a mensagem e aparece como falha, com o aviso "Variável do template vazia".
 
 ## Imagem, vídeo ou documento no cabeçalho do disparo
 

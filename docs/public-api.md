@@ -800,6 +800,9 @@ curl -X POST https://your-crm.example.com/api/v1/broadcasts \
 Recipients are capped at **1000 per request** — split larger sends.
 Invalid phone numbers are dropped and counted as `rejected`.
 
+A blank value in `params` for a placeholder the template body uses marks
+that recipient `failed` without calling Meta.
+
 `channel_id` (SPEC 064, optional) picks which official number sends
 this broadcast — see `channels` on [`GET /api/v1/me`](#get-apiv1me).
 Omit it to use the account's default Cloud number; either way, the
@@ -986,7 +989,10 @@ Send **exactly one** of:
 
 `template_language` defaults to `en_US`; `name` to the template name.
 `template_variables` maps each placeholder to `{ "type": "static" |
-"field" | "custom_field", "value" }`. Every id (channel, tags, custom
+"field" | "custom_field", "value", "fallback"? }`. `fallback` is used
+when the contact has the `field` / `custom_field` empty; with no value
+and no fallback, that recipient is marked `failed` and nothing is sent
+to them. Every id (channel, tags, custom
 field — also inside `template_variables`) must be of the account, or
 the request fails with `400 invalid_reference` and
 `details.references: [{ "path", "kind", "id" }]`. A

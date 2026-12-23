@@ -11,17 +11,23 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import type { Contact } from '@/types';
 
+import { extractVariableIndices } from './template-validators';
+
 /**
  * Mapeamento de variáveis — cada placeholder do template (pela chave,
  * normalmente "1", "2", …) é resolvido no momento do envio. `field`
  * aponta para um campo nativo do contato (name/phone/email/company);
  * `custom_field` aponta para uma linha de `contact_custom_values`
  * chaveada pelo `custom_fields.id` guardado em `value`.
+ *
+ * `fallback` vale para `field` e `custom_field`: é o texto usado quando o
+ * contato não tem o campo preenchido. Em `static` é ignorado.
  */
-export type VariableMapping =
+export type VariableMapping = { fallback?: string } & (
   | { type: 'static'; value: string }
   | { type: 'field'; value: string }
-  | { type: 'custom_field'; value: string };
+  | { type: 'custom_field'; value: string }
+);
 
 /** contactId → (customFieldId → valor). */
 export type CustomValueIndex = Map<string, Map<string, string>>;
@@ -49,6 +55,7 @@ export function resolveVariables(
     const v = variables[key];
     if (v.type === 'static') return v.value;
 
+    let resolved: string | undefined;
     if (v.type === 'field') {
       const fieldMap: Record<string, string | undefined> = {
         name: contact.name,
@@ -56,12 +63,41 @@ export function resolveVariables(
         email: contact.email,
         company: contact.company,
       };
-      return fieldMap[v.value] ?? '';
+      resolved = fieldMap[v.value];
+    } else {
+      resolved = customValues?.get(v.value);
     }
 
-    // custom_field
-    return customValues?.get(v.value) ?? '';
+    if (resolved?.trim()) return resolved;
+    // Vai como digitado (sem trim): um espaço à esquerda pode ser
+    // proposital quando o template não tem um antes do `{{N}}`.
+    return v.fallback?.trim() ? v.fallback : '';
   });
+}
+
+/**
+ * A Meta recusa parâmetro de corpo vazio com um `131008` genérico. Devolve
+ * o motivo legível quando algum está em branco, para o envio nem sair;
+ * `null` quando todos estão preenchidos.
+ *
+ * Sem `template` (linha local ausente) confere todos os `params`; com ela,
+ * só os que o corpo usa — os excedentes são descartados no envio.
+ * Parâmetro FALTANDO não é tratado aqui: `buildSendComponents` já recusa.
+ */
+export function emptyVariableError(
+  params: readonly unknown[],
+  template: { body_text?: string | null } | null | undefined
+): string | null {
+  const count = template?.body_text
+    ? extractVariableIndices(template.body_text).length
+    : params.length;
+  const index = params
+    .slice(0, count)
+    .findIndex((p) => !String(p ?? '').trim());
+  if (index === -1) return null;
+  // Sem prefixo `(#N)`: não é erro da Meta (`meta-errors.ts` o reconhece
+  // pelo texto).
+  return `Not sent: template variable {{${index + 1}}} is empty for this recipient.`;
 }
 
 /**

@@ -52,6 +52,7 @@ import { isMessageTemplate } from '@/lib/whatsapp/template-row-guard';
 import {
   fetchCustomValueIndex,
   resolveVariables,
+  emptyVariableError,
   usesCustomFields,
   type CustomValueIndex,
   type VariableMapping,
@@ -262,6 +263,19 @@ export async function sendBroadcastTest(
       contact,
       customValueIndex.get(contact.id)
     );
+
+    // O teste recusa o mesmo que o disparo recusaria.
+    const emptyVariable = emptyVariableError(params, templateForSend);
+    if (emptyVariable) {
+      results.push({
+        contactId,
+        name: contact.name ?? null,
+        phone: contact.phone,
+        status: 'failed',
+        error: emptyVariable,
+      });
+      continue;
+    }
 
     try {
       const sent = await sendTemplateMessage({

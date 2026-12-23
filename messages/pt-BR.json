@@ -1906,6 +1906,11 @@
           "title": "Erro no envio do template",
           "description": "O template está pausado ou rejeitado, falta uma variável, ou o idioma usado está errado.",
           "action": "Sincronizar o status do template (Aprovado/Pausado/Rejeitado) diariamente e revisar as variáveis enviadas."
+        },
+        "empty_variable": {
+          "title": "Variável do template vazia",
+          "description": "O contato não tem o campo usado pelo template e não há valor reserva. A mensagem não foi enviada.",
+          "action": "Preencher o campo do contato ou informar um valor reserva no disparo."
         }
       }
     },
@@ -2086,7 +2091,10 @@
             "whatsapp_invalid": "Número morto",
             "not_found": "Não encontrado"
           }
-        }
+        },
+        "fallbackLabel": "Se o campo estiver vazio, usar",
+        "fallbackPlaceholder": "ex.: cliente",
+        "fallbackHint": "Sem valor reserva, contatos com esse campo vazio não recebem a mensagem."
       },
       "scheduleSend": {
         "title": "Revisar e enviar",

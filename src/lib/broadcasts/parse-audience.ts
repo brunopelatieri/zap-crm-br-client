@@ -145,15 +145,22 @@ export function parseVariableMap(
   const out: Record<string, VariableMapping> = {};
   for (const [key, value] of Object.entries(raw)) {
     if (!isRecord(value)) return null;
-    const { type, value: v } = value;
+    const { type, value: v, fallback } = value;
     if (
       typeof type !== 'string' ||
       !(VARIABLE_TYPES as readonly string[]).includes(type) ||
-      typeof v !== 'string'
+      typeof v !== 'string' ||
+      (fallback !== undefined &&
+        fallback !== null &&
+        typeof fallback !== 'string')
     ) {
       return null;
     }
-    out[key] = { type, value: v } as VariableMapping;
+    out[key] = {
+      type,
+      value: v,
+      ...(fallback?.trim() ? { fallback } : {}),
+    } as VariableMapping;
   }
   return out;
 }

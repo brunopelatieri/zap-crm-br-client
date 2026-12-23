@@ -180,7 +180,7 @@ function parseVariables(raw: unknown): VariableMap | undefined {
   const parsed = parseVariableMap(raw);
   if (!parsed) {
     throw badRequestError(
-      "'template_variables' must map each placeholder to { type: 'static' | 'field' | 'custom_field', value: string }"
+      "'template_variables' must map each placeholder to { type: 'static' | 'field' | 'custom_field', value: string, fallback?: string }"
     );
   }
   return parsed;

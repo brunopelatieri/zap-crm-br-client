@@ -41,6 +41,8 @@ type VariableType = 'static' | 'field' | 'custom_field';
 interface VariableMapping {
   type: VariableType;
   value: string;
+  /** Usado quando o campo do contato está vazio. */
+  fallback?: string;
 }
 
 type VariableMap = Record<string, VariableMapping>;
@@ -105,6 +107,16 @@ function unmappedPlaceholders(
     const mapping = variables[key];
     return !mapping || !mapping.value?.trim();
   });
+}
+
+/** Mesma precedência de `resolveVariables`: campo, reserva, `{{N}}`. */
+function filledOr(
+  value: string | undefined,
+  fallback: string | undefined,
+  placeholder: string
+): string {
+  if (value?.trim()) return value;
+  return fallback?.trim() ? fallback : placeholder;
 }
 
 type HeaderMediaError = 'missing' | 'invalid' | null;
@@ -256,9 +268,17 @@ function VariantForm({
             email: contact.email,
             company: contact.company,
           };
-          replacement = fieldMap[mapping.value] ?? placeholder;
+          replacement = filledOr(
+            fieldMap[mapping.value],
+            mapping.fallback,
+            placeholder
+          );
         } else if (mapping.type === 'custom_field' && mapping.value) {
-          replacement = customValues.get(mapping.value) || placeholder;
+          replacement = filledOr(
+            customValues.get(mapping.value),
+            mapping.fallback,
+            placeholder
+          );
         }
       }
       text = text.replaceAll(placeholder, replacement);
@@ -351,6 +371,7 @@ function VariantForm({
                         updateVariable(key, {
                           type: val as VariableType,
                           value: '',
+                          fallback: undefined,
                         })
                       }
                     >
@@ -435,6 +456,31 @@ function VariantForm({
                     )}
                   </div>
                 </div>
+
+                {mapping.type !== 'static' && (
+                  <div className="mt-3">
+                    <label
+                      htmlFor={`fallback-${template.name}-${key}`}
+                      className="text-muted-foreground mb-1.5 block text-xs font-medium"
+                    >
+                      {t('personalize.fallbackLabel')}
+                    </label>
+                    <Input
+                      id={`fallback-${template.name}-${key}`}
+                      value={mapping.fallback ?? ''}
+                      onChange={(e) =>
+                        updateVariable(key, { fallback: e.target.value })
+                      }
+                      placeholder={t('personalize.fallbackPlaceholder')}
+                      className="border-border bg-muted text-foreground placeholder:text-muted-foreground"
+                    />
+                    {!mapping.fallback?.trim() && (
+                      <p className="text-muted-foreground mt-1 text-xs">
+                        {t('personalize.fallbackHint')}
+                      </p>
+                    )}
+                  </div>
+                )}
               </div>
             );
           })}
