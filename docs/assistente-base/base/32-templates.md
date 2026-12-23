@@ -10,7 +10,7 @@ O canal WhatsApp QRCode não usa templates. Palavras que o cliente usa: modelo, 
 
 Os templates ficam em "Configurações" → "Templates", na tela "Templates de mensagem". Nela estão os botões "Sincronizar da Meta" e "Novo template".
 
-Só o Proprietário e o Admin têm permissão para gerenciar templates: criar, editar, excluir e sincronizar. Atendente e Visualizador abrem a tela, mas não têm essa permissão e não devem usar esses botões. O Atendente pode enviar templates aprovados pela Caixa de entrada.
+Só o Proprietário e o Admin têm permissão para gerenciar templates: criar, editar, excluir e sincronizar. Atendente e Visualizador só consultam a lista, com o aviso "Apenas proprietários e administradores podem criar, sincronizar, editar ou excluir templates." O Atendente pode enviar templates aprovados pela Caixa de entrada.
 
 Antes de tudo, é preciso ter um número do WhatsApp oficial conectado com o ID da conta do WhatsApp Business.
 
@@ -99,7 +99,7 @@ Causa: a lista mostra os templates que o seu usuário criou ou sincronizou por �
 
 Como resolver:
 
-1. Clique em "Sincronizar da Meta".
+1. Se você é Proprietário ou Admin, clique em "Sincronizar da Meta". Atendente e Visualizador não sincronizam; os templates aprovados aparecem para quem envia pela Caixa de entrada.
 2. Se você usa mais de um número, escolha antes a conta do WhatsApp Business certa.
 
 Para enviar, a Caixa de entrada e os disparos mostram os templates aprovados da conta.

@@ -112,7 +112,7 @@ A sua resposta aparece junto do trecho da mensagem citada, para o contato entend
 2. Clique em "Reagir".
 3. Escolha um dos seis emojis: joinha, coração, risada, surpresa, tristeza ou mãos juntas.
 
-Para tirar a sua reação, clique de novo na mesma reação. Escolher outro emoji substitui o anterior. Não há um seletor com todos os emojis para reação. Só é possível reagir a mensagens que já foram enviadas ao WhatsApp. Mensagens apagadas não aceitam reação.
+Para tirar a sua reação, clique de novo na mesma reação. Escolher outro emoji substitui o anterior. Não há um seletor com todos os emojis para reação. Só é possível reagir a mensagens que já foram enviadas ao WhatsApp. Mensagens apagadas não aceitam reação. O Visualizador não reage nem envia.
 
 ## Copiar texto e favoritar uma mensagem
 
