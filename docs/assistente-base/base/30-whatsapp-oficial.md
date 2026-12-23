@@ -171,7 +171,7 @@ Sintoma: ao salvar, aparece um aviso em inglês de que o número já está ligad
 
 Causa: cada número oficial só pode estar conectado a uma conta do ZAP CRM BR por vez.
 
-Como resolver: se o número é seu e está em uma conta antiga, entre nela como Proprietário ou Admin, vá em "Configurações" → "WhatsApp" e remova o número. Depois salve na conta atual. Se você não tem acesso à outra conta, fale com o suporte.
+Como resolver: se o número é seu e está em uma conta antiga, entre nela como Proprietário ou Admin, vá em "Configurações" → "WhatsApp" e remova o número. Isso só libera o número quando ele nunca teve conversas naquela conta. Se havia conversas, ele é apenas desativado e continua preso lá: fale com o suporte. Sem acesso à outra conta, também fale com o suporte.
 
 ## O token salvo não pode ser descriptografado
 
@@ -218,16 +218,15 @@ Cada número da lista tem um status:
 - "Desconectado": o número não está ativo. Abra "Editar" e salve as credenciais de novo.
 - "Conectando": configuração em andamento. Use "Diagnosticar".
 - "Erro": a Meta recusou a credencial. Gere um token novo e salve.
-- "Desativado": número removido com histórico preservado.
 
-Se aparecer "Telefone ainda não confirmado", clique em "Diagnosticar" para buscá-lo na Meta.
+Um número removido que tinha conversas fica desativado e sai da lista. Se aparecer "Telefone ainda não confirmado", clique em "Diagnosticar" para buscá-lo na Meta.
 
 ## Como remover um número do WhatsApp oficial
 
 1. Em "Configurações" → "WhatsApp", na lista, clique no ícone de lixeira do número. Com um número só, use "Redefinir configuração".
 2. Confirme no aviso do navegador.
 
-Se o número nunca teve conversas, ele é excluído. Se tem histórico, as credenciais são apagadas e o número é desativado: as conversas continuam, mas ele não envia nem recebe. Só Proprietário e Admin podem remover.
+Se o número nunca teve conversas, ele é excluído. Se tem histórico, o token, o token de verificação e o "App Secret" são apagados e o número é desativado: as conversas continuam, mas ele não envia nem recebe. Só Proprietário e Admin podem remover.
 
 ## Como reativar um número oficial removido
 
@@ -236,16 +235,16 @@ Um número oficial removido que tinha conversas é desativado, e deixa de aparec
 Para reativar:
 
 1. Abra "Configurações" → "WhatsApp". Se houver outro número, clique em "Conectar outro número".
-2. Informe o mesmo "ID do número de telefone" de antes, com o token e os demais dados.
+2. Informe o mesmo "ID do número de telefone", o token de acesso, o token de verificação e, se usa app próprio, o "App Secret".
 3. Clique em "Salvar configuração".
 
-O ZAP CRM BR reaproveita o número antigo, com as conversas. Se o plano não tiver vaga, a reativação é recusada.
+O número antigo volta com as conversas. Sem vaga no plano ele não volta, mesmo que a tela mostre mensagem de sucesso: confira se ele aparece e veja "Plano e uso".
 
 ## Redefinir configuração apaga as conversas?
 
-O botão "Redefinir configuração" apaga as credenciais salvas do número, para você digitá-las de novo. Ele não apaga o histórico: conversas, cooldown e limite de envio são preservados quando há conversas. Se o número não tem nenhuma conversa, ele é removido por completo.
+O botão "Redefinir configuração" não apaga conversas. Com histórico, o número é desativado: conversas, cooldown e limite de envio ficam, mas o token, o token de verificação e o "App Secret" são apagados. Sem nenhuma conversa, o número é removido por completo.
 
-A confirmação aparece em inglês. Enquanto você não salvar as credenciais novas, o número não envia nem recebe. Se o objetivo é só trocar o token, não precisa redefinir: digite o token novo e salve.
+A confirmação aparece em inglês. O número só volta a enviar e receber quando você salvar de novo o mesmo ID do número de telefone, com as credenciais, e o plano precisa ter vaga. Para só trocar o token, não redefina: digite o token novo e salve.
 
 ## Como trocar o token que expirou
 
