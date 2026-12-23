@@ -1,0 +1,438 @@
+{
+  "documentos": [
+    {
+      "arquivo": "base/01-visao-geral-e-menu.md",
+      "etiquetas": [
+        "visao-geral",
+        "menu",
+        "navegacao",
+        "o-que-nao-faz",
+        "canais"
+      ],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/02-primeiros-passos.md",
+      "etiquetas": [
+        "cadastro",
+        "login",
+        "senha",
+        "primeiros-passos",
+        "convite"
+      ],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/03-painel-inicial-e-atividades.md",
+      "etiquetas": [
+        "painel",
+        "metricas",
+        "graficos",
+        "atividades",
+        "auditoria"
+      ],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/04-configuracoes-gerais.md",
+      "etiquetas": [
+        "configuracoes",
+        "perfil",
+        "senha",
+        "aparencia",
+        "idioma",
+        "moeda",
+        "respostas-rapidas"
+      ],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/05-notificacoes.md",
+      "etiquetas": ["notificacoes", "avisos", "email", "presenca", "webhook"],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/06-privacidade-e-seguranca.md",
+      "etiquetas": ["privacidade", "seguranca", "lgpd", "dados", "papeis"],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/07-glossario.md",
+      "etiquetas": [
+        "glossario",
+        "termos",
+        "sinonimos",
+        "conceitos",
+        "vocabulario"
+      ],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/10-caixa-de-entrada-conversas.md",
+      "etiquetas": [
+        "caixa de entrada",
+        "conversas",
+        "atendimento",
+        "filtros",
+        "contatos"
+      ],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/11-caixa-de-entrada-mensagens.md",
+      "etiquetas": [
+        "caixa de entrada",
+        "mensagens",
+        "anexos",
+        "audio",
+        "apagar",
+        "exportar",
+        "ia"
+      ],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/12-janela-24h-e-reengajamento.md",
+      "etiquetas": [
+        "janela de 24 horas",
+        "template",
+        "reengajamento",
+        "canais",
+        "automacoes"
+      ],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/13-atribuicao-e-quadro.md",
+      "etiquetas": [
+        "atribuicao",
+        "fila",
+        "quadro",
+        "transferencia",
+        "ia",
+        "supervisao"
+      ],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/20-contatos-cadastro-etiquetas-campos.md",
+      "etiquetas": [
+        "contatos",
+        "etiquetas",
+        "campos personalizados",
+        "consentimento",
+        "excluir contato"
+      ],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/21-importar-e-exportar-contatos.md",
+      "etiquetas": [
+        "importar contatos",
+        "exportar contatos",
+        "planilha",
+        "csv",
+        "google planilhas"
+      ],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/22-telefone-brasileiro-e-checagem-de-numeros.md",
+      "etiquetas": [
+        "telefone",
+        "ddd",
+        "nono digito",
+        "numero invalido",
+        "verificar whatsapp"
+      ],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/23-area-do-contato.md",
+      "etiquetas": [
+        "area do contato",
+        "portal do cliente",
+        "codigo de acesso",
+        "palavra-chave senha"
+      ],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/24-funis-e-negocios.md",
+      "etiquetas": [
+        "funil de vendas",
+        "negocios",
+        "kanban",
+        "moeda",
+        "ganho e perdido"
+      ],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/25-formularios-de-captacao.md",
+      "etiquetas": [
+        "formularios",
+        "captacao de leads",
+        "link e qr code",
+        "respostas",
+        "incorporar no site"
+      ],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/30-whatsapp-oficial.md",
+      "etiquetas": [
+        "whatsapp oficial",
+        "cloud api",
+        "webhook",
+        "credenciais",
+        "numeros"
+      ],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/31-whatsapp-qrcode.md",
+      "etiquetas": [
+        "whatsapp qrcode",
+        "instancia",
+        "pareamento",
+        "envio frio",
+        "canal nao oficial"
+      ],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/32-templates.md",
+      "etiquetas": [
+        "templates",
+        "modelo de mensagem",
+        "aprovacao meta",
+        "categorias",
+        "variaveis"
+      ],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/33-limites-e-cobranca-da-meta.md",
+      "etiquetas": [
+        "cobranca meta",
+        "limite de envio",
+        "tier",
+        "erros meta",
+        "131042"
+      ],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/40-disparos-criar-e-audiencia.md",
+      "etiquetas": ["disparos", "campanha", "audiencia", "planilha", "triagem"],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/41-disparos-agendar-status-e-erros.md",
+      "etiquetas": [
+        "disparos",
+        "agendamento",
+        "status",
+        "erros meta",
+        "relatorio"
+      ],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/42-disparos-teste-ab-e-rascunho.md",
+      "etiquetas": ["disparos", "teste a/b", "rascunho", "editar campanha"],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/43-automacoes.md",
+      "etiquetas": [
+        "automacoes",
+        "gatilhos",
+        "condicoes",
+        "janela de 24h",
+        "registros"
+      ],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/44-fluxos.md",
+      "etiquetas": ["fluxos", "chatbot", "botoes", "menu", "transferencia"],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/45-agendamentos-que-nao-disparam.md",
+      "etiquetas": [
+        "agendamento",
+        "nao disparou",
+        "automacao",
+        "aguardar",
+        "janela de 24h"
+      ],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/50-agentes-de-ia-configurar.md",
+      "etiquetas": [
+        "agente de ia",
+        "resposta automatica",
+        "chave de api",
+        "rascunho",
+        "playground"
+      ],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/51-base-de-conhecimento-da-conta.md",
+      "etiquetas": [
+        "base de conhecimento",
+        "documentos",
+        "indexacao",
+        "embeddings",
+        "perguntas e respostas"
+      ],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/52-ferramentas-e-ajuste-do-agente.md",
+      "etiquetas": [
+        "ferramentas do agente",
+        "ferramentas http",
+        "ajuste",
+        "exemplos",
+        "avaliacao"
+      ],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/53-webhooks.md",
+      "etiquetas": [
+        "webhooks",
+        "integracao",
+        "repetidor da meta",
+        "webhook de entrada",
+        "log de webhook"
+      ],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/54-api-publica.md",
+      "etiquetas": [
+        "api publica",
+        "chave de api",
+        "permissoes",
+        "limites de requisicao",
+        "integracao"
+      ],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/55-mcp-e-n8n.md",
+      "etiquetas": [
+        "mcp",
+        "claude desktop",
+        "n8n",
+        "integracao",
+        "automacao externa"
+      ],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/60-equipe-e-papeis.md",
+      "etiquetas": ["equipe", "membros", "papeis", "convite", "permissoes"],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/61-planos-cotas-e-vencimento.md",
+      "etiquetas": ["plano", "cota", "limite", "pagamento", "vencimento"],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/62-conta-bloqueada-ou-suspensa.md",
+      "etiquetas": [
+        "bloqueio",
+        "acesso suspenso",
+        "suspenso",
+        "login",
+        "suporte"
+      ],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/63-excluir-conta-e-dados.md",
+      "etiquetas": [
+        "excluir conta",
+        "exportar",
+        "apagar dados",
+        "sair",
+        "lgpd"
+      ],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/64-o-assistente-virtual.md",
+      "etiquetas": ["assistente", "ajuda", "suporte", "privacidade", "limites"],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/faq-caixa-de-entrada.md",
+      "etiquetas": [
+        "perguntas frequentes",
+        "caixa de entrada",
+        "atendimento",
+        "janela de 24 horas",
+        "atribuicao"
+      ],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/faq-canais-e-templates.md",
+      "etiquetas": [
+        "perguntas frequentes",
+        "whatsapp",
+        "qrcode",
+        "templates",
+        "meta"
+      ],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/faq-contatos-e-funis.md",
+      "etiquetas": [
+        "contatos",
+        "funil",
+        "formularios",
+        "area do contato",
+        "perguntas frequentes"
+      ],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/faq-disparos-e-automacoes.md",
+      "etiquetas": ["perguntas frequentes", "disparos", "automacoes", "fluxos"],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/faq-equipe-e-planos.md",
+      "etiquetas": ["equipe", "plano", "acesso", "perguntas frequentes"],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/faq-ia-e-integracoes.md",
+      "etiquetas": [
+        "perguntas frequentes",
+        "agente de ia",
+        "api",
+        "webhooks",
+        "n8n",
+        "mcp"
+      ],
+      "publico": "all"
+    },
+    {
+      "arquivo": "base/faq-primeiros-passos.md",
+      "etiquetas": ["faq", "primeiros-passos", "login", "senha", "painel"],
+      "publico": "all"
+    }
+  ]
+}
