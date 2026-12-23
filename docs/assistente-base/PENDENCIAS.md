@@ -1,96 +1,69 @@
-# Pendências da base do assistente (G-1 a G-9)
+# Pendências: o que só o mantenedor responde
 
-Rascunho de 2026-12-10, atualizado em 2026-12-11 (a seção 1 registra a passada de verificação no código). Reúne o que **não foi possível confirmar** no código, nos `docs/` ou nos dicionários de mensagens, o que o código contradiz no F0, e as decisões que só o mantenedor toma. Regra aplicada: nenhum guia inventa comportamento, número de limite, preço ou prazo. O que ficou sem lastro está marcado `[VERIFICAR]` no guia e listado aqui, com o arquivo onde conferir.
+Não carregar na base. Atualizado em 2026-12-23. Enquanto não houver resposta, a base **não afirma nada** sobre o assunto e o assistente encaminha ao suporte.
 
-Como usar: resolva cada item, **apague a marca no guia** (ou apague o trecho) e só então carregue o guia na base (veja o [`README.md`](./README.md)). Atualize a linha correspondente da [avaliação](./avaliacao-30-perguntas.md) quando a resolução mudar a resposta.
+Ao responder: edite o documento citado (ou preencha o [modelo de suporte e política comercial](./modelos/suporte-e-politica-comercial.md)), rode o script de carga e ajuste o caso correspondente na avaliação.
 
-## 1. Marcações `[VERIFICAR]` (21 no total: 16 resolvidas no código, 5 abertas para o mantenedor)
+## Primeiro: sem isto o assistente encaminha muita coisa
 
-Passada de 2026-12-11. Classe **(a)** = fato verificável no código: o guia foi editado com o fato e a marca apagada. Classe **(b)** = decisão do mantenedor ou regra da Meta: a marca **continua** no guia e a pergunta está pronta para você responder. O banco `vn` não foi consultado.
+1. **Suporte:** qual o canal oficial (e-mail, WhatsApp), o horário e se há prazo de resposta a informar? O `support_email` da plataforma está preenchido? Vale também para quem não consegue entrar ou perdeu o e-mail de login. (02, 61, 62, 64)
+2. **Preço e pagamento:** formas de pagamento, quem emite a cobrança, nota fiscal, desconto, reembolso e cancelamento. (61)
+3. **Vencimento:** há carência? O cliente é avisado? Hoje não achei e-mail de aviso para ele. (61)
+4. **Planos:** existe período de teste? Qual o prazo de aprovação de uma troca de plano e de revisão de um bloqueio? (61, 62)
+5. **Recursos por plano:** área do contato, formulários, Fluxos e Disparos valem em quais planos? O painel não bloqueia Fluxos e Disparos (só a API), e "API pública" e "Webhooks de saída" aparecem nos planos sem bloqueio no código. É intencional? (43, 44, 54, 61)
+6. **Titularidade:** como o cliente pede a troca de Proprietário? Não há tela. (60)
 
-Depois de responder cada item (b), edite o guia (apague a marca e escreva a resposta), rode o comando da etapa 4.1 do [roteiro](../roteiro-configuracao-assistente.md) e só então carregue o guia (veja o [`README.md`](./README.md)). Atualize a linha da [avaliação](./avaliacao-30-perguntas.md) quando a resposta mudar.
+## Privacidade, dados e LGPD
 
-### 1.1. Classe (b): abertas, com a pergunta para o mantenedor
+7. Política de privacidade, onde os dados ficam, backup e restauração: o que o suporte pode prometer a quem apagou algo sem querer? (06, 20, 24)
+8. Prazos reais de retenção em produção, o que a equipe da plataforma consegue ver e quem é o encarregado (LGPD). A auditoria de exclusão guarda o e-mail do titular. (06, 63)
+9. Formulários criam contato antes do envio completo, e a área do contato tem texto de termos: há texto legal aprovado? (23, 25)
+10. Texto sobre os dados enviados ao provedor de inteligência artificial. (50, 64)
+11. O Atendente pode excluir contato, apagando conversas de outros atendentes, e vê a base inteira de contatos. É intencional? (20, 60)
 
-| Guia | Marca (resumo)                                           | Pergunta objetiva                                                                                                                                                                                                                                                  | Por que não foi resolvida                                                                                                                                                                  |
-| ---- | -------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| G-2  | Qual categoria escolher (Marketing, Utility)            | O assistente deve orientar a escolher a categoria e explicar o efeito no custo, ou sempre mandar para o suporte? Se orientar, qual é o texto aprovado por você (com base na documentação atual da Meta)?                                                            | É política e preço da Meta, não do código. `template-manager.tsx` não traz ajuda de categoria e não há texto em `messages/pt-BR.json` (busca por "Utility"/"categoria" só acha rótulos).    |
-| G-2  | Como recuperar um template Desativado                    | O que o cliente deve fazer com um template Desativado: criar outro com nome novo, abrir recurso na Meta, ou falar com o suporte? Escreva a frase.                                                                                                                  | A tela só mostra o selo, sem ação (`src/lib/template-status.ts:48`; **Reenviar** só aparece em Rejeitado e Pausado, `template-manager.tsx:908`). A regra de recuperação é da Meta.        |
-| G-2  | Orientação de redação por motivo de rejeição             | Quer uma lista curta de motivos comuns de rejeição e correções (você aprova o texto), ou o assistente só repete o motivo do cartão e manda conferir variáveis, idioma e imagem, como já está?                                                                       | O motivo vem da Meta e é exibido como veio; o repositório não tem texto próprio.                                                                                                           |
-| G-7  | Prazo de aprovação das solicitações de plano             | Qual é o prazo que o assistente pode informar para uma solicitação de troca de plano (por exemplo "até 1 dia útil"), ou ele não deve citar prazo e só mandar falar com o suporte?                                                                                  | Política do operador. O código só grava a solicitação "aguardando o operador" (`src/app/api/account/plan/route.ts:44-48`) e não define prazo.                                              |
-| G-9  | Contato oficial de suporte                               | Qual é o canal oficial de suporte aos clientes (e-mail, WhatsApp) e o horário? Se a resposta for "só o e-mail da tela", apague a frase "procure o contato de suporte que você recebeu ao contratar" e deixe só "entre em contato com quem administra este servidor". | O e-mail vem de `platform_settings.support_email`, que é dado do banco por ambiente (`src/app/blocked/page.tsx:78-80`); sem ele a tela diz "entre em contato com quem administra este servidor". |
+## WhatsApp e Meta
 
-### 1.2. Classe (a): resolvidas no código
+12. Quando o cliente precisa de App ID e App Secret próprios? (30)
+13. O assistente orienta a escolha entre Marketing e Utility? A base traz só a regra geral, **sem confirmação no código**. (32)
+14. Template "Desativado": criar outro, recurso na Meta ou suporte? (32)
+15. Regra de aumento de tier e verificação de empresa: falar ou não? (33)
+16. Mesmo número nos dois canais: pode? (30, 31)
+17. Grupos no QRCode são atendidos? Há a opção de ignorar grupos. (31)
+18. O monitor de cobrança da Meta está ligado em produção? (05, 33)
 
-| Guia | Marca (resumo)                                         | Resolução aplicada no guia                                                                                                                                                                                         | Evidência                                                                                                                                                                                                                                             |
-| ---- | ------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| G-1  | Painel "Status de envio e consumo" ligado?             | O passo foi condicionado à tela: o alerta e o botão **Já regularizei** vivem no cartão **Status de envio e consumo**; se o cartão não aparece, regularizar direto na Meta. Vale com a flag ligada ou desligada.    | `whatsapp-billing-card.tsx:199` (flag desligada: o cartão some), `:370` (botão só com pagamento pendente e papel com edição); `supabase/migrations/086_whatsapp_billing_monitor.sql:252` (padrão `FALSE`). **Confira o valor no `vn` quando quiser.** |
-| G-3  | Onde cancelar um disparo agendado                      | Não existe botão Cancelar na lista nem no disparo; a mensagem da tela é imprecisa. O caminho é **Excluir** no detalhe.                                                                                             | `messages/pt-BR.json:1959` (texto "Cancele-a na lista"); `src/app/(dashboard)/broadcasts/[id]/page.tsx:266-283,520-537` (Excluir, só desativado em Enviando); `broadcasts/page.tsx` não tem ação de excluir nem cancelar.                              |
-| G-3  | Plano sem "Disparos em massa" bloqueia pela tela?      | Não bloqueia: a tela de Disparos não confere o recurso.                                                                                                                                                            | `grep` de `broadcasts_enabled` em `src` e `supabase/migrations`: só `src/app/api/v1/broadcasts/route.ts:140`, `src/lib/api/v1/broadcasts.ts:84` e `plan-feature.ts` (API pública, modo não estrito). `src/app/api/broadcasts/send/route.ts` não confere plano. |
-| G-3  | "Plano suspenso" × "Acesso suspenso"; Pagamento pendente | São mecanismos diferentes. Acesso suspenso (`blocked_at`) bloqueia tudo; o status **Suspenso** e **Pagamento pendente** são só sinalização.                                                                         | `src/lib/platform/blocked.ts` (bloqueio só por `blocked_at`); `src/lib/plans/gate.ts` e `limits.ts` não leem `status`; `docs/guia-operacao-planos-e-quotas.md:349-363` (§6.4); `docs/prd-061-…md:392` (D-7); `supabase/migrations/069*.sql:124-125`.   |
-| G-4  | Excluir funil: "arquivar" ou apagar?                   | Os negócios são apagados junto com o funil; o guia diz que a janela fala em "arquivar" mas na prática é definitivo.                                                                                               | `supabase/migrations/001_initial_schema.sql:270` (`deals.pipeline_id … ON DELETE CASCADE`; nenhuma migração posterior o altera); `messages/pt-BR.json:1611`; `src/components/pipelines/pipeline-settings.tsx:173,187`.                                |
-| G-4  | O Atendente enxerga todos os contatos?                 | Sim: o filtro da aba Contatos do Inbox é só atalho, não restrição.                                                                                                                                                 | `supabase/migrations/017_account_sharing.sql:418` (`contacts_select` = `is_account_member`), `:475` (`deals_insert` exige Atendente ou superior); `src/components/inbox/contacts-directory.tsx:42` ("D2 FECHADA"); `messages/pt-BR.json:737`.           |
-| G-4  | Suspensão bloqueia criar negócio?                      | O status Suspenso não bloqueia; a tela Acesso suspenso bloqueia o painel inteiro. Não há gatilho de cota para `deals`.                                                                                             | `src/components/plan/plan-panel.tsx:126-128`; `supabase/migrations/067_plans_and_quotas.sql:380-416` (cota de contatos); `069*.sql:124-125`. Nenhuma checagem de `suspended` além de exibição e troca de plano (`self-service.ts:131`).             |
-| G-5  | Painel de Disparos respeita "Disparos em massa"?       | Não respeita; só a API pública confere.                                                                                                                                                                            | Mesma evidência do G-3 (segunda linha); `src/lib/api/v1/plan-feature.ts:10-25` (modo não estrito).                                                                                                                                                    |
-| G-5  | Excluir é o caminho para cancelar um agendado?         | Sim, é o único pela tela; apaga o disparo e os destinatários. Pela API pública existe cancelar (volta para Rascunho).                                                                                              | `[id]/page.tsx:266-283`; `src/app/api/v1/broadcasts/[id]/cancel/route.ts:1-10`.                                                                                                                                                                       |
-| G-6  | Botões do editor de Fluxos em inglês                   | Confirmado: continuam em inglês; o guia cita os rótulos como aparecem. A tradução futura continua sendo decisão de produto (seção 2, item 9).                                                                      | `src/components/flows/header.tsx:80,93,105,117,131,150,159` (textos fixos).                                                                                                                                                                           |
-| G-6  | Painel de Fluxos respeita "Flows"?                     | Não respeita; só a API pública confere.                                                                                                                                                                            | `src/lib/api/v1/flows.ts:53`; `docs/context/flows.md:19` ("não há gate dela no código de flows").                                                                                                                                                     |
-| G-7  | O aviso de vencimento chega ao cliente?                | Não por e-mail nem na tela: vai para a equipe da plataforma e, se a conta tiver webhook de saída assinando o evento, para ele.                                                                                    | `src/lib/plans/lifecycle.ts:202-250` (`dispatchWebhookEvent` + `emitSystemEvent` com `ownerEmail: null`); `src/lib/webhooks/events.ts:22-47`.                                                                                                          |
-| G-7  | Suspenso bloqueia envio e criação?                     | Não: é só sinalização, e o texto da tela está mais forte que o código. O guia cita o texto e diz o que acontece na prática. A decisão de corrigir texto ou comportamento fica na seção 3, item 14.                  | `messages/pt-BR.json:244`, `plan-panel.tsx:126`; `docs/guia-operacao-planos-e-quotas.md:358-363`, `:559`.                                                                                                                                              |
-| G-7  | Recursos de um plano sob medida                        | A tela só lista recursos nos cartões do catálogo (planos públicos e ativos); plano sob medida não aparece, e as barras de uso mostram só limites. O guia manda perguntar ao suporte.                               | `src/app/api/account/plan/route.ts:39` (`is_public`), `plan-catalog.tsx:143-215`; `plan-usage-bars.tsx` não lê `features`.                                                                                                                            |
-| G-8  | Existe tela para transferir a titularidade?            | Não existe: nada no cliente chama a rota, e a lista de membros diz que a transferência "chega depois". O guia afirma que não há tela. Como o suporte faz a transferência está na seção 3, item 6.               | `grep` de `transfer-ownership` em `src`: só a rota (`src/app/api/account/transfer-ownership/route.ts`), `use-can.ts:28,61` e `members/[userId]/route.ts:79`; `members-tab.tsx:428`.                                                                  |
-| G-9  | A mensagem do login é o mesmo bloqueio?                | Não: o bloqueio da plataforma deixa entrar e mostra a tela Acesso suspenso; a mensagem do login vem do serviço de login (código `user_banned`). O guia diz isso e manda falar com o suporte.                       | `src/lib/auth/error-messages.ts:22`; `src/app/blocked/page.tsx:67-69` (o bloqueio redireciona para a tela, não recusa o login); nenhum `ban_duration`/`banned_until` em `src` ou `supabase`.                                                           |
+## Comportamento do produto (confirmar antes de o assistente explicar)
 
-## 2. Onde o código contradiz o F0 ou a interface contradiz o código
+19. Resposta de cliente em conversa encerrada não a reabre: é intencional? (10)
+20. O sistema não envia "visto" (no QRCode há opção na instância): como explicar? (11)
+21. Não há como iniciar pela tela uma conversa de texto livre em QRCode com contato novo. Confirmar. (12)
+22. Disparo preso em "Enviando" e agendamentos parados: qual o procedimento de suporte? Quando o processamento volta, os atrasados devem sair (há risco de envio em dobro)? (41, 45)
+23. Reengajamento e horários dependem do agendador e do fuso do servidor: confirmar o fuso. (43, 45)
+24. Criar cancelar e duplicar disparo, ou corrigir as telas que citam essas ações? (41)
+25. Fluxo "Somente manual": remover o gatilho ou criar botão de iniciar? (44)
+26. "Rodízio": corrigir ou remover? (13, 43)
+27. Conta nova nasce em dólar: trocar o padrão para real? (04, 24)
+28. Link pessoal de formulário só existe via API: ganha botão? (25)
+29. "Sair" encerra a sessão em todos os aparelhos: é o desejado? (02)
+30. Modelos de e-mail de confirmação e de redefinição de senha (Supabase): revisados? (02)
 
-Os guias seguem o **código**. O mantenedor decide se corrige o produto, o texto da tela ou o F0.
+## Integrações
 
-1. **Passos de Automação (F0 G-6 §3).** O F0 lista "mudar etapa do funil" e "chamar a IA". Não existem. Os 13 passos reais: Enviar mensagem, Enviar botões, Enviar lista, Enviar template, Adicionar etiqueta, Remover etiqueta, Atribuir conversa, Atualizar campo do contato, Criar negócio, Aguardar, Condição (Se/Senão), Enviar webhook e Encerrar conversa. O guia diz que os dois passos não existem. Fonte: `src/types/index.ts`.
-2. **Prioridade da IA sobre automação (F0 G-6 §5).** O F0 diz que o agente só responde quando nenhuma automação ativa casa. O código é mais amplo: a IA da conta fica quieta se existir **qualquer** automação ativa de "Nova mensagem recebida" ou de palavra-chave, casando ou não; e também quando um Fluxo trata a mensagem. Fonte: `src/lib/ai/auto-reply.ts`, `src/lib/channels/ingest.ts`.
-3. **Mover etapa não dispara nada (F0 G-4 §6).** Não há gatilho de automação por mudança de etapa. O negócio também não tem etiquetas nem campos personalizados próprios (só o contato). Decisão do dono: lacuna desejada?
-4. **Status de template (F0 G-2).** A interface diz "Pendente" e "Exclusão pendente", não "em análise" e "em exclusão". Categorias no formulário aparecem em inglês (Marketing, Utility, Authentication); só o painel de consumo usa "Utilidade" e "Autenticação". Os guias usam os rótulos da interface.
-5. **Cota de disparos (F0 G-3).** Não existe cota mensal de disparos em Plano e uso; existem o recurso "Disparos em massa", o limite de contatos e o limite por disparo da Meta (por disparo, não saldo diário).
-6. **Disparo agendado fora do horário × automação por horário.** O disparo é adiado e segue **Agendado**; a automação "Baseado em horário" fora do horário não é adiada, espera a próxima ocorrência. Disparo acima do limite da Meta volta a **Agendado** e é tentado a cada hora; só falha de canal, template inexistente ou audiência vazia levam a **Falhou**.
-7. **Tela de bloqueio.** O F0 fala em "conta bloqueada"; o título real é **Acesso suspenso**, que se confunde com o status **Suspenso** do plano. O G-9 explica a diferença.
-8. **Plano e uso só aparece no menu com o interruptor de quotas ligado.** Os guias dizem "veja em Plano e uso" sem essa ressalva. Conferir `showPlanLink` em `src/components/layout/sidebar.tsx`.
-9. **Textos da interface a corrigir (afetam o que o cliente lê):**
-   - "wacrm" em `Settings.whatsapp.registered`, `Settings.templates.deleteLocalDesc`, `Settings.invite.whatsappMessage` e na mensagem 409 da API de configuração do WhatsApp.
-   - Avisos fixos em inglês em `src/components/settings/whatsapp-config.tsx` (por exemplo "Saved, but Meta couldn't register the number"), sem tradução em `messages/`.
-   - O erro "Member limit reached (x/y)" chega em inglês ao convidar membro.
-   - `Inbox.page.viewerChatEmpty` diz "Leitor", mas o papel se chama **Visualizador**.
-   - A tela de QRCode "não configurado" mostra nomes de variáveis de ambiente ao usuário final (`Settings.whatsappQrcode.notConfiguredDesc`). O guia manda falar com o suporte e não repete os nomes.
-   - `Broadcasts.audience.triage.quotaBlockedHint` fala em "últimas 24 horas", mas a regra implementada é o limite por disparo.
-   - A mensagem de erro de disparo `template_malformed` diz "Sincronizar com a Meta" em "Ajustes"; o botão é **Sincronizar da Meta** em Configurações → Templates.
-10. **Atualização automática do status de template.** Só funciona se, na Meta, estiverem inscritos os campos de webhook de template (comentário em `src/lib/whatsapp/template-webhook.ts`). As "Instruções de configuração" da tela só mandam inscrever "messages". Decidir se a tela e o G-1 devem pedir também os campos de template.
-11. **Atendente e Visualizador em Configurações → WhatsApp.** A tela não esconde **Salvar configuração** nem **Conectar outro número**; quem barra é o banco, e não se achou a mensagem que o usuário vê. O G-1 diz que "não conseguem salvar". Conferir `src/components/settings/whatsapp-config.tsx` e `017_account_sharing.sql`.
-12. **Quem cria template.** O banco só permite Proprietário e Admin, mas a tela mostra **Novo template** a todos. O G-2 afirma "só Proprietário e Admin".
-13. **Constantes que o guia cita e que mudam sem aviso.** Validade do QR (60 segundos), horário permitido de envio (dias úteis, 9h às 20h, no fuso do navegador), limite conservador de 250 contatos por disparo quando a Meta não informa o limite, 50.000 destinatários por disparo, cooldown padrão de 7 dias (migração 050), opções de validade do convite (1, 7 e 30 dias) e os limites do assistente por pessoa (10 mensagens por minuto e 40 por dia, `src/lib/platform/assistant/limits.ts`). Se o código mudar, o guia muda junto.
+31. Publicar o servidor MCP, ou como o cliente recebe a extensão? (55)
+32. Como o cliente recebe o endereço da documentação da API? O assistente não pode escrever links. (54)
+33. Preço e serviço de instalação de integrações. (55)
+34. O fluxo de n8n versionado grava direto no banco com chave de serviço: atualizar ou retirar? (55)
+35. Disparo imediato pela API não confere janela, descadastro nem limite da Meta: intencional? (54)
+36. Testar as ferramentas do agente com chave real antes de incentivar ações. (52)
 
-## 3. Perguntas de produto que dependem do mantenedor
+## Sobre o assistente
 
-Enquanto não forem respondidas, os guias mandam "falar com o suporte" e o assistente não afirma nada sobre elas.
+37. Atendente e Visualizador devem poder usá-lo no futuro? (64)
+38. Ligar as ferramentas de diagnóstico no console (estão desligadas por padrão).
+39. Modelo: manter o Haiku 5.5 ou trocar pelo DeepSeek V4.1 Flash depois de comparar (ver o [README](./README.md)).
 
-1. **Política comercial:** preços e descontos (inclusive o anual), formas de pagamento e quem emite a cobrança, política de reembolso e de cancelamento. Alimenta o documento "Política comercial e suporte" do F0 §2.3 e §4 (pergunta 9). Sem ele, o assistente escala toda pergunta comercial (veja as perguntas 24 e 25 da avaliação).
-2. **Suporte:** canal oficial (e-mail, WhatsApp), horário, e se há prazo de resposta a informar. Nenhum guia promete SLA.
-3. **Inadimplência:** carência depois do vencimento e o que a plataforma faz ao fim dela; como o cliente é avisado do vencimento (item 2 do G-7, na seção 1).
-4. **Prazo de aprovação** das solicitações de plano e de revisão de um bloqueio.
-5. **Orientação de categoria e de rejeição de template** (G-2): o assistente deve orientar ou sempre remeter ao suporte?
-6. **Titularidade:** como o cliente transfere a conta (suporte ou tela futura)?
-7. **Papéis no assistente:** Atendente e Visualizador devem poder usar o assistente no futuro (hoje só Proprietário e Admin; R-2 da SPEC 091)?
-8. **Janela de envio:** o cliente deveria poder mudar o horário padrão de envio de forma permanente? Hoje é constante de código, com liberação por disparo; o override não exige papel especial (Atendente ou superior).
-9. **Limite de checagens da instância QRCode por dia e por hora:** o guia não cita números; decidir se o assistente deve citá-los.
-10. **Limite de 50 contatos por rodada** nas automações por horário: omitido por ser detalhe interno; decidir se o assistente deve explicar atraso em audiências grandes.
-11. **Atividades** é só para Proprietário e Admin: o Atendente não vê "A campanha foi bloqueada". Confirmar se é intencional.
-12. **Moeda padrão:** a conta nasce com `USD` (migração 021); em conta brasileira o Admin troca para BRL em Configurações → Negócios e moeda. Vale uma frase no G-4 se o mantenedor quiser.
-13. **Texto legal:** o aviso de privacidade do widget e a política de privacidade do SaaS (F0 §3.2 e §4, pergunta 13) não fazem parte desta entrega.
-14. **Plano Suspenso:** o texto de Plano e uso diz que envio e criação estão bloqueados, mas o código não bloqueia (D-7 do PRD 061). Corrigir o texto da tela (`Plan.suspendedNotice`) ou implementar o bloqueio? Enquanto não decidir, o G-7 diz que o status é só sinalização, e o G-3, o G-4 e o G-9 seguem o código.
+## Limites desta entrega
 
-## 4. Limites desta entrega
-
-- **As 30 perguntas não são reais.** O F0 não traz a lista; foram escritas a partir dos guias (veja a [avaliação](./avaliacao-30-perguntas.md)). Trocar por perguntas colhidas de clientes antes do aceite.
-- **A nota de corte da avaliação é proposta**, não decisão: o F0 não a fixa.
-- **O banco `vn` não foi consultado** (regra do `AGENTS.md`). Códigos de plano, interruptores por ambiente (monitor de cobrança, autosserviço de troca de plano, quotas aplicadas) e o e-mail de suporte vêm do código e dos docs, não do banco.
-- **Nada foi carregado no console nem testado no widget.** Os guias são texto-fonte; a recuperação real só se mede no cartão **Testar recuperação**.
-- **Contagem de palavras:** cada corpo fica entre 1.088 e 1.201 palavras, contando os trechos `[VERIFICAR]`, que somem na revisão. O G-1 passa de 1.200 por uma palavra antes dessa limpeza.
-- **Rótulos:** os guias citam os rótulos exatamente como a interface os mostra hoje em pt-BR, inclusive os que estão em inglês fixo no código (veja o item 9 da seção 2 e o item 2 do G-6 na seção 1). Mudança de texto na interface exige revisar o guia.
-- **Resto da base inicial do F0 §2.1:** revisão leve de `docs/teste-ab-disparos.md`, inclusão de `docs/mcp.md` (só o conjunto de conta, depois de commitado), resumo de `public-api.md` (~3 KB) e FAQ de formato de número brasileiro ainda **não foram feitos**. O G-5 remete ao guia de teste A/B, então esse guia precisa estar na base para a remissão fazer sentido.
+- Tudo foi conferido **só no código** e nos `docs/`: nada foi exercitado na tela, o banco `vn` não foi consultado e nada foi carregado no console nem testado contra um modelo.
+- As perguntas da avaliação **não são de clientes reais**.
+- A recuperação real (embeddings) só se mede no cartão **Testar recuperação**.
+- Bugs e textos errados achados no caminho: [`fontes/bugs-encontrados.md`](./fontes/bugs-encontrados.md). O mais sério é de segurança (rotas de template sem checagem de papel).
