@@ -134,7 +134,7 @@ Sim, com mais de um número conectado. No painel do contato, em "Também neste c
 
 ## Dá pra atender grupos do WhatsApp?
 
-A Caixa de entrada não tem funções de criar nem administrar grupos. O atendimento é feito em conversas com contatos individuais. Se você precisa de suporte a grupos, fale com o suporte para confirmar o que está disponível na sua conta.
+Não. Mensagens de grupo não entram na Caixa de entrada, e o ZAP CRM BR não cria, administra nem envia para grupos. O atendimento é feito em conversas individuais, uma por contato. Para grupos, continue usando o aplicativo do WhatsApp no celular.
 
 ## Meu cliente sumiu depois que o robô transferiu
 
