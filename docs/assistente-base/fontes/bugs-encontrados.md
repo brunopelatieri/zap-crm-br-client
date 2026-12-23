@@ -65,3 +65,14 @@
 6. O aviso de IA aponta "Settings → AI Assistant" (o menu é "Agentes de IA"); o botão de IA aparece sem o plano ter o recurso.
 7. Textos fixos em inglês (envio, reação, anexo, microfone, presença, seletor de template).
 8. "Leitor" e "Visualizador" para o mesmo papel; "wacrm" na descrição do agente.
+
+## Agentes de IA e integrações
+
+1. "Transferir para" promete transferência ao atingir o limite de respostas; o robô só se cala.
+2. A falha de embeddings avisa que a busca por palavras continua, mas o documento fica fora das respostas.
+3. Mensagens do rascunho saem em inglês, com o caminho errado ("Settings → AI Assistant").
+4. "wacrm" aparece na descrição da configuração de IA e nos cabeçalhos de webhook.
+5. Excluir documento e "Remover" agente não pedem confirmação.
+6. A faixa "respondendo automaticamente" continua depois do limite; quando um humano responde, some sem botão para devolver ao robô.
+7. Um erro de ferramenta mostra nome de variável de ambiente.
+8. O fluxo do n8n versionado grava direto no banco com chave de serviço, e o README dele expõe o endereço real (conferir antes de publicar o repositório).
