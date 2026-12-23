@@ -90,7 +90,7 @@ Na lista do menu "Disparos", a coluna "Status" mostra:
 
 ## Como ver o resultado de um disparo
 
-Para ver o relatório de um disparo, abra o menu "Disparos" e clique na campanha. A tela mostra "Total de destinatários", "Enviadas", "Entregues", "Lidas", "Respondidas", "Falharam" e o "Funil". Enquanto está enviando, os números se atualizam sozinhos. O botão "Voltar aos disparos" volta para a lista.
+Para ver o relatório de um disparo, abra o menu "Disparos" e clique na campanha. A tela mostra "Total de destinatários", "Enviadas", "Entregues", "Lidas", "Respondidas", "Falharam" e o "Funil". Enquanto está enviando, os números se atualizam sozinhos. A seta no alto volta para a lista.
 
 Na lista também há os filtros "Canal", "Template" e "Data", e colunas de envios, entrega e leitura. Não há campo de busca por nome de campanha.
 
@@ -223,4 +223,4 @@ Erros de conteúdo que aparecem na coluna "Erro" do disparo:
 
 Para excluir um disparo, abra a campanha no menu "Disparos", clique em "Excluir" e depois em "Confirmar" na pergunta "Excluir este disparo?". Só Proprietário, Admin e Atendente conseguem. A exclusão apaga a campanha e o relatório de destinatários e não pode ser desfeita. Mensagens já enviadas não são apagadas do WhatsApp de quem recebeu. Exporte o CSV antes se quiser guardar o resultado.
 
-Não dá para excluir enquanto a campanha está em "Enviando". Em teste A/B, apagar a variante A apaga o teste inteiro. Não existe arquivar campanha.
+Não dá para excluir enquanto a campanha está em "Enviando", nem um funil "Em fluxo". Em teste A/B, apagar a variante A apaga o teste inteiro. Não existe arquivar campanha.
