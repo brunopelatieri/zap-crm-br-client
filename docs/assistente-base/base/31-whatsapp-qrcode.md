@@ -81,8 +81,8 @@ Os botões do cartão mudam conforme o status, e só Proprietário e Admin os ve
 Sintoma: o cartão mostra "Desconectado" ou "Erro" e as mensagens param de chegar ou de sair.
 
 1. Abra "Configurações" → "WhatsApp QRCode".
-2. Clique em "Reconectar". Isso retoma a sessão sem novo QR Code.
-3. Se não voltar em alguns instantes, clique em "Conectar" e leia um QR Code novo com o mesmo celular.
+2. Com status "Desconectado", clique em "Reconectar", que retoma a sessão sem novo QR Code. Em "Erro" esse botão não aparece.
+3. Se não voltar em alguns instantes, ou o status for "Erro", clique em "Conectar" e leia um QR Code novo com o mesmo celular.
 4. Confira no celular, em "Aparelhos conectados", se a sessão não foi encerrada e se o celular tem internet.
 
 Depois de "Deslogar" no ZAP CRM BR, ou de encerrar a sessão pelo celular, "Reconectar" não resolve: só um QR Code ou código novo.
@@ -166,7 +166,7 @@ No cartão, "Envio frio" mostra o usado e o teto. O selo "Aquecendo" indica inst
 
 O limite de envio frio do WhatsApp QRCode age de forma diferente conforme quem envia:
 
-- Atendente escrevendo na Caixa de entrada: não é bloqueado. O envio conta no total do dia.
+- Pessoa escrevendo na Caixa de entrada: não é bloqueada. O envio conta no total do dia.
 - Automações, Fluxos e Agente de IA: a mensagem fria não sai e a execução fica registrada como pulada, com o motivo do limite.
 - API pública: o envio é recusado com o código 429.
 
