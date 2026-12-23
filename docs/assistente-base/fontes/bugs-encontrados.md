@@ -29,3 +29,13 @@
 9. "Excluir" disparo aparece para o Visualizador.
 10. Telas citam cancelar e duplicar disparo, que não existem.
 11. Possível corte em 1.000 linhas na tabela e no CSV de destinatários (não verificado).
+
+## Equipe, planos, bloqueio e assistente
+
+1. O aviso de plano "Suspenso" diz que envio e criação estão bloqueados, mas o código não bloqueia.
+2. Com o autosserviço desligado, "Cancelar plano" continua visível e devolve erro em inglês.
+3. Aparecem em inglês ou como código cru: "Member limit reached", `QUOTA_EXCEEDED:members_…` (ao aceitar convite ou promover), "Channel quota exceeded" e os conflitos da tela de convite.
+4. A mensagem de convite pelo WhatsApp diz "wacrm"; o link de convite tem reserva para o domínio antigo.
+5. A Caixa de entrada chama o Visualizador de "Leitor".
+6. O widget do assistente só retoma a conversa mais recente; as antigas não podem ser vistas nem apagadas.
+7. O aviso de privacidade do assistente fala em 90 dias, mas uma conversa encaminhada em aberto pode durar 180.
