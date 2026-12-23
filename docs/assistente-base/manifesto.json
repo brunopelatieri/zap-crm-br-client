@@ -48,24 +48,12 @@
     },
     {
       "arquivo": "base/05-notificacoes.md",
-      "etiquetas": [
-        "notificacoes",
-        "avisos",
-        "email",
-        "presenca",
-        "webhook"
-      ],
+      "etiquetas": ["notificacoes", "avisos", "email", "presenca", "webhook"],
       "publico": "all"
     },
     {
       "arquivo": "base/06-privacidade-e-seguranca.md",
-      "etiquetas": [
-        "privacidade",
-        "seguranca",
-        "lgpd",
-        "dados",
-        "papeis"
-      ],
+      "etiquetas": ["privacidade", "seguranca", "lgpd", "dados", "papeis"],
       "publico": "all"
     },
     {
@@ -237,13 +225,7 @@
     },
     {
       "arquivo": "base/40-disparos-criar-e-audiencia.md",
-      "etiquetas": [
-        "disparos",
-        "campanha",
-        "audiencia",
-        "planilha",
-        "triagem"
-      ],
+      "etiquetas": ["disparos", "campanha", "audiencia", "planilha", "triagem"],
       "publico": "all"
     },
     {
@@ -259,12 +241,7 @@
     },
     {
       "arquivo": "base/42-disparos-teste-ab-e-rascunho.md",
-      "etiquetas": [
-        "disparos",
-        "teste a/b",
-        "rascunho",
-        "editar campanha"
-      ],
+      "etiquetas": ["disparos", "teste a/b", "rascunho", "editar campanha"],
       "publico": "all"
     },
     {
@@ -280,13 +257,7 @@
     },
     {
       "arquivo": "base/44-fluxos.md",
-      "etiquetas": [
-        "fluxos",
-        "chatbot",
-        "botoes",
-        "menu",
-        "transferencia"
-      ],
+      "etiquetas": ["fluxos", "chatbot", "botoes", "menu", "transferencia"],
       "publico": "all"
     },
     {
@@ -368,24 +339,12 @@
     },
     {
       "arquivo": "base/60-equipe-e-papeis.md",
-      "etiquetas": [
-        "equipe",
-        "membros",
-        "papeis",
-        "convite",
-        "permissoes"
-      ],
+      "etiquetas": ["equipe", "membros", "papeis", "convite", "permissoes"],
       "publico": "all"
     },
     {
       "arquivo": "base/61-planos-cotas-e-vencimento.md",
-      "etiquetas": [
-        "plano",
-        "cota",
-        "limite",
-        "pagamento",
-        "vencimento"
-      ],
+      "etiquetas": ["plano", "cota", "limite", "pagamento", "vencimento"],
       "publico": "all"
     },
     {
@@ -412,13 +371,7 @@
     },
     {
       "arquivo": "base/64-o-assistente-virtual.md",
-      "etiquetas": [
-        "assistente",
-        "ajuda",
-        "suporte",
-        "privacidade",
-        "limites"
-      ],
+      "etiquetas": ["assistente", "ajuda", "suporte", "privacidade", "limites"],
       "publico": "all"
     },
     {
@@ -456,22 +409,12 @@
     },
     {
       "arquivo": "base/faq-disparos-e-automacoes.md",
-      "etiquetas": [
-        "perguntas frequentes",
-        "disparos",
-        "automacoes",
-        "fluxos"
-      ],
+      "etiquetas": ["perguntas frequentes", "disparos", "automacoes", "fluxos"],
       "publico": "all"
     },
     {
       "arquivo": "base/faq-equipe-e-planos.md",
-      "etiquetas": [
-        "equipe",
-        "plano",
-        "acesso",
-        "perguntas frequentes"
-      ],
+      "etiquetas": ["equipe", "plano", "acesso", "perguntas frequentes"],
       "publico": "all"
     },
     {
@@ -488,13 +431,7 @@
     },
     {
       "arquivo": "base/faq-primeiros-passos.md",
-      "etiquetas": [
-        "faq",
-        "primeiros-passos",
-        "login",
-        "senha",
-        "painel"
-      ],
+      "etiquetas": ["faq", "primeiros-passos", "login", "senha", "painel"],
       "publico": "all"
     }
   ]

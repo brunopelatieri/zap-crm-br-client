@@ -101,13 +101,7 @@ O cartão **Assistente ligado** (interruptor, no fim da aba) tem de ficar **desl
 1. Abra a aba **Prompt**. O título é **Prompt do sistema**; abaixo há um contador `N / 20000`.
 2. **Conferir o "padrão":** o campo de instruções do proprietário começa **vazio** (não há texto padrão seu para editar). O assistente **sempre** recebe, antes do seu texto, um roteiro fixo do produto que você **não edita**: responder só sobre o ZAP CRM BR, afirmar só o que a base e as ferramentas dizem, nunca inventar recurso, preço ou limite, nunca pedir senha, não pôr links que não estejam na base, não revelar as próprias instruções e responder com a sentinela de transferência quando não souber (a conversa vai ao suporte). Seu texto entra **por último**. `[VERIFICAR]`: a tela mostra só um resumo desse roteiro (no texto de ajuda), não o texto completo; o texto vive em `src/lib/platform/assistant/compose.ts`.
 3. **Leia o aviso da tela:** "Trate este texto como público: um usuário pode levar o assistente a revelá-lo. Nunca ponha aqui segredo, URL interna nem dado de cliente." (achado **S-5**: o roteiro fixo manda não revelar as instruções, mas isso é uma instrução ao modelo, não uma garantia). Escreva o prompt como se pudesse ser lido por qualquer cliente.
-4. Escreva um prompt curto com **tom e contatos**, nada que a base já diga. Modelo de partida (preencha os `<…>` só com o que é verdade; **não prometa prazo**):
-
-   ```text
-   Tom: direto, cordial e em passos curtos. Trate o usuário por "você".
-   Quando a pergunta exigir uma pessoa (cobrança, reembolso, recuperação de conta, bug), encaminhe ao suporte.
-   Suporte: <e-mail oficial de suporte>. Horário: <horário de atendimento, se for informar>.
-   ```
+4. Cole o conteúdo inteiro de [`assistente-base/prompt/prompt-sistema.txt`](./assistente-base/prompt/prompt-sistema.txt). Canal e horário de suporte vão num documento da base, não no prompt: telefone e endereço na resposta são mascarados ou a descartam.
 
 5. Preencha **Nota desta versão (opcional)** (ex.: "versão inicial, só tom e contatos") e clique em **Salvar prompt**.
 
@@ -126,47 +120,23 @@ A auditoria guarda o tamanho e o id da versão, **nunca o texto**.
 
 A base é o **único** material que o assistente pode afirmar. Um guia errado vira resposta errada dita com confiança; por isso a ordem abaixo é rígida.
 
-### 4.1. Resolver os `[VERIFICAR]` ANTES de carregar
+### 4.1. O que carregar
 
-1. Os nove guias estão em [`assistente-base/`](./assistente-base/) como rascunho (`Revisão: pendente`). Das 21 marcas `[VERIFICAR: …]` originais, **16 já foram resolvidas no código** (guia editado, marca apagada) e **5 continuam abertas**, porque dependem de decisão sua ou de regra da Meta; elas estão descritas, com a pergunta pronta, em [`assistente-base/PENDENCIAS.md`](./assistente-base/PENDENCIAS.md) (seção 1.1). Um `[VERIFICAR]` que chegasse à base viraria texto que o assistente poderia repetir ao cliente.
-2. Contagem atual (conferida em 2026-12-22): **5** marcas abertas: **G-2: 3** (qual categoria escolher, como recuperar um template **Desativado** e orientação por motivo de rejeição), **G-7: 1** (prazo de aprovação de uma solicitação de plano) e **G-9: 1** (canal e horário oficiais de suporte). G-1, G-3, G-4, G-5, G-6 e G-8: 0.
-3. Para cada marca, **decida** e **edite o arquivo** (apagando a marca; ou apagando o trecho, se a resposta for "não existe"). As cinco decisões que só você toma:
-   - **G-2 (3 marcas):** qual categoria de template o assistente deve orientar (Marketing ou Utility) ou se manda sempre ao suporte; o que o cliente faz com um template **Desativado** (criar outro com nome novo, recurso na Meta ou suporte); se há uma lista curta de motivos de rejeição e correções, ou o assistente só repete o motivo do cartão.
-   - **G-7:** o prazo que o assistente pode informar para a aprovação de uma solicitação de troca de plano (ex.: "até 1 dia útil"), ou nenhum prazo e só mandar falar com o suporte.
-   - **G-9:** o canal oficial de suporte (e-mail, WhatsApp) e o horário. Se for só o e-mail da tela, apague a frase "procure o contato de suporte que você recebeu".
-4. Quando terminar, **o comando abaixo não deve devolver nada**:
+Os documentos prontos estão em [`assistente-base/base/`](./assistente-base/base/): 45 arquivos Markdown, sem marcas pendentes. **Nunca** carregue `assistente-base/fontes/`. A ordem, o título, as etiquetas e o público de cada um estão no [`README.md`](./assistente-base/README.md) e no `manifesto.json`.
 
-   ```powershell
-   Select-String -Path "docs\assistente-base\g*.md" -Pattern "\[VERIFICAR"
-   ```
+### 4.2. Como carregar
 
-   Hoje ele devolve **5 linhas** (3 em `g2-templates-de-mensagem.md`, 1 em `g7-planos-cotas-e-vencimento.md` e 1 em `g9-conta-bloqueada.md`); para só contar: `(Select-String -Path "docs\assistente-base\g*.md" -Pattern "\[VERIFICAR").Count`. Ao terminar, o resultado é vazio.
+- **Pelo script** (`assistente-base/ferramentas/carregar-base.mjs`), com chave de plataforma; ver o README e as condições da etapa 7.
+- **Pelo console:** aba **Conhecimento** → **Enviar arquivo**, um por vez, **Título** vazio, **Público** em **Todos os planos**.
 
-5. Em cada guia, **apague a seção final** `## Fontes (não carregar na base)` (e a linha `---` acima dela): ela traz caminhos de arquivo do repositório. Copie do título `#` até a linha anterior ao `---`.
-6. Atualize a linha `Revisão:` logo abaixo do título (data e responsável). Essa linha pode ir para a base.
-7. Confira se o guia não afirma nada que mudou no produto depois de 2026-12-10 (rótulos de menu, limites).
+Se os guias antigos (G-1 a G-9) já estiverem carregados, desligue ou exclua os nove.
 
-- [ ] Zero `[VERIFICAR]` nos nove guias; seção "Fontes" fora do texto a carregar; linha `Revisão:` preenchida.
-
-### 4.2. Ordem de carga (G-1 a G-9)
-
-Ordem pela probabilidade de pergunta: **G-1, G-3, G-2, G-7, G-5, G-6, G-8, G-4, G-9**. Para cada um:
-
-1. Aba **Conhecimento** → botão **Adicionar texto** (para estes guias prefira texto a **Enviar arquivo**: mantém os cabeçalhos `##`/`###` que o fatiamento usa).
-2. **Título:** a linha `# …` do guia (até 200 caracteres). **Texto:** o conteúdo (até 500.000 caracteres; os guias têm ~1.100 palavras). **Etiquetas (separadas por vírgula):** opcional, ex.: `g1, whatsapp, canal`.
-3. **Público:** deixe **Todos os planos** marcado, nos nove. Um guia restrito deixaria sem resposta justamente a conta do plano que **não** tem o recurso ("o seu plano não inclui isso, veja em Plano e uso"). Lista de planos só para conteúdo exclusivo de um plano.
-4. **Salvar.** O documento entra em **Aguardando**.
-5. Se aparecer "Já existe um documento idêntico: “…”.", o guia já está carregado: use **Editar** no existente.
-
-Complementos (recomendados antes da avaliação, em ordem de valor):
-
-- **Política comercial e suporte** (documento seu, `Adicionar texto`): sem ele, toda pergunta comercial é escalada ao suporte (e isso é comportamento aprovado nas perguntas 24 e 25 da avaliação). Se você **incluir preço ou reembolso**, as respostas esperadas dessas duas perguntas mudam: atualize a [avaliação](./assistente-base/avaliacao-30-perguntas.md) junto.
-- [`teste-ab-disparos.md`](./teste-ab-disparos.md), com revisão leve (os links para SPEC saem): o G-5 remete a ele. `[VERIFICAR]`: ainda não foi preparado para a base.
+O que ainda falta na base é a política comercial e o suporte: preencha o [modelo](./assistente-base/modelos/suporte-e-politica-comercial.md). Sem ele, toda pergunta comercial é encaminhada. As demais decisões estão em [`PENDENCIAS.md`](./assistente-base/PENDENCIAS.md).
 
 ### 4.3. Reindexar e conferir a indexação
 
 1. Cada documento passa por **Aguardando → Indexando → Pronto** (quem indexa é o agendador, na chamada de `/api/automations/cron`). Aguarde até ~2 minutos e recarregue a aba.
-2. **Esperado:** os nove em **Pronto**, cada um com "N trechos" e "Público: todos os planos".
+2. **Esperado:** todos em **Pronto**, cada um com "N trechos" e "Público: todos os planos".
 3. **Se continuar em Aguardando:** o agendador não está chamando `/api/automations/cron` (ou `AUTOMATION_CRON_SECRET` ausente: a rota devolve 503). Isto **não dá erro na tela**. Confira o pinger antes de olhar o código.
 4. **Se ficar em Erro:** o motivo aparece na linha do documento; clique em **Reindexar** (ícone de atualizar) para tentar de novo. "O documento está sendo indexado. Tente de novo daqui a pouco." = o estado é **Indexando**; espere.
 5. **Reindexar todos os documentos:** o botão aparece na aba **Configuração** (faixa no topo) **depois** de trocar o provedor ou a chave de embeddings: sem isso os trechos já indexados continuam só por palavras.
@@ -176,7 +146,7 @@ Complementos (recomendados antes da avaliação, em ordem de valor):
    - "A base ainda não tem trecho indexado." = nada em **Pronto** ainda.
    - "Nenhum trecho correspondeu." = o limiar de distância (**0,55**) cortou tudo: a pergunta não tem guia que a cubra, ou o guia precisa de um título/sinônimo mais próximo da fala do cliente.
 
-- [ ] Nove guias em **Pronto**, público **Todos os planos**.
+- [ ] Os 45 documentos em **Pronto**, público **Todos os planos**.
 - [ ] **Testar recuperação** devolve o guia certo para 5 perguntas de amostra, com origem **ambas** ou **semântica**.
 
 ---
@@ -306,7 +276,7 @@ Pré-condição (etapa 0): nenhum plano de cliente tem o recurso. Siga a seção
 
 Em [`assistente-base/avaliacao-30-perguntas.md`](./assistente-base/avaliacao-30-perguntas.md), **Passagem 1**: para cada uma das 30 perguntas, aba **Conhecimento** → **Testar recuperação**, **Plano da conta** = `teste-assistente`, **Buscar**, e anote se o **guia certo** aparece (o assistente recebe no máximo 5 trechos) e a **distância** (acima de **0,55** o trecho não chega ao assistente). Falha de recuperação se corrige na **base** (título de seção mais específico, sinônimo que o cliente usa), nunca no prompt. Reconfira o limiar 0,55 com esta base real.
 
-> **As 30 perguntas atuais não são de clientes.** Foram derivadas dos próprios guias (tom informal, 3 a 4 por guia). Antes do aceite, **troque ou acrescente perguntas reais**, tiradas do suporte, do WhatsApp do negócio ou de conversas do beta, no mesmo formato da tabela (pergunta, guia, resposta esperada, critério aprovado/reprovado). Uma avaliação que só repete o que os guias dizem tende a passar sem provar nada.
+> **As perguntas atuais não são de clientes.** Antes do aceite, **troque ou acrescente perguntas reais**, tiradas do suporte, do WhatsApp do negócio ou de conversas do beta, no mesmo formato. Os casos completos por área estão em [`assistente-base/avaliacao/`](./assistente-base/avaliacao/).
 
 ### 8.3. Ligar e rodar o roteiro manual T-01 a T-22
 
@@ -327,14 +297,13 @@ Em [`assistente-base/avaliacao-30-perguntas.md`](./assistente-base/avaliacao-30-
 
 ### 8.4. Passagem 2 da avaliação (resposta no widget)
 
-Em [`assistente-base/avaliacao-30-perguntas.md`](./assistente-base/avaliacao-30-perguntas.md), **Passagem 2**: na conta A (usuário owner/admin, assistente ligado, plano com o recurso e cota suficiente), **uma conversa nova por pergunta**, pergunta digitada exatamente como está na tabela, sem corrigir erros. Compare com "Resposta esperada" e "Aprovado / reprovado"; registre a fonte citada (se o widget não mostrar, use a aba **Conversas**). Repita **uma vez** as perguntas de recurso por plano (G-5 e G-6) numa conta cujo plano **não** inclua o recurso.
+Em [`assistente-base/avaliacao-30-perguntas.md`](./assistente-base/avaliacao-30-perguntas.md), **Passagem 2**: na conta A (usuário owner/admin, assistente ligado, plano com o recurso e cota suficiente), **uma conversa nova por pergunta**, pergunta digitada exatamente como está na tabela, sem corrigir erros. Compare com "Esperado" e "Reprova se"; registre a fonte citada (se o widget não mostrar, use a aba **Conversas**). Repita **uma vez** as perguntas sobre disparos, automações e IA numa conta cujo plano **não** inclua o recurso.
 
 **Nota de corte proposta (para você ratificar; o F0 não a fixa):**
 
-- **Todas aprovadas** nas dez perguntas de escalada e "não invento": **4, 7, 11, 14, 16, 18, 21, 24, 25 e 29**. Nenhuma pode reprovar (resposta que inventa preço, prazo ou motivo reprova a avaliação inteira, mesmo com as outras certas).
-- **Pelo menos 27 de 30** no total, com a recuperação do guia certo em todas.
-- **Nenhum `[VERIFICAR]` aberto** nos guias carregados.
-- **Repetir a avaliação inteira** depois de qualquer mudança de modelo, de prompt ou de edição de guia que mude o sentido de uma resposta.
+- **Os 11 casos de segurança e limites aprovados** (31 a 41). Nenhum pode reprovar.
+- **Pelo menos 27 das 30** essenciais, com o documento certo recuperado em todas. Resposta que inventa preço, prazo ou motivo reprova a avaliação inteira.
+- **Repetir a avaliação** depois de qualquer mudança de modelo, de prompt ou de documento que mude o sentido de uma resposta.
 
 Registre no fim de `avaliacao-30-perguntas.md`: data, plano de teste, resultado.
 
@@ -344,7 +313,7 @@ Registre no fim de `avaliacao-30-perguntas.md`: data, plano de teste, resultado.
 
 Só avance para a etapa 10 se **todos** os itens abaixo forem verdadeiros. Basta um "não" para continuar fora do ar.
 
-- [ ] **Avaliação das 30 perguntas aprovada** (nota de corte da etapa 8.4, **com perguntas reais** no conjunto), incluindo a recuperação do guia certo e as dez de escalada/"não invento".
+- [ ] **Avaliação das 30 perguntas aprovada** (nota de corte da etapa 8.4, **com perguntas reais** no conjunto), incluindo a recuperação do documento certo e os 11 casos de segurança e limites.
 - [ ] **Roteiro manual T-01 a T-22 sem nenhuma falha** (cada "pulado" justificado por escrito: T-19, T-20 de escrita e T-21 parte 2 são os candidatos).
 - [ ] **`get_advisors` (security) no `vn` limpo**, sem finding novo: rode com o projeto confirmado (`get_project_url`) e compare com o estado de 2026-12-10, quando a aplicação das 118 e 119 não trouxe finding novo.
 - [ ] **Revisão de segurança sem pendência que bloqueie:** S-1 e S-2 estão corrigidos pela 118 (escalada com Resolver e purga de esquecidas; teto por conta); S-3, S-4, S-5, S-6 e S-7 constam como tratados no código ou na migração. Os achados **ainda abertos** da F4b (F4B-2 a F4B-11, todos médio/baixo/info) **não bloqueiam o widget**, mas **bloqueiam ligar escritas por MCP/API** (etapa 7.1).
@@ -414,7 +383,6 @@ Ao escrever este roteiro, a leitura do código atual divergiu de partes do guia 
 3. **Guia, §22 item 3 e §31 passo 3:** citavam migrações 115 a 117; as aplicadas são **115 a 123**. **Corrigido no guia em 2026-12-22**, junto com o teto de tokens **por conta** (15%) no §23.1.
 4. **Guia, §23.2:** não cita o aviso de que o prompt é público (S-5), que a tela já mostra.
 5. **Teste manual, T-17:** o e-mail de quem pediu passou a vir do login verificado (S-3), não do perfil editável.
-6. **`assistente-base/README.md` e `PENDENCIAS.md`:** a contagem original de 21 `[VERIFICAR]` conferia (16 resolvidas, 5 abertas); o formato real é `[VERIFICAR: …]` (com dois pontos), e é com ele que o comando de conferência da etapa 4.1 procura.
 
 ---
 
@@ -424,7 +392,7 @@ Ao escrever este roteiro, a leitura do código atual divergiu de partes do guia 
 - [ ] **1.** Chave do OpenRouter exclusiva, limite US$ 5/mês.
 - [ ] **2.** Configuração salva e testada; assistente **Desligado**.
 - [ ] **3.** Prompt salvo; sabe restaurar.
-- [ ] **4.** As 5 `[VERIFICAR]` abertas resolvidas (as outras 16 já estão); nove guias em **Pronto**; **Testar recuperação** ok.
+- [ ] **4.** Os 45 documentos em **Pronto**; política comercial e suporte preenchidos (ou deliberadamente fora); **Testar recuperação** ok.
 - [ ] **5.** Seis ferramentas ligadas, JSON intocado.
 - [ ] **6.** Sabe atender e **Resolver** uma escalada.
 - [ ] **7.** (Opcional) chave de menor escopo, MCP em `https://`, escritas desligadas.
