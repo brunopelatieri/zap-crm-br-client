@@ -1,5 +1,9 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import {
+  requireRole,
+  toErrorResponse,
+  type AccountContext,
+} from '@/lib/auth/account';
 import { decrypt } from '@/lib/whatsapp/encryption';
 import { normalizeStatus } from '@/lib/whatsapp/template-status-normalize';
 import {
@@ -131,31 +135,16 @@ function extractSampleValues(
 
 export async function POST(request: Request) {
   try {
-    const supabase = await createClient();
-
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    // Só Proprietário/Admin. Tem de vir antes de qualquer leitura de
+    // credencial ou chamada à Meta: a RLS de `message_templates` só barra a
+    // gravação local, que acontece depois.
+    let ctx: AccountContext;
+    try {
+      ctx = await requireRole('admin');
+    } catch (e) {
+      return toErrorResponse(e);
     }
-
-    // Resolve the caller's account_id — both whatsapp_config and
-    // the message_templates we sync into are account-scoped.
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('account_id')
-      .eq('user_id', user.id)
-      .maybeSingle();
-    const accountId = profile?.account_id as string | undefined;
-    if (!accountId) {
-      return NextResponse.json(
-        { error: 'Your profile is not linked to an account.' },
-        { status: 403 }
-      );
-    }
+    const { supabase, userId, accountId } = ctx;
 
     // Templates belong to a WABA, and a WABA belongs to a Cloud channel
     // (SPEC 064 D-2/F5) — a conta with two numbers has no single
@@ -266,7 +255,7 @@ export async function POST(request: Request) {
         // atualizar, e a cópia obsoleta — que fica `APPROVED` — era a
         // que os seletores de campanha ofereciam.
         waba_id: config.waba_id,
-        user_id: user.id,
+        user_id: userId,
         name: t.name,
         category: normalizeCategory(t.category),
         language: t.language,

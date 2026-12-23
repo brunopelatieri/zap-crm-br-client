@@ -1,5 +1,9 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import {
+  requireRole,
+  toErrorResponse,
+  type AccountContext,
+} from '@/lib/auth/account';
 import { decrypt } from '@/lib/whatsapp/encryption';
 import {
   deleteMessageTemplate,
@@ -70,29 +74,16 @@ export async function PATCH(
         { status: 400 }
       );
     }
-    const supabase = await createClient();
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    // Só Proprietário/Admin. Tem de vir antes de qualquer leitura de
+    // credencial ou chamada à Meta: a RLS de `message_templates` só barra a
+    // gravação local, que acontece depois.
+    let ctx: AccountContext;
+    try {
+      ctx = await requireRole('admin');
+    } catch (e) {
+      return toErrorResponse(e);
     }
-
-    // Resolve the caller's account_id so template + whatsapp_config
-    // lookups work for teammates who didn't author the row.
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('account_id')
-      .eq('user_id', user.id)
-      .maybeSingle();
-    const accountId = profile?.account_id as string | undefined;
-    if (!accountId) {
-      return NextResponse.json(
-        { error: 'Your profile is not linked to an account.' },
-        { status: 403 }
-      );
-    }
+    const { supabase, accountId } = ctx;
 
     let payload: TemplatePayload;
     try {
@@ -335,30 +326,16 @@ export async function DELETE(
         { status: 400 }
       );
     }
-    const supabase = await createClient();
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    // Só Proprietário/Admin. Tem de vir antes de qualquer leitura de
+    // credencial ou chamada à Meta: a RLS de `message_templates` só barra a
+    // gravação local, que acontece depois.
+    let ctx: AccountContext;
+    try {
+      ctx = await requireRole('admin');
+    } catch (e) {
+      return toErrorResponse(e);
     }
-
-    // Same account-scoping rationale as the PATCH handler above —
-    // teammates need to be able to operate on shared templates +
-    // the shared whatsapp_config.
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('account_id')
-      .eq('user_id', user.id)
-      .maybeSingle();
-    const accountId = profile?.account_id as string | undefined;
-    if (!accountId) {
-      return NextResponse.json(
-        { error: 'Your profile is not linked to an account.' },
-        { status: 403 }
-      );
-    }
+    const { supabase, accountId } = ctx;
 
     const { data: existing, error: lookupErr } = await supabase
       .from('message_templates')

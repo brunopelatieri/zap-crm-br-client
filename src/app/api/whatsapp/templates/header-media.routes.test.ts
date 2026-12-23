@@ -24,7 +24,12 @@ vi.mock('@/lib/supabase/server', () => ({
       const result = () => {
         if (op !== 'select') h.writes.push({ table, op, values });
         if (table === 'profiles')
-          return { data: { account_id: A }, error: null };
+          return {
+            data: { account_id: A, account_role: 'admin' },
+            error: null,
+          };
+        if (table === 'accounts')
+          return { data: { id: A, name: 'Conta A' }, error: null };
         if (table === 'message_templates' && op === 'select') {
           return {
             data: {
@@ -55,6 +60,7 @@ vi.mock('@/lib/supabase/server', () => ({
   }),
 }));
 
+vi.mock('@/lib/notifications/emit', () => ({ emitSystemEvent: vi.fn() }));
 vi.mock('@/lib/whatsapp/cloud-channels', () => ({
   resolveCloudConfig: async () => ({ config: { waba_id: 'waba-1' } }),
   resolveCloudConfigForWaba: async () => ({ config: { waba_id: 'waba-1' } }),
