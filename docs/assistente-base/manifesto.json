@@ -375,6 +375,11 @@
       "publico": "all"
     },
     {
+      "arquivo": "base/65-suporte.md",
+      "etiquetas": ["suporte", "atendimento", "chamado", "ajuda"],
+      "publico": "all"
+    },
+    {
       "arquivo": "base/faq-caixa-de-entrada.md",
       "etiquetas": [
         "perguntas frequentes",
