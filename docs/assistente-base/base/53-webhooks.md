@@ -83,7 +83,7 @@ Opcionais: name, email, company, tags, notes, custom_fields, template_id, templa
 
 ## Como enviar um modelo de mensagem pelo webhook de entrada
 
-Para disparar um modelo junto com o contato, envie template_id com o identificador de um modelo aprovado e, se o modelo tiver variáveis, template_params na ordem das variáveis. Use channel_id para escolher o número de envio. Se o modelo não estiver aprovado, o canal não puder enviá-lo ou a Meta recusar, o contato é criado mesmo assim e a resposta vem como aceita, com avisos. Por isso, não reenvie automaticamente o mesmo pedido só porque há aviso: isso pode duplicar o envio. Confira o "Log de webhook".
+Para disparar um modelo junto com o contato, envie template_id com o identificador de um modelo aprovado e, se o modelo tiver variáveis, template_params na ordem das variáveis. Use channel_id para escolher o número de envio. Esse envio não confere quem pediu para não receber marketing nem o horário: filtre antes no seu sistema. Se o modelo não estiver aprovado, o canal não puder enviá-lo ou a Meta recusar, o contato é criado mesmo assim e a resposta vem como aceita, com avisos. Por isso, não reenvie automaticamente o mesmo pedido só porque há aviso: isso pode duplicar o envio. Confira o "Log de webhook".
 
 ## Onde vejo os contatos que chegaram pelo webhook de entrada
 
@@ -100,7 +100,7 @@ No "Log de webhook" os motivos mais comuns são:
 - "Telefone inválido": falta DDD ou o número está errado; envie 55 + DDD + número;
 - "webhook_id inválido": precisa ter só números, no mínimo 16;
 - "webhook_name inválido": está vazio;
-- "Template não encontrado" ou "Template não aprovado": confira o modelo no menu "Disparos" e o status dele;
+- "Template não encontrado" ou "Template não aprovado": confira o modelo e o status dele em "Configurações" → "Templates";
 - "Canal não pode enviar isto": o número escolhido não envia modelos;
 - "Falha no envio": a Meta recusou;
 - "Campo personalizado não encontrado": crie o campo antes.
