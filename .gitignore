@@ -68,8 +68,13 @@ next-env.d.ts
 .claude/mcp.json
 .mcp.json
 
+# Scripts são locais por padrão; libere aqui só o que foi revisado.
+# `/scripts/*` (e não `/scripts`) para as exceções `!` valerem.
+/scripts/*
+# Exigidos por `npm run i18n:check`, `emoji:sync` e `npm run test`.
+!/scripts/check-i18n-parity.mjs
+!/scripts/sync-emojibase.mjs
 # Evidência da sonda da Evolution Go (SPEC 048) — gerada localmente
-/scripts
 scripts/.evolution-*
 
 # vscode
