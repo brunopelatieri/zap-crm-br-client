@@ -48,6 +48,8 @@ Peça de forma direta, por exemplo: "por que meu disparo agendado não saiu?".
 
 O Assistente não altera nada: não envia mensagens, não cria nem edita contatos, funis, disparos ou automações, não muda plano, não convida pessoas, não apaga a conta e não conecta canais. Também não mexe em cobrança, não dá desconto ou reembolso, não recupera senha ou acesso e não corrige erros do sistema. Ele não vê outras contas e não lê as conversas com seus clientes para responder. Para pedidos que dependem de uma pessoa, ele encaminha ao suporte. Para agir, siga os passos que ele indicar e faça você mesmo na tela.
 
+Também perguntam: manda uma mensagem pro cliente por mim.
+
 ## Limite de mensagens por pessoa e por minuto
 
 Cada pessoa pode enviar até 10 mensagens por minuto e até 40 por dia ao Assistente. O contador do dia zera à meia-noite, no horário de São Paulo. Ao passar do limite por minuto aparece "Muitas mensagens em pouco tempo. Espere um pouco e tente de novo." Ao passar do limite do dia aparece "Você atingiu o limite de mensagens de hoje do Assistente. Tente amanhã ou fale com o suporte." Há ainda um teto diário de uso da conta e um da plataforma; neles, a mensagem pede para tentar amanhã.

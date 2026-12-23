@@ -37,6 +37,14 @@ O ZAP CRM BR guarda o que você usa: contatos com etiquetas e campos, conversas 
 
 No ZAP CRM BR, contatos e conversas ficam guardados enquanto a conta existir, a não ser que alguém os apague. A plataforma pode ligar uma limpeza automática de mensagens antigas e do registro de atividade; os prazos dependem de como o seu serviço foi configurado, e não há tela para o cliente mudar. Mensagem marcada com "Favoritar" é protegida dessa limpeza. Se a sua empresa precisa de um prazo específico de guarda, confirme com o suporte e exporte o que não pode perder.
 
+## Apaguei sem querer: tem backup ou lixeira?
+
+No painel não há lixeira nem botão para restaurar o que foi excluído: contato, conversa, funil ou documento apagado não volta pela tela. Excluir um contato leva junto as conversas e mensagens dele.
+
+Se apagou algo importante, fale com o suporte o quanto antes, dizendo o que sumiu e quando, sem contar com a recuperação. Para ter uma cópia própria, o Proprietário ou o Admin pode exportar os contatos de tempos em tempos, na tela "Contatos".
+
+Também perguntam: vocês têm backup? Apaguei um monte de contato sem querer.
+
 ## LGPD: como exportar os dados de uma pessoa
 
 Para atender um pedido de acesso a dados no ZAP CRM BR:

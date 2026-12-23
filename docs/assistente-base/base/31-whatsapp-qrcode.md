@@ -105,6 +105,8 @@ Nenhum dos dois apaga conversas nem libera vaga no limite de instâncias. Para l
 
 A exclusão apaga a instância do servidor e da conta e libera a vaga no limite. As conversas existentes são preservadas como somente leitura e recebem o selo "canal removido": nada é apagado do histórico. Só Proprietário e Admin excluem. Se aparecer "Falha ao excluir instância" ou uma mensagem em inglês, tente de novo depois de um minuto.
 
+Também perguntam: excluí a instância sem querer, perdi tudo?
+
 ## Instância com status Canal removido
 
 Sintoma: um cartão de instância aparece com o status "Canal removido" e só com o botão "Excluir".

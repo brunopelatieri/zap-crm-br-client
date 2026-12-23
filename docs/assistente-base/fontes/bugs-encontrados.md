@@ -97,3 +97,4 @@
 2. A tela do WhatsApp oficial mostra sucesso quando a reativação é recusada pela cota.
 3. Criar template com nome já existente, recusado pela Meta, transforma o aprovado em rascunho.
 4. Encerrar ou atribuir por automação sem número definido age nas conversas de todos os números.
+5. Texto errado na documentação da API: `docs/public-api.md` (linha 625) afirma que contato `opted_out` nunca entra em disparo de marketing, mas o disparo imediato (`POST /api/v1/broadcasts` sem `draft`) passa por `createBroadcast` (`src/lib/whatsapp/broadcast-core.ts`), que não confere o consentimento. Conferido no código, sem exercitar.

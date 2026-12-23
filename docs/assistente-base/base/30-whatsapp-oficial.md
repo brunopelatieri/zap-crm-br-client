@@ -138,6 +138,8 @@ Como resolver:
 
 Se continuar, fale com o suporte, informando o horário do teste.
 
+Também perguntam: mando mensagem mas não recebo a resposta dos clientes.
+
 ## Aviso A última tentativa falhou com no registro do número
 
 Sintoma: o quadro de registro mostra "A última tentativa falhou com:" seguido de um texto da Meta, ou aparece um aviso de que o número foi salvo, mas a Meta não conseguiu registrá-lo.

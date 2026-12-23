@@ -62,6 +62,8 @@ O Assistente não aparece em conta ou usuário bloqueado, então o contato é pe
 
 A decisão é da equipe da plataforma, e não há prazo informado na tela. Se a tela não mostrar e-mail, use o contato de suporte recebido na contratação.
 
+Também perguntam: desbloqueia a minha conta, libera o meu acesso.
+
 ## Status Suspenso no plano
 
 O status "Suspenso" em "Plano e uso" não é a tela "Acesso suspenso". Você continua entrando no painel. A tela do plano avisa que envio e criação de novos registros estão bloqueados até resolver e pede para falar com o suporte. Nessa situação não dá para trocar de plano sozinho. O que fazer: fale com o suporte para saber o motivo e regularizar. Se uma ação específica falhar, anote a mensagem exata, porque a causa pode ser outra, como canal desconectado ou cota cheia.

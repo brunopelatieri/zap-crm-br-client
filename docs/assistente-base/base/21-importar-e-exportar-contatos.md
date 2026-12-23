@@ -4,6 +4,8 @@
 
 Em "Contatos", o botão "Importar" abre a janela "Importar contatos" com duas fontes: "Google Planilhas" (marcada como "Recomendado", para colar o link de uma planilha) e "Arquivo CSV ou Excel" (para enviar um arquivo do computador). Atendente, Admin e Proprietário podem importar; Visualizador não. Não há importação direta de agenda de celular por essa janela, nem de arquivo de contato do tipo vCard, PDF ou Word. A agenda de um celular ligado por QRCode entra pela aba "Importados do telefone".
 
+Também perguntam: como subir minha lista de clientes.
+
 ## Quais colunas a planilha precisa ter
 
 A primeira linha da planilha precisa ser o cabeçalho. Só a coluna de telefone é obrigatória. Os nomes aceitos, em maiúsculas ou minúsculas, são:

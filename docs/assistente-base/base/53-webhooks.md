@@ -20,6 +20,8 @@ Não existe tela para webhooks de saída: eles são cadastrados pela API públic
 
 Para listar, alterar, pausar ou apagar, use o mesmo caminho /api/v1/webhooks. O endereço precisa ser https e público.
 
+Também perguntam: quero um webhook que me avise quando chegar mensagem.
+
 ## Quais eventos os webhooks de saída avisam
 
 Os webhooks de saída avisam sobre:

@@ -130,6 +130,8 @@ Como resolver:
 
 O template volta para revisão. O ZAP CRM BR não sabe o motivo além do que a Meta informa: se ele não for claro, consulte as políticas de templates da Meta ou o gerenciador do WhatsApp.
 
+Também perguntam: meu modelo foi recusado ou reprovado, por quê?
+
 ## Template pendente há muito tempo
 
 Sintoma: o template continua "Pendente".
