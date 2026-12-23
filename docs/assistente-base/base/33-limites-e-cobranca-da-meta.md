@@ -75,7 +75,7 @@ Como resolver:
 
 1. Clique em "Checar limite" para confirmar o nível atual.
 2. Remova contatos da seleção, priorizando quem tem mais chance de responder.
-3. Ou divida a campanha em disparos menores.
+3. Ou divida a campanha em disparos menores, em dias diferentes. A Meta aplica regras próprias de volume, inclusive por período, e dividir no mesmo dia não garante a entrega.
 
 Trocar o plano do ZAP CRM BR não resolve. Além do nível da Meta, um disparo do painel aceita no máximo 50 mil destinatários.
 
