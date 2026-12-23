@@ -62,8 +62,6 @@ As ferramentas têm travas fixas:
 - cota mensal de chamadas, conforme o plano, no item "Chamadas de ferramenta do agente de IA por mês", em "Plano e uso";
 - se um atendente assume a conversa no meio, a ação não é feita.
 
-Sem registro de auditoria disponível, a ação também não é executada.
-
 ## Onde ver o que o agente fez
 
 No fim da aba "Ferramentas", o quadro "Histórico de chamadas" mostra cada ferramenta usada nas respostas automáticas, com o status "Concluída", "Recusada", "Erro" ou "Tempo esgotado", o motivo, a entrada, o resultado e o botão "Abrir conversa". Dados pessoais aparecem mascarados. Simulações do Playground e rascunhos não entram. O histórico guarda cerca de 90 dias. As mudanças feitas pelo agente também aparecem no menu "Atividades" com o autor "Agente de IA".
