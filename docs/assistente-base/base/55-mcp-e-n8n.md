@@ -46,7 +46,7 @@ Além das permissões da chave, o MCP tem travas próprias, todas desligadas no 
 - "Permitir exclusões";
 - "Permitir disparos em massa": lançar e agendar.
 
-Ligue só o que for usar. Ações de risco pedem confirmação antes de executar, e excluir exige também o nome exato do item.
+Ligue só o que for usar. Ações de risco pedem confirmação antes de executar, e excluir exige também o nome exato do item. O lançamento direto de um disparo pelo MCP não confere horário, quem pediu para sair nem o limite da Meta; peça um rascunho e depois o envio do rascunho.
 
 ## Segurança ao usar o MCP
 
