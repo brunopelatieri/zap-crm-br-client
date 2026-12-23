@@ -196,7 +196,7 @@ Só Proprietário e Admin mudam o prazo ou usam "Incluir quem está em espera" p
 
 No passo "Público" do disparo existe a caixa "Verificar estes números no WhatsApp". Ela pergunta ao WhatsApp se cada número existe, sem enviar mensagem, e marca os inexistentes. A caixa só fica ativa se a conta tiver um número por QRCode conectado com a verificação de números ligada, em "Configurações" → "WhatsApp QRCode".
 
-Com a caixa marcada, a campanha entra em fila e sai em lotes conforme os números são verificados, o que pode levar horas ou dias. Só Proprietário e Admin conseguem usar essa opção, e ela não funciona com teste A/B.
+Com a caixa marcada, a campanha entra em fila e sai em lotes conforme os números são verificados, o que pode levar horas ou dias. Só Proprietário e Admin conseguem usar essa opção, e ela não funciona com teste A/B. Atendente: deixe desmarcada, pois um agendamento com a caixa marcada pode sair sem verificação.
 
 ## Passo Personalizar: preencher as variáveis do disparo
 
