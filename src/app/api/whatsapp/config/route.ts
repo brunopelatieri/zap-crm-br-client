@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { requireRole, toErrorResponse } from '@/lib/auth/account';
 import { createClient } from '@/lib/supabase/server';
 import { createClient as createAdminClient } from '@supabase/supabase-js';
 import {
@@ -96,7 +97,7 @@ function channelIdParam(url: string): string | null {
   return new URL(url).searchParams.get('channel_id')?.trim() || null;
 }
 
-// Lazy-initialised service-role client. Two jobs here:
+// Lazy-initialised service-role client. Three jobs here:
 //
 //   1. detect a phone_number_id already claimed by a *different*
 //      account — under RLS the caller can't see other accounts' rows,
@@ -108,7 +109,11 @@ function channelIdParam(url: string): string | null {
 //      status column would stay frozen for exactly the accounts that
 //      never open the settings tab as an admin. The write is derived
 //      from Meta's own answer about a number this account owns, and is
-//      always scoped by `account_id`.
+//      always scoped by `account_id`;
+//   3. delete a `channels` row (removing a number, or undoing a failed
+//      creation). Sessions lost DELETE on that table in migration 126,
+//      because the cascade would orphan Evolution instances on the VPS.
+//      DELETE checks admin+ itself before using this client.
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 let _adminClient: any = null;
 function supabaseAdmin() {
@@ -762,27 +767,31 @@ export async function POST(request: Request) {
         explicitName ?? (await nextCloudChannelName(supabase, accountId));
 
       try {
-        ({ channelId } = await createCloudChannel(supabase, {
-          accountId,
-          userId: user.id,
-          name: channelName,
-          identifier,
-          status: 'connected',
-          statusDetail: registrationError,
-          connectedAt: now,
-          configRow: {
-            account_id: accountId,
-            // `user_id` é a coluna de auditoria: quem, dentro da conta,
-            // salvou a configuração.
-            user_id: user.id,
-            ...baseRow,
+        ({ channelId } = await createCloudChannel(
+          supabase,
+          {
+            accountId,
+            userId: user.id,
+            name: channelName,
+            identifier,
+            status: 'connected',
+            statusDetail: registrationError,
+            connectedAt: now,
+            configRow: {
+              account_id: accountId,
+              // `user_id` é a coluna de auditoria: quem, dentro da conta,
+              // salvou a configuração.
+              user_id: user.id,
+              ...baseRow,
+            },
+            // Modo `adopt`: a credencial já existe sem canal (§1.1.E.1).
+            // Adotar a linha em vez de inserir outra é o que evita a
+            // colisão com o `UNIQUE` global de `phone_number_id` — que
+            // devolveria 500 em toda tentativa de salvar.
+            adoptConfigId: target.mode === 'adopt' ? target.config.id : null,
           },
-          // Modo `adopt`: a credencial já existe sem canal (§1.1.E.1).
-          // Adotar a linha em vez de inserir outra é o que evita a
-          // colisão com o `UNIQUE` global de `phone_number_id` — que
-          // devolveria 500 em toda tentativa de salvar.
-          adoptConfigId: target.mode === 'adopt' ? target.config.id : null,
-        }));
+          supabaseAdmin()
+        ));
       } catch (err) {
         const quota = parseQuotaError(err);
         if (quota) {
@@ -920,24 +929,9 @@ export async function POST(request: Request) {
  */
 export async function DELETE(request: Request) {
   try {
-    const supabase = await createClient();
-
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const accountId = await resolveAccountId(supabase, user.id);
-    if (!accountId) {
-      return NextResponse.json(
-        { error: 'Your profile is not linked to an account.' },
-        { status: 403 }
-      );
-    }
+    // A remoção roda com service_role (a sessão não apaga `channels` desde
+    // a 126), então o papel é conferido aqui, e não mais só pela RLS.
+    const { accountId, userId } = await requireRole('admin');
 
     // Aceita na query ou no corpo: a query é o contrato, o corpo existe
     // porque `fetch(..., { method: 'DELETE', body })` é o formato mais
@@ -968,11 +962,11 @@ export async function DELETE(request: Request) {
     let outcome;
     try {
       outcome = await removeCloudChannel(
-        supabase,
+        supabaseAdmin(),
         accountId,
         channelId,
         'Número removido pelo operador — credenciais apagadas, histórico preservado.',
-        user.id
+        userId
       );
     } catch (err) {
       if (err instanceof CloudChannelError) {
@@ -993,10 +987,6 @@ export async function DELETE(request: Request) {
       outcome,
     });
   } catch (error) {
-    console.error('Error in WhatsApp config DELETE:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
+    return toErrorResponse(error);
   }
 }

@@ -71,6 +71,7 @@ let rpcResult: {
   error: { code?: string; message: string } | null;
 } = { data: 'acct-new', error: null };
 let rpcShouldThrow = false;
+let rpcArgs: unknown[] = [];
 
 function makeAdminDb() {
   return {
@@ -111,8 +112,9 @@ function makeAdminDb() {
       };
       return chain;
     },
-    rpc: (fn: string) => {
+    rpc: (fn: string, args: unknown) => {
       calls.push(`rpc:${fn}`);
+      rpcArgs.push(args);
       if (rpcShouldThrow) throw new Error('network blip');
       return Promise.resolve(rpcResult);
     },
@@ -166,6 +168,7 @@ beforeEach(() => {
   });
   rpcResult = { data: 'acct-new', error: null };
   rpcShouldThrow = false;
+  rpcArgs = [];
 });
 
 describe('POST /api/platform/accounts/[accountId]/delete', () => {
@@ -204,6 +207,11 @@ describe('POST /api/platform/accounts/[accountId]/delete', () => {
       'rpc:platform_remove_account_member',
       'delete:accounts',
       'deleteUser:user-1',
+    ]);
+    // A conta esperada vai junto: sem ela, a RPC desligaria o membro da
+    // conta em que ele estiver agora, mesmo que seja outra (125).
+    expect(rpcArgs).toEqual([
+      { p_user_id: 'user-2', p_expected_account_id: 'acct-1' },
     ]);
     expect(writePlatformAudit).toHaveBeenCalledWith(
       expect.anything(),

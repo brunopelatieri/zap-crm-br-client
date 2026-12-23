@@ -99,24 +99,26 @@ import {
   InstanceNotFoundError,
 } from './instances';
 
-/** Banco com a instância `inst-1` da conta `acct-1` pronta para excluir. */
-function dbWithInstance(over: Record<string, Result[]> = {}) {
+/**
+ * Banco com a instância `inst-1` da conta `acct-1` pronta para excluir.
+ * `attempts` enfileira as leituras para mais de uma chamada.
+ */
+function dbWithInstance(over: Record<string, Result[]> = {}, attempts = 1) {
+  const reads = (result: Result) => Array<Result>(attempts).fill(result);
   return makeDb({
-    'evolution_instances.select': [
-      {
-        data: {
-          id: 'inst-1',
-          channel_id: 'chan-1',
-          account_id: 'acct-1',
-          remote_instance_id: '3f2b8c1e-5d47-4a90-9c36-7e1d2f4a6b58',
-          remote_instance_name: 'zapcrm-acct-1-comercial',
-        },
+    'evolution_instances.select': reads({
+      data: {
+        id: 'inst-1',
+        channel_id: 'chan-1',
+        account_id: 'acct-1',
+        remote_instance_id: '3f2b8c1e-5d47-4a90-9c36-7e1d2f4a6b58',
+        remote_instance_name: 'zapcrm-acct-1-comercial',
       },
-    ],
-    'channels.select': [{ data: { name: 'Comercial' } }],
-    'evolution_instance_secrets.select': [
-      { data: { instance_token_encrypted: 'instance-token' } },
-    ],
+    }),
+    'channels.select': reads({ data: { name: 'Comercial' } }),
+    'evolution_instance_secrets.select': reads({
+      data: { instance_token_encrypted: 'instance-token' },
+    }),
     ...over,
   });
 }
@@ -254,6 +256,53 @@ describe('deleteEvolutionInstance', () => {
     );
 
     expect(opsFor('evolution_instances', 'delete')).toHaveLength(0);
+  });
+
+  /** Leituras para duas tentativas, com o 1º DELETE da linha falhando. */
+  function dbWithFailingRowDelete() {
+    return dbWithInstance(
+      { 'evolution_instances.delete': [{ error: { message: 'timeout' } }] },
+      2
+    );
+  }
+
+  it('falha ao apagar a linha: rejeita com o canal já disabled', async () => {
+    currentDb = dbWithFailingRowDelete();
+    respondWith(jsonResponse(200, { message: 'success' }));
+
+    await expect(deleteEvolutionInstance('acct-1', 'inst-1')).rejects.toThrow(
+      'failed to remove evolution_instances row: timeout'
+    );
+
+    expect(effects()).toEqual([
+      'vps.fetch',
+      'channels.update',
+      'evolution_instances.delete',
+    ]);
+    expect(opsFor('channels', 'update')[0].payload).toMatchObject({
+      status: 'disabled',
+    });
+  });
+
+  it('segunda tentativa, com "record not found" na VPS, apaga a linha', async () => {
+    currentDb = dbWithFailingRowDelete();
+    respondWith(jsonResponse(200, { message: 'success' }));
+    respondWith(gone());
+
+    await expect(deleteEvolutionInstance('acct-1', 'inst-1')).rejects.toThrow();
+    await expect(
+      deleteEvolutionInstance('acct-1', 'inst-1')
+    ).resolves.toBeUndefined();
+
+    expect(effects().slice(3)).toEqual([
+      'vps.fetch',
+      'channels.update',
+      'evolution_instances.delete',
+      'channels.update',
+    ]);
+    expect(opsFor('evolution_instances', 'delete')[1].filters).toEqual([
+      ['eq', 'id', 'inst-1'],
+    ]);
   });
 
   it('instância de outra conta: InstanceNotFoundError sem chamar a VPS', async () => {

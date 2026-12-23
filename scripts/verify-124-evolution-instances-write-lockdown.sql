@@ -176,13 +176,14 @@ BEGIN
   END;
 
   -- ---------- 5) o cascade de canal segue apagando a instância ----------
+  -- Pelo servidor: desde a 126, a sessão não apaga `channels`.
   BEGIN
-    SET LOCAL ROLE authenticated;
+    SET LOCAL ROLE service_role;
     DELETE FROM public.channels WHERE id = v_ch_a;
     RESET ROLE;
     SELECT count(*) INTO v_n FROM evolution_instances WHERE id = v_inst_a;
     v_r := v_r || CASE WHEN v_n = 0 THEN 'ok   ' ELSE 'FALHA' END
-          || format(' 5a. admin apaga o proprio canal e a instancia cascateia: sobraram %s', v_n) || E'\n';
+          || format(' 5a. service_role apaga o canal e a instancia cascateia: sobraram %s', v_n) || E'\n';
   EXCEPTION WHEN OTHERS THEN
     GET STACKED DIAGNOSTICS v_msg = MESSAGE_TEXT;
     RESET ROLE;

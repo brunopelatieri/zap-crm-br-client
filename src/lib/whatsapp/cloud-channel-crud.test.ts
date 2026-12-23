@@ -378,7 +378,7 @@ describe('createCloudChannel — duas escritas, nenhuma transação (§5)', () =
     const state = makeState();
     const db = makeDb(state);
 
-    const { channelId } = await createCloudChannel(db, input);
+    const { channelId } = await createCloudChannel(db, input, db);
 
     expect(state.channels).toHaveLength(1);
     expect(state.channels[0]).toMatchObject({
@@ -400,9 +400,34 @@ describe('createCloudChannel — duas escritas, nenhuma transação (§5)', () =
     });
     const db = makeDb(state);
 
-    await expect(createCloudChannel(db, input)).rejects.toMatchObject({
+    await expect(createCloudChannel(db, input, db)).rejects.toMatchObject({
       message: 'boom',
     });
+    expect(state.channels).toHaveLength(0);
+  });
+
+  it('a compensação usa o cliente do servidor: a sessão não apaga canal (126)', async () => {
+    const state = makeState({
+      fail: [{ table: 'whatsapp_config', op: 'insert', message: 'boom' }],
+    });
+    const admin = makeDb(state);
+    // Mesmo banco, mas recusando o DELETE em `channels`.
+    const session = {
+      from: (table: 'channels' | 'whatsapp_config') => {
+        const b = admin.from(table);
+        if (table === 'channels') {
+          b.delete = () => {
+            throw new Error('permission denied for table channels');
+          };
+        }
+        return b;
+      },
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    } as any;
+
+    await expect(
+      createCloudChannel(session, input, admin)
+    ).rejects.toMatchObject({ message: 'boom' });
     expect(state.channels).toHaveLength(0);
   });
 
@@ -415,7 +440,7 @@ describe('createCloudChannel — duas escritas, nenhuma transação (§5)', () =
     });
     const db = makeDb(state);
 
-    await expect(createCloudChannel(db, input)).rejects.toMatchObject({
+    await expect(createCloudChannel(db, input, db)).rejects.toMatchObject({
       message: 'boom',
     });
     expect(state.channels).toHaveLength(1);
@@ -448,10 +473,11 @@ describe('createCloudChannel — adoção da credencial órfã', () => {
     });
     const db = makeDb(state);
 
-    const { channelId } = await createCloudChannel(db, {
-      ...input,
-      adoptConfigId: 'cfg-1',
-    });
+    const { channelId } = await createCloudChannel(
+      db,
+      { ...input, adoptConfigId: 'cfg-1' },
+      db
+    );
 
     expect(state.whatsapp_config).toHaveLength(1);
     expect(state.whatsapp_config[0].channel_id).toBe(channelId);
@@ -467,7 +493,7 @@ describe('createCloudChannel — adoção da credencial órfã', () => {
     const db = makeDb(state);
 
     await expect(
-      createCloudChannel(db, { ...input, adoptConfigId: 'cfg-sumiu' })
+      createCloudChannel(db, { ...input, adoptConfigId: 'cfg-sumiu' }, db)
     ).rejects.toMatchObject({ message: expect.stringContaining('vanished') });
     expect(state.channels).toHaveLength(0);
   });
