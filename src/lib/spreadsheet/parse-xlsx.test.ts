@@ -157,6 +157,23 @@ describe('parseXlsxSheets', () => {
     expect(result.rows).toHaveLength(1);
   });
 
+  it('informa as colunas reconhecidas e ignoradas da aba lida', () => {
+    const result = parseXlsxSheets([
+      sheet('Base', [
+        ['CPF', 'Cliente', 'Telefone', null],
+        ['123', 'Maria', 5511988887777, null],
+      ]),
+    ]);
+
+    expect(result.columns).toEqual({
+      recognized: [
+        { header: 'Cliente', key: 'name' },
+        { header: 'Telefone', key: 'phone' },
+      ],
+      ignored: [{ header: 'CPF', position: 1 }],
+    });
+  });
+
   it('respeita a aba pedida explicitamente', () => {
     const result = parseXlsxSheets(workbook, { sheetName: 'Antigos' });
 

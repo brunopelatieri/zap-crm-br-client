@@ -16,6 +16,12 @@ import {
   resolveImportTagIds,
   type ContactTagAssignment,
 } from '@/lib/contacts/resolve-import-tags';
+import {
+  missingFields,
+  writeContactFills,
+  type ContactFill,
+  type FillableContact,
+} from '@/lib/contacts/fill-missing-fields';
 import { cn } from '@/lib/utils';
 import { toast } from 'sonner';
 import {
@@ -43,6 +49,7 @@ import {
 import { SpreadsheetTemplateHint } from '@/components/import/spreadsheet-template-hint';
 import { SpreadsheetDropzone } from '@/components/import/spreadsheet-dropzone';
 import { ImportRejectSummary } from '@/components/import/import-reject-summary';
+import { ColumnReportSummary } from '@/components/import/column-report-summary';
 import { GoogleSheetsSource } from '@/components/import/google-sheets-source';
 import { useSpreadsheetParser } from '@/hooks/use-spreadsheet-parser';
 import { MAX_CONTACTS_ROWS } from '@/lib/spreadsheet/types';
@@ -149,6 +156,7 @@ export function ImportModal({
   const [importing, setImporting] = useState(false);
   const [result, setResult] = useState<{
     imported: number;
+    namesFilled: number;
     skipped: number;
     failed: number;
     tagsAssigned: number;
@@ -328,34 +336,41 @@ export function ImportModal({
       const fileKeys = [
         ...new Set(unique.map((row) => normalizeKey(row.phone))),
       ];
-      const existing = new Set<string>();
+      const existing = new Map<string, FillableContact>();
       const keyChunkSize = 500;
       for (let i = 0; i < fileKeys.length; i += keyChunkSize) {
         const chunk = fileKeys.slice(i, i + keyChunkSize);
         const { data, error } = await supabase
           .from('contacts')
-          .select('phone_normalized')
+          .select('id, account_id, user_id, phone, phone_normalized, name')
           .eq('account_id', accountId)
           .in('phone_normalized', chunk);
         if (error) throw new Error(error.message);
         for (const row of data ?? []) {
-          if (row.phone_normalized) existing.add(row.phone_normalized);
+          if (row.phone_normalized) existing.set(row.phone_normalized, row);
         }
       }
 
+      // Quem já existe não é recriado nem sobrescrito. A única mudança
+      // possível é o nome de quem está sem nome.
+      const nameFills: ContactFill[] = [];
       let toInsert = unique.filter((row) => {
-        if (existing.has(normalizeKey(row.phone))) {
-          skipped++;
-          return false;
-        }
-        return true;
+        const contact = existing.get(normalizeKey(row.phone));
+        if (!contact) return true;
+        const patch = missingFields(contact, row, ['name']);
+        if (patch.name) nameFills.push({ contact, patch });
+        else skipped++;
+        return false;
       });
 
       // 2.5) Pré-checagem de quota (SPEC 059 §7.2) — sem isto, a quota
       // estourando no meio de um bloco de 50 vira "48 pulados" sem
       // explicação nenhuma (o erro real fica indistinguível de 23505).
-      const planRes = await fetch('/api/account/plan', { cache: 'no-store' });
-      if (planRes.ok) {
+      const planRes =
+        toInsert.length > 0
+          ? await fetch('/api/account/plan', { cache: 'no-store' })
+          : null;
+      if (planRes?.ok) {
         const planData = (await planRes.json()) as {
           usage: {
             buckets: { key: string; used: number; limit: number | null }[];
@@ -379,20 +394,25 @@ export function ImportModal({
                   limit: contactsBucket.limit ?? 0,
                 })
               );
-              setImporting(false);
-              return;
+              // Cota barra contato novo, não o nome dos que já existem.
+              if (nameFills.length === 0) {
+                setImporting(false);
+                return;
+              }
+              toInsert = [];
+            } else {
+              const proceed = window.confirm(
+                t('toastQuotaPartial', {
+                  available,
+                  total: toInsert.length,
+                })
+              );
+              if (!proceed) {
+                setImporting(false);
+                return;
+              }
+              toInsert = toInsert.slice(0, available);
             }
-            const proceed = window.confirm(
-              t('toastQuotaPartial', {
-                available,
-                total: toInsert.length,
-              })
-            );
-            if (!proceed) {
-              setImporting(false);
-              return;
-            }
-            toInsert = toInsert.slice(0, available);
           }
         }
       }
@@ -492,6 +512,9 @@ export function ImportModal({
         }
       }
 
+      const { written: namesFilled, failed: namesFailed } =
+        await writeContactFills(supabase, nameFills);
+
       // 5) Wire tags onto the contacts we just created. Failure here must
       //    not mask a successful contact import.
       let tagsAssigned = 0;
@@ -537,6 +560,7 @@ export function ImportModal({
 
       setResult({
         imported,
+        namesFilled,
         skipped,
         failed,
         tagsAssigned,
@@ -545,7 +569,15 @@ export function ImportModal({
       });
       if (imported > 0) {
         toast.success(t('toastImported', { count: imported }));
+      }
+      if (namesFilled > 0) {
+        toast.success(t('toastNamesFilled', { count: namesFilled }));
+      }
+      if (imported > 0 || namesFilled > 0) {
         onImported();
+      }
+      if (namesFailed > 0) {
+        toast.error(t('toastNamesFailed', { count: namesFailed }));
       }
       if (quotaStopped) {
         toast.error(t('toastQuotaStopped', { count: imported }));
@@ -648,6 +680,11 @@ export function ImportModal({
             <div className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
               {tParseError(parser.error.code, parser.error.meta ?? {})}
             </div>
+          )}
+
+          {/* Antes da prévia: é o que diz se vale a pena confirmar. */}
+          {parser.result && (
+            <ColumnReportSummary columns={parser.result.columns} />
           )}
 
           {preview.length > 0 && (
@@ -804,6 +841,12 @@ export function ImportModal({
                   <div className="text-primary flex items-center gap-1.5 text-sm">
                     <CheckCircle className="size-4 shrink-0" />
                     {t('resultImported', { count: result.imported })}
+                  </div>
+                )}
+                {result.namesFilled > 0 && (
+                  <div className="text-primary flex items-center gap-1.5 text-sm">
+                    <CheckCircle className="size-4 shrink-0" />
+                    {t('resultNamesFilled', { count: result.namesFilled })}
                   </div>
                 )}
                 {result.tagsAssigned > 0 && (

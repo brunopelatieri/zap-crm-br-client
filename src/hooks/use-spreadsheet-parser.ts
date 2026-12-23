@@ -45,9 +45,12 @@ import {
 } from '@/lib/spreadsheet/types';
 import type { ParseErrorCode } from '@/lib/spreadsheet/types';
 import { createRowNormalizer } from '@/lib/audience/normalize';
-import { parseAudienceCsv } from '@/lib/spreadsheet/parse-csv';
+import { readAudienceCsv } from '@/lib/spreadsheet/parse-csv';
 import { parseXlsxSheets } from '@/lib/spreadsheet/parse-xlsx';
-import type { AudienceColumnMap } from '@/lib/spreadsheet/parse-csv';
+import type {
+  AudienceColumnMap,
+  ColumnReport,
+} from '@/lib/spreadsheet/parse-csv';
 import type { XlsxSheet } from '@/lib/spreadsheet/parse-xlsx';
 import type { NormalizedAudience, RawAudienceRow } from '@/lib/audience/types';
 
@@ -72,6 +75,8 @@ export interface ParseFailure {
 
 export interface ParseOutcome {
   audience: NormalizedAudience;
+  /** Colunas reconhecidas e ignoradas, para mostrar antes de confirmar. */
+  columns: ColumnReport;
   /** Só para XLSX. */
   sheetName?: string;
   sheetNames?: string[];
@@ -220,9 +225,13 @@ export function useSpreadsheetParser(): UseSpreadsheetParser {
   const runCsv = useCallback(
     async (requestId: number, text: string, options?: ParseOptions) => {
       try {
-        const rows = parseAudienceCsv(text, options?.columns, options?.maxRows);
+        const { rows, columns } = readAudienceCsv(
+          text,
+          options?.columns,
+          options?.maxRows
+        );
         const audience = await normalizeCooperatively(requestId, rows);
-        if (audience) succeed(requestId, { audience });
+        if (audience) succeed(requestId, { audience, columns });
       } catch (err) {
         fail(requestId, toFailure(err));
       }
@@ -277,15 +286,18 @@ export function useSpreadsheetParser(): UseSpreadsheetParser {
           const sheets = (await readXlsxFile(buffer)) as unknown as XlsxSheet[];
           if (!isCurrent(requestId)) return;
 
-          const { rows, sheetName, sheetNames } = parseXlsxSheets(sheets, {
-            sheetName: options?.sheetName,
-            columns: options?.columns,
-            maxRows: options?.maxRows,
-          });
+          const { rows, sheetName, sheetNames, columns } = parseXlsxSheets(
+            sheets,
+            {
+              sheetName: options?.sheetName,
+              columns: options?.columns,
+              maxRows: options?.maxRows,
+            }
+          );
 
           const audience = await normalizeCooperatively(requestId, rows);
           if (audience) {
-            succeed(requestId, { audience, sheetName, sheetNames });
+            succeed(requestId, { audience, sheetName, sheetNames, columns });
           }
         } catch (err) {
           fail(requestId, toFailure(err));

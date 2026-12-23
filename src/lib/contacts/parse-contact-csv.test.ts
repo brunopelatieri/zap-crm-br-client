@@ -229,3 +229,10 @@ describe('parseContactCsv', () => {
     });
   });
 });
+
+describe('parseContactCsv — apelido `cliente`', () => {
+  it('lê `cliente` como nome', () => {
+    const { rows } = parseContactCsv('cliente;telefone\nMaria;11911112222');
+    expect(rows[0].name).toBe('Maria');
+  });
+});

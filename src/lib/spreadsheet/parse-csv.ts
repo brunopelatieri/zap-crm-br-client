@@ -71,6 +71,63 @@ function findColumn(headers: string[], aliases: string[]): number {
   return -1;
 }
 
+/** Uma coluna do arquivo que vai ser lida, e como. */
+export interface RecognizedColumn {
+  /** Cabeçalho como o usuário digitou. */
+  header: string;
+  key: keyof AudienceColumnMap;
+}
+
+/** Uma coluna do arquivo cujo conteúdo NÃO vai ser importado. */
+export interface IgnoredColumn {
+  /** Vazio quando a coluna tem dados mas não tem cabeçalho. */
+  header: string;
+  /** Posição 1-based no arquivo, para identificar a coluna sem título. */
+  position: number;
+}
+
+export interface ColumnReport {
+  recognized: RecognizedColumn[];
+  ignored: IgnoredColumn[];
+}
+
+/**
+ * O que a leitura vai aproveitar e o que vai ficar de fora. Sem isto, um
+ * cabeçalho com erro de digitação (`tefefone`) some sem nenhum aviso.
+ *
+ * Ignorada é toda coluna que o mapa não usa — inclusive a segunda de
+ * duas que serviriam para o mesmo campo (`telefone` e `celular`). Coluna
+ * sem cabeçalho E sem dado é só sobra de separador, e não entra.
+ */
+export function buildColumnReport(
+  rawHeaders: string[],
+  rows: { values: string[] }[],
+  map: AudienceColumnMap
+): ColumnReport {
+  const keyByIndex = new Map<number, keyof AudienceColumnMap>();
+  for (const { key } of SPREADSHEET_COLUMNS) {
+    if (map[key] >= 0) keyByIndex.set(map[key], key);
+  }
+
+  const width = rows.reduce(
+    (max, row) => Math.max(max, row.values.length),
+    rawHeaders.length
+  );
+  const report: ColumnReport = { recognized: [], ignored: [] };
+
+  for (let i = 0; i < width; i++) {
+    const header = (rawHeaders[i] ?? '').trim();
+    const key = keyByIndex.get(i);
+    if (key) {
+      report.recognized.push({ header, key });
+    } else if (header || rows.some((row) => csvCell(row.values, i))) {
+      report.ignored.push({ header, position: i + 1 });
+    }
+  }
+
+  return report;
+}
+
 /** Localiza as colunas conhecidas no cabeçalho lido. */
 export function mapAudienceColumns(headers: string[]): AudienceColumnMap {
   const map: AudienceColumnMap = {
@@ -130,13 +187,13 @@ export function rowsFromTable(
   }));
 }
 
-/** Lê um CSV completo em linhas de audiência. */
-export function parseAudienceCsv(
+/** Lê um CSV completo: linhas de audiência + o que foi reconhecido. */
+export function readAudienceCsv(
   text: string,
   columns?: AudienceColumnMap,
   maxRows?: number
-): RawAudienceRow[] {
-  const { headers, rows } = readCsvTable(text);
+): { rows: RawAudienceRow[]; columns: ColumnReport } {
+  const { headers, rawHeaders, rows } = readCsvTable(text);
 
   if (headers.length === 0) {
     throw new SpreadsheetParseError(
@@ -145,5 +202,18 @@ export function parseAudienceCsv(
     );
   }
 
-  return rowsFromTable(headers, rows, columns, maxRows);
+  const map = columns ?? mapAudienceColumns(headers);
+  return {
+    rows: rowsFromTable(headers, rows, map, maxRows),
+    columns: buildColumnReport(rawHeaders, rows, map),
+  };
+}
+
+/** Atalho para quem só quer as linhas. */
+export function parseAudienceCsv(
+  text: string,
+  columns?: AudienceColumnMap,
+  maxRows?: number
+): RawAudienceRow[] {
+  return readAudienceCsv(text, columns, maxRows).rows;
 }

@@ -11,12 +11,12 @@ Também perguntam: como subir minha lista de clientes.
 A primeira linha da planilha precisa ser o cabeçalho. Só a coluna de telefone é obrigatória. Os nomes aceitos, em maiúsculas ou minúsculas, são:
 
 1. Telefone: telefone, celular, whatsapp, numero (sem acento) ou phone.
-2. Nome: nome ou name.
+2. Nome: nome, cliente ou name.
 3. E-mail: email ou e-mail.
 4. Empresa: empresa ou company.
 5. Etiquetas: etiquetas ou tags.
 
-O cabeçalho precisa ser exatamente uma dessas palavras: "Telefone celular" ou "Número" não são reconhecidos. Outras colunas são ignoradas sem erro.
+O cabeçalho precisa ser exatamente uma dessas palavras: "Telefone celular" ou "Número" não são reconhecidos. Outras colunas não são importadas. Depois de ler a planilha, o quadro "Colunas da planilha" mostra o que será importado e o que ficará de fora, e avisa quando não há coluna de nome: confira antes de clicar em importar.
 
 ## Como preparar o telefone na planilha
 
@@ -73,7 +73,7 @@ Causa: o arquivo CSV foi salvo pelo Excel em uma codificação antiga; a importa
 
 Como resolver:
 1. No Excel, use "Salvar como" e escolha o tipo CSV UTF-8, ou envie direto o arquivo Excel.
-2. Apague os contatos importados com erro, ou corrija o nome de cada um. Reimportar não atualiza quem já existe.
+2. Apague os contatos importados com erro, ou corrija o nome de cada um. Reimportar não troca um nome já preenchido.
 
 ## Por que algumas linhas não foram importadas
 
@@ -81,7 +81,7 @@ Depois de ler a planilha, o resumo lista as linhas recusadas, com o número da l
 
 ## O que acontece com contato que já existe
 
-Na importação, telefone que já está na conta é ignorado e contado em "ignorado(s)". O contato existente não é atualizado: nome, e-mail, empresa e etiquetas continuam como estavam. Não há opção de sobrescrever. Para mudar dados de contatos existentes, edite um a um, ou exclua e importe de novo (excluir apaga também as conversas, então pense bem). A comparação é pelo número completo, só com dígitos: variações com e sem o nono dígito contam como números diferentes.
+Na importação, telefone que já está na conta não é criado de novo. A única atualização é o nome: se o contato está sem nome e a planilha traz um, ele é preenchido e aparece no resultado como contato sem nome que recebeu o nome. Os demais são contados em "ignorado(s)". Nome já preenchido, e-mail, empresa e etiquetas continuam como estavam. Não há opção de sobrescrever. Para mudar dados de contatos existentes, edite um a um, ou exclua e importe de novo (excluir apaga também as conversas, então pense bem). A comparação é pelo número completo, só com dígitos: variações com e sem o nono dígito contam como números diferentes.
 
 ## Etiquetas na importação
 

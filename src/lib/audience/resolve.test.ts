@@ -530,6 +530,39 @@ describe('upsertImportedContacts', () => {
     expect(c2?.company).toBe('Old Co');
   });
 
+  it('preenche o nome de quem está sem nome e nunca troca um nome existente', async () => {
+    const upserts: Record<string, unknown>[] = [];
+    const mock = createSupabaseMock((table, ops) => {
+      if (table !== 'contacts') return undefined;
+      const upsertArgs = opArgs(ops, 'upsert');
+      if (upsertArgs) {
+        upserts.push(...(upsertArgs[0] as Record<string, unknown>[]));
+        return { data: null };
+      }
+      return {
+        data: [
+          contact('c-1', '+5511999990001', { name: undefined }),
+          contact('c-2', '+5511999990002', { name: 'Curado' }),
+        ],
+      };
+    });
+
+    const result = await upsertImportedContacts(mock.db, {
+      accountId: ACCOUNT,
+      userId: USER,
+      rows: [
+        { phone: '+5511999990001', name: 'Maria' },
+        { phone: '+5511999990002', name: 'Planilha' },
+      ],
+    });
+
+    expect(upserts).toEqual([
+      expect.objectContaining({ id: 'c-1', name: 'Maria' }),
+    ]);
+    // Em memória também: é o que personaliza o disparo deste ciclo.
+    expect(result.contacts.map((c) => c.name)).toEqual(['Maria', 'Curado']);
+  });
+
   // SPEC 057 F3 — D-1: admin+ cria etiquetas ausentes e vincula; agent
   // vincula só as existentes e a chamada devolve `tagsSkipped`.
   it('admin+ cria etiquetas ausentes; agent só vincula as existentes', async () => {

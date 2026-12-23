@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { mapAudienceColumns, parseAudienceCsv } from './parse-csv';
+import {
+  mapAudienceColumns,
+  parseAudienceCsv,
+  readAudienceCsv,
+} from './parse-csv';
 import { SpreadsheetParseError } from './types';
 
 describe('mapAudienceColumns', () => {
@@ -21,6 +25,42 @@ describe('mapAudienceColumns', () => {
 
   it('devolve -1 para coluna ausente', () => {
     expect(mapAudienceColumns(['phone']).email).toBe(-1);
+  });
+});
+
+describe('readAudienceCsv — colunas reconhecidas e ignoradas', () => {
+  // Caso real: `tefefone` era o 1º telefone e sumia sem aviso.
+  it('lista o cabeçalho com erro de digitação como ignorado e lê `cliente` como nome', () => {
+    const { rows, columns } = readAudienceCsv(
+      'CPF;Cliente;tefefone;telefone\n123;Maria;11911112222;11933334444'
+    );
+
+    expect(rows[0]).toMatchObject({ name: 'Maria', phone: '11933334444' });
+    expect(columns).toEqual({
+      recognized: [
+        { header: 'Cliente', key: 'name' },
+        { header: 'telefone', key: 'phone' },
+      ],
+      ignored: [
+        { header: 'CPF', position: 1 },
+        { header: 'tefefone', position: 3 },
+      ],
+    });
+  });
+
+  it('`nome` vence `cliente`, e a coluna preterida aparece como ignorada', () => {
+    const { rows, columns } = readAudienceCsv(
+      'cliente,nome,telefone\nACME,Maria,11911112222'
+    );
+
+    expect(rows[0].name).toBe('Maria');
+    expect(columns.ignored).toEqual([{ header: 'cliente', position: 1 }]);
+  });
+
+  it('aponta dado sem cabeçalho, mas não a sobra de separador vazia', () => {
+    const { columns } = readAudienceCsv('telefone;;\n11911112222;;observação');
+
+    expect(columns.ignored).toEqual([{ header: '', position: 3 }]);
   });
 });
 

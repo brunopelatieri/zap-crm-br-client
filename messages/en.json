@@ -1267,6 +1267,7 @@
       },
       "importComplete": "Import complete",
       "resultImported": "{count} imported",
+      "resultNamesFilled": "{count, plural, one {# unnamed contact got a name} other {# unnamed contacts got a name}}",
       "resultTags": "{count} tag assigned",
       "resultTags_plural": "{count} tags assigned",
       "resultSkipped": "{count} skipped",
@@ -1283,6 +1284,8 @@
       "close": "Close",
       "importBtn": "Import {count} contact",
       "importBtn_plural": "Import {count} contacts",
+      "toastNamesFilled": "{count, plural, one {Name filled in for # contact} other {Names filled in for # contacts}}",
+      "toastNamesFailed": "{count, plural, one {Could not save the name of # contact} other {Could not save the names of # contacts}}",
       "toastTagsWarning": "Contacts imported, but some tag assignments failed.",
       "toastImported": "{count} contact imported",
       "toastImported_plural": "{count} contacts imported",
@@ -1472,6 +1475,21 @@
     }
   },
   "Import": {
+    "columns": {
+      "title": "Spreadsheet columns",
+      "recognized": "Will be imported:",
+      "ignored": "Will NOT be imported:",
+      "ignoredHint": "If any of these holds a phone number or a name, fix its header in the spreadsheet and send it again.",
+      "noName": "No name column found: new contacts will be created without a name. Accepted headers: {aliases}.",
+      "untitled": "column {position} (no header)",
+      "field": {
+        "phone": "Phone",
+        "name": "Name",
+        "email": "Email",
+        "company": "Company",
+        "tags": "Tags"
+      }
+    },
     "reason": {
       "empty": "no phone",
       "invalid_length": "invalid length",
@@ -1486,7 +1504,7 @@
     "template": {
       "noteTags": "Tags: separate with a semicolon (vip;lead) — works in all three formats. In a .csv, if you prefer commas, wrap the cell in quotes: \"vip, lead\". In Excel or Google Sheets, just type it in the cell.",
       "noteTagCreation": "A new tag is created during import — if you're the account owner or an admin. Agents will see unknown tags get skipped, with a warning at the end.",
-      "noteHeader": "The first row is always the header. Columns the system doesn't recognize are ignored without error — you can leave your spreadsheet as it is."
+      "noteHeader": "The first row is always the header. Columns the system doesn't recognize are not imported — after you pick the file, the screen lists which ones were left out."
     },
     "upload": {
       "choose": "Choose a file",

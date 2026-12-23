@@ -107,7 +107,7 @@ No quadro "Modelo de planilha" dá para baixar um modelo pronto. A lista importa
 
 ## Colunas que a planilha do disparo precisa ter
 
-A planilha de um disparo precisa de uma coluna de telefone. Nome, e-mail, empresa e etiquetas são opcionais. Colunas que o sistema não conhece são ignoradas sem erro.
+A planilha de um disparo precisa de uma coluna de telefone. Nome (nome, cliente ou name), e-mail, empresa e etiquetas são opcionais. Colunas que o sistema não conhece não são importadas. Depois de ler a planilha, o quadro "Colunas da planilha" mostra o que será importado e o que ficará de fora, e avisa quando não há coluna de nome.
 
 O telefone deve ter DDD, no formato "55 + DDD + número"; o código do país é completado quando falta. Celular precisa do nono dígito. Números repetidos na planilha contam uma vez só, e linhas com telefone inválido aparecem como inválidas no "Resumo da importação" e na triagem.
 
@@ -138,7 +138,7 @@ Problemas:
 
 ## Contatos novos da planilha e etiquetas
 
-Ao disparar para uma planilha, o ZAP CRM BR salva na sua base os números que ainda não existem, e a conversa passa a mostrar a campanha quando a pessoa responder. Contatos que já existem não são duplicados: só o e-mail e a empresa que estavam vazios são preenchidos, o que já estava preenchido não muda.
+Ao disparar para uma planilha, o ZAP CRM BR salva na sua base os números que ainda não existem, e a conversa passa a mostrar a campanha quando a pessoa responder. Contatos que já existem não são duplicados: só o nome, o e-mail e a empresa que estavam vazios são preenchidos, o que já estava preenchido não muda.
 
 Etiquetas da planilha são aplicadas aos contatos. Etiqueta que ainda não existe só é criada quando quem dispara é Proprietário ou Admin; a triagem avisa quais serão ignoradas.
 
