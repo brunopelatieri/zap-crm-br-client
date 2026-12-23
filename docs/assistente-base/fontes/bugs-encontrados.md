@@ -90,3 +90,10 @@
 9. Os cartões de modo em Aparência aparecem como "Light" e "Dark", sem tradução.
 10. Não verificado: teto de 1.000 linhas nos gráficos do Painel; anexos de contato excluído saindo do armazenamento.
 11. Excluir a conta não apaga o bucket `form-media`, com as imagens dos formulários (`src/lib/account/delete.ts`, `storagePrefixesFor`).
+
+## Achados na revisão (consentimento e outros)
+
+1. **Consentimento:** três envios não conferem quem pediu para sair: o passo "Enviar template" de automação comum, a mensagem pela API pública e o webhook de entrada. O disparo imediato pela API e pelo MCP também não confere janela de horário nem limite da Meta. A base avisa; vale decidir se o produto deve bloquear.
+2. A tela do WhatsApp oficial mostra sucesso quando a reativação é recusada pela cota.
+3. Criar template com nome já existente, recusado pela Meta, transforma o aprovado em rascunho.
+4. Encerrar ou atribuir por automação sem número definido age nas conversas de todos os números.

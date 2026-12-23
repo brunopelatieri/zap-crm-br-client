@@ -55,6 +55,8 @@ Ao responder: edite o documento citado (ou preencha o [modelo de suporte e polí
 35. Disparo imediato pela API não confere janela, descadastro nem limite da Meta: intencional? (54)
 36. Testar as ferramentas do agente com chave real antes de incentivar ações. (52)
 
+O passo "Enviar template" de automação, a mensagem pela API e o webhook de entrada também não conferem quem pediu para sair: o produto deve passar a bloquear? (20, 43, 53, 54)
+
 ## Sobre o assistente
 
 37. Atendente e Visualizador devem poder usá-lo no futuro? (64)
@@ -66,4 +68,4 @@ Ao responder: edite o documento citado (ou preencha o [modelo de suporte e polí
 - Tudo foi conferido **só no código** e nos `docs/`: nada foi exercitado na tela, o banco `vn` não foi consultado e nada foi carregado no console nem testado contra um modelo.
 - As perguntas da avaliação **não são de clientes reais**.
 - A recuperação real (embeddings) só se mede no cartão **Testar recuperação**.
-- Bugs e textos errados achados no caminho: [`fontes/bugs-encontrados.md`](./fontes/bugs-encontrados.md). O mais sério é de segurança (rotas de template sem checagem de papel).
+- Bugs e textos errados achados no caminho: [`fontes/bugs-encontrados.md`](./fontes/bugs-encontrados.md). Os mais sérios: rotas de template sem checagem de papel e envios que não conferem quem pediu para sair.
