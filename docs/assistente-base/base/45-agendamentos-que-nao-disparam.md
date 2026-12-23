@@ -17,7 +17,7 @@ Sintoma: a campanha continua como "Agendado" depois da hora.
 
 Causas previstas:
 
-- Venceu fora de dias úteis das 9h às 20h: a data é empurrada para a próxima abertura.
+- Venceu fora de dias úteis das 9h às 20h, sem você ter confirmado o envio fora do horário: a data é empurrada para a próxima abertura.
 - A lista passa do limite da Meta naquele momento: nova tentativa mais tarde.
 - Atraso de poucos minutos.
 
@@ -44,7 +44,7 @@ Como resolver:
 
 Sintoma: o total enviado é menor que o mostrado ao agendar.
 
-Causa: a lista é a que foi selecionada na triagem. Na hora do envio saem quem pediu para não receber marketing e os contatos com "Número morto"; telefones inválidos viram falha. Quem foi cadastrado ou ganhou etiqueta depois do agendamento não entra.
+Causa: num disparo agendado pela tela, a lista é a que foi selecionada na triagem. Na hora do envio saem quem pediu para não receber marketing e os contatos com "Número morto"; telefones inválidos viram falha. Quem foi cadastrado ou ganhou etiqueta depois do agendamento não entra. Já num disparo criado pela API, a lista é montada na hora do envio.
 
 Como resolver:
 
@@ -97,7 +97,7 @@ Disparo também dá relatório de entrega por pessoa.
 
 Sintoma: o registro fica como "parcial" e os passos depois do "Aguardar" não rodam.
 
-Causas: o tempo ainda não passou, a retomada atrasou alguns minutos, ou os passos da automação foram editados durante a espera, o que cancela a execução parada.
+Causas: o tempo ainda não passou, a retomada atrasou alguns minutos, ou os passos da automação foram editados durante a espera, o que pode cancelar a execução parada.
 
 Como resolver:
 
