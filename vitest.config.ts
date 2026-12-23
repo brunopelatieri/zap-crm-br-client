@@ -18,5 +18,9 @@ export default defineConfig({
       META_APP_SECRET: 'test-meta-app-secret',
     },
     clearMocks: true,
+    // O padrão (5s) estoura sem falha de asserção em clone/worktree novo no
+    // Windows: com o cache frio e a suíte em paralelo, o primeiro `import()`
+    // de uma rota e as varreduras de `src/` passam de 10s.
+    testTimeout: 30_000,
   },
 });
