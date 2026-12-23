@@ -118,7 +118,7 @@ O gatilho "Novo contato criado" só dispara quando o contato é criado automatic
 
 ## A automação manda a mensagem mais de uma vez, como evito?
 
-O gatilho "Nova mensagem recebida" roda a cada mensagem que o cliente manda, por isso a resposta se repete. Troque para "Primeira mensagem do contato" se quiser uma vez só, ou "Correspondência de palavra-chave" para agir apenas em certos pedidos. Também confira se há duas automações ativas com o mesmo gatilho, pois as duas executam. O menu do cartão permite "Desativar" pela chave ou "Excluir" a repetida.
+O gatilho "Nova mensagem recebida" roda a cada mensagem que o cliente manda, por isso a resposta se repete. Troque para "Primeira mensagem do contato" se quiser uma vez só, ou "Correspondência de palavra-chave" para agir apenas em certos pedidos. Também confira se há duas automações ativas com o mesmo gatilho, pois as duas executam. Desative a repetida pela chave do cartão, ou use "Excluir" no menu do cartão.
 
 ## Como faço o robô com menu de botões?
 
@@ -146,7 +146,7 @@ Sim, se o template aprovado tiver cabeçalho de imagem, vídeo ou documento. No 
 
 ## Cliente pediu para não receber mais, o que faço?
 
-Se ele escreveu um comando como sair, parar ou descadastrar, o sistema já marca "Pediu para sair" e não manda mais marketing. Se pediu de outra forma, abra o contato no menu "Contatos" e use "Marcar como pediu para sair". Templates de utilidade e autenticação continuam chegando. Para voltar a enviar, só com autorização da pessoa, use "Marcar como aceitou".
+Se ele escreveu um comando como sair, parar ou descadastrar, o sistema já marca "Pediu para sair" e os disparos de marketing passam a pulá-lo. Atenção: o passo "Enviar template" de uma automação não confere essa marca e pode enviar mesmo assim. Se pediu de outra forma, abra o contato no menu "Contatos" e use "Marcar como pediu para sair". Templates de utilidade e autenticação continuam chegando. Para voltar a enviar, só com autorização da pessoa, use "Marcar como aceitou".
 
 ## Quanto custa cada mensagem de disparo?
 
