@@ -10,7 +10,7 @@ O canal WhatsApp QRCode não usa templates. Palavras que o cliente usa: modelo, 
 
 Os templates ficam em "Configurações" → "Templates", na tela "Templates de mensagem". Nela estão os botões "Sincronizar da Meta" e "Novo template".
 
-Criar, editar, excluir e sincronizar templates é tarefa do Proprietário e do Admin. Atendente e Visualizador abrem a tela, mas não devem usar esses botões: a tentativa dá erro. O Atendente pode enviar templates aprovados pela Caixa de entrada.
+Só o Proprietário e o Admin têm permissão para gerenciar templates: criar, editar, excluir e sincronizar. Atendente e Visualizador abrem a tela, mas não têm essa permissão e não devem usar esses botões. O Atendente pode enviar templates aprovados pela Caixa de entrada.
 
 Antes de tudo, é preciso ter um número do WhatsApp oficial conectado com o ID da conta do WhatsApp Business.
 
@@ -29,7 +29,7 @@ A tela avisa que o template foi enviado à Meta e que o tempo típico de revisã
 
 O "Nome do template" aceita só letras minúsculas, números e sublinhado, por exemplo confirmacao_pedido. A tela corrige sozinha maiúsculas, espaços e acentos e mostra o aviso "Ajustamos automaticamente". Sem nome, aparece "Informe um nome para o template."
 
-Depois que o template existe na Meta, o nome e o idioma ficam fixos: para mudar, crie outro template. O mesmo nome pode existir em idiomas diferentes, cada um com sua própria aprovação.
+Depois que o template existe na Meta, o nome e o idioma ficam fixos: para mudar, crie outro template. O mesmo nome pode existir em idiomas diferentes, cada um com sua própria aprovação. Não use em "Novo template" o nome de um template já existente no mesmo idioma: se a Meta recusar, o cartão atual pode virar "Rascunho". Nesse caso, clique em "Sincronizar da Meta".
 
 ## Categorias de template: Marketing, Utility e Authentication
 
@@ -95,7 +95,7 @@ A tela informa quantos templates foram sincronizados, novos e atualizados. A sin
 
 Sintoma: a tela "Templates de mensagem" mostra "Ainda sem templates.", mas há templates na conta.
 
-Causa: a lista mostra os templates que o seu usuário criou ou sincronizou. Templates criados ou sincronizados por outra pessoa da conta podem não aparecer para você, mesmo continuando disponíveis para envio.
+Causa: a lista mostra os templates que o seu usuário criou ou sincronizou por último. Templates criados ou sincronizados por outra pessoa da conta podem não aparecer para você, mesmo continuando disponíveis para envio. Depois que alguém sincroniza, eles passam para a lista dessa pessoa.
 
 Como resolver:
 
@@ -188,10 +188,10 @@ Como resolver: envie pelo número da mesma conta, ou crie o template na outra co
 1. Na "Caixa de entrada", abra a conversa. Se passaram 24 horas, o campo de texto avisa: "Sessão de 24 horas expirada. Use um template para reengajar."
 2. Clique em "Enviar template".
 3. Escolha um template aprovado.
-4. Preencha todas as variáveis e confira a "Pré-visualização".
+4. Preencha as variáveis e confira a "Pré-visualização".
 5. Clique em "Enviar template".
 
-Só aparecem templates aprovados da conta do número daquela conversa. O Visualizador não envia.
+Atenção: template sem nenhuma variável é enviado assim que você clica nele, sem prévia nem confirmação. Só aparecem templates aprovados da conta do número daquela conversa. O Visualizador não envia.
 
 ## Nenhum template aprovado para escolher
 
