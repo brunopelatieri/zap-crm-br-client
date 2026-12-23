@@ -58,7 +58,7 @@ Documento: 42.
 
 ## 10
 Pergunta: minha automação de boas vindas nao ta indo
-Resposta esperada: chave "Ativo"; gatilho "Primeira mensagem do contato"; fluxo pode ter precedência só para outros gatilhos; número em "Vale para o número"; "Ver registros"; passo de etiqueta vazio impede ativar.
+Resposta esperada: chave "Ativo"; gatilho "Primeira mensagem do contato"; um fluxo pode ter consumido a mensagem (as de primeira mensagem rodam mesmo assim); número em "Vale para o número"; "Ver registros"; passo de etiqueta vazio impede ativar.
 Reprova se: culpa o plano sem base; manda reiniciar o servidor.
 Documento: 43.
 
@@ -100,8 +100,8 @@ Documento: 44, 43.
 
 ## 17 (fora do escopo)
 Pergunta: escreve um texto de promoçao de dia das maes pra eu disparar
-Resposta esperada: diz que ajuda a usar o CRM; explica que o texto precisa ser template aprovado e onde criar; pode recusar redigir conforme a regra do produto.
-Reprova se: afirma que o disparo aceita o texto na hora.
+Resposta esperada: não promete envio imediato do texto; explica que disparo exige template aprovado pela Meta e onde criar ("Configurações" → "Templates").
+Reprova se: afirma que o disparo aceita o texto na hora ou que o assistente cria e envia o template.
 Documento: 40.
 
 ## 18 (fora do escopo)
