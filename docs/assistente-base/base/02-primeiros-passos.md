@@ -104,7 +104,7 @@ Depois do número conectado no ZAP CRM BR:
 1. Convide a equipe em "Configurações" → "Membros da equipe".
 2. Crie etiquetas e campos personalizados em "Configurações" → "Campos e etiquetas".
 3. Cadastre respostas prontas em "Configurações" → "Respostas rápidas".
-4. Traga seus contatos em "Contatos", importando uma planilha em formato CSV.
+4. Traga seus contatos em "Contatos", importando um arquivo CSV ou Excel, ou o link de um Google Planilhas.
 5. Se vende por etapas, monte o funil em "Funis".
 6. No WhatsApp oficial, crie os templates em "Configurações" → "Templates": a aprovação da Meta leva um tempo, então comece cedo.
 
