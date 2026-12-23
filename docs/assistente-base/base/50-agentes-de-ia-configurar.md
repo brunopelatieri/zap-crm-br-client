@@ -131,9 +131,13 @@ Sintoma: o cliente manda mensagem e o agente de IA não responde. Confira nesta 
 5. O limite de respostas não se esgotou: clique em "Assumir" e depois em "Retomar IA" para zerar a contagem.
 6. No "Playground", o agente responde sem erro e há saldo no provedor.
 
+Também perguntam: a IA parou de responder sozinha, ontem estava funcionando.
+
 ## Máximo de respostas automáticas por conversa
 
 O campo "Máximo de respostas automáticas por conversa" aceita de 1 a 20 e vem com 3. Depois desse número de respostas do robô em uma conversa, o agente de IA para de responder ali, sem avisar o cliente e sem transferir a conversa sozinho: ela fica na caixa de entrada esperando um atendente. A faixa da conversa pode continuar dizendo que o assistente está respondendo. O texto da tela junto de "Transferir para" fala em limite de respostas, mas atingir o limite apenas silencia o robô. Para liberar novas respostas em uma conversa, clique em "Assumir" e depois em "Retomar IA", que zera a contagem.
+
+Também perguntam: quando chega no limite de respostas, a IA avisa o cliente e passa para um atendente?
 
 ## Como funciona a transferência para um atendente
 

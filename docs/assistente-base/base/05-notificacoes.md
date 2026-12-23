@@ -74,4 +74,4 @@ Causas e solução:
 
 ## Avisos para outros sistemas (webhook)
 
-Quem quer que outro sistema seja avisado de acontecimentos do ZAP CRM BR, como uma mensagem recebida, usa webhooks de saída, configurados pela API pública com uma chave de "Chaves de API". Não há tela própria para cadastrar webhooks de saída nas "Configurações". Quem faz essa integração costuma ser um desenvolvedor ou uma ferramenta de automação. O "Log de webhook" das "Configurações" é outra coisa: mostra falhas de envios que chegam ao ZAP CRM BR.
+Quem quer que outro sistema seja avisado de acontecimentos do ZAP CRM BR, como uma mensagem recebida, usa webhooks de saída, configurados pela API pública com uma chave de "Chaves de API". Não há tela própria para cadastrar webhooks de saída nas "Configurações". Quem faz essa integração costuma ser um desenvolvedor ou uma ferramenta de automação. A chave precisa da permissão do grupo "Webhooks", o endereço de destino tem de ser https e público, e o segredo de assinatura aparece uma única vez. O "Log de webhook" das "Configurações" é outra coisa: mostra falhas de envios que chegam ao ZAP CRM BR.

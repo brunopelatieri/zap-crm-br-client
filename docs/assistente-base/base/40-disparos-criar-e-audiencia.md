@@ -30,6 +30,8 @@ Para criar um disparo, abra o menu "Disparos" e clique em "Novo disparo". O assi
 
 Os botões "Avançar" e "Voltar" trocam de passo. Fechar a aba antes de salvar pode perder o que você preencheu.
 
+Também perguntam: como mando mensagem para todo mundo de uma vez?
+
 ## Passo Enviar por: escolher o número do disparo
 
 No passo "Enviar por" do disparo você escolhe qual número oficial do WhatsApp vai enviar a campanha. O passo só aparece quando a conta tem mais de um número oficial. O número padrão vem marcado como "padrão". Se um número aparece com o aviso "não conectado — o envio pode falhar", reconecte-o antes de disparar em "Configurações" → "WhatsApp".
