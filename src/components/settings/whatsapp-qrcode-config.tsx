@@ -488,7 +488,7 @@ function LimitRow({ label, view }: { label: string; view: InstanceLimitView }) {
   );
 }
 
-function InstanceCard({
+export function InstanceCard({
   instance,
   coldSendUsage,
   busy,
@@ -606,75 +606,79 @@ function InstanceCard({
           </div>
         </div>
 
-        {!isDisabled && (
-          <RequireRole min="admin">
-            <div className="flex flex-wrap gap-1.5">
-              {!isConnected && (
+        <RequireRole min="admin">
+          <div className="flex flex-wrap gap-1.5">
+            {!isDisabled && (
+              <>
+                {!isConnected && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={busy}
+                    onClick={onConnect}
+                  >
+                    <QrCode className="size-3.5" />
+                    {t('actionConnect')}
+                  </Button>
+                )}
+                {isConnected && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={busy}
+                    onClick={onDisconnect}
+                  >
+                    <Unplug className="size-3.5" />
+                    {t('actionDisconnect')}
+                  </Button>
+                )}
+                {instance.status === 'disconnected' && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={busy}
+                    onClick={onReconnect}
+                  >
+                    <Plug className="size-3.5" />
+                    {t('actionReconnect')}
+                  </Button>
+                )}
+                {(isConnected || instance.status === 'connecting') && (
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    disabled={busy}
+                    onClick={onLogout}
+                  >
+                    <LogOut className="size-3.5" />
+                    {t('actionLogout')}
+                  </Button>
+                )}
                 <Button
                   variant="outline"
                   size="sm"
                   disabled={busy}
-                  onClick={onConnect}
+                  onClick={onEdit}
                 >
-                  <QrCode className="size-3.5" />
-                  {t('actionConnect')}
+                  <Pencil className="size-3.5" />
+                  {t('actionEdit')}
                 </Button>
-              )}
-              {isConnected && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={busy}
-                  onClick={onDisconnect}
-                >
-                  <Unplug className="size-3.5" />
-                  {t('actionDisconnect')}
-                </Button>
-              )}
-              {instance.status === 'disconnected' && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={busy}
-                  onClick={onReconnect}
-                >
-                  <Plug className="size-3.5" />
-                  {t('actionReconnect')}
-                </Button>
-              )}
-              {(isConnected || instance.status === 'connecting') && (
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={busy}
-                  onClick={onLogout}
-                >
-                  <LogOut className="size-3.5" />
-                  {t('actionLogout')}
-                </Button>
-              )}
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={busy}
-                onClick={onEdit}
-              >
-                <Pencil className="size-3.5" />
-                {t('actionEdit')}
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={busy}
-                onClick={onDelete}
-                className="border-red-500/40 bg-red-500/10 text-red-300 hover:border-red-500/60 hover:bg-red-500/20 hover:text-red-200"
-              >
-                <Trash2 className="size-3.5" />
-                {t('actionDelete')}
-              </Button>
-            </div>
-          </RequireRole>
-        )}
+              </>
+            )}
+            {/* Também em `disabled`: é o que repete uma exclusão que parou no
+                meio (canal desabilitado, linha ainda no banco). */}
+            <Button
+              variant="outline"
+              size="sm"
+              disabled={busy}
+              onClick={onDelete}
+              className="border-red-500/40 bg-red-500/10 text-red-300 hover:border-red-500/60 hover:bg-red-500/20 hover:text-red-200"
+            >
+              <Trash2 className="size-3.5" />
+              {t('actionDelete')}
+            </Button>
+          </div>
+        </RequireRole>
 
         {!isDisabled && (
           <div className="border-border space-y-3 border-t pt-3">
