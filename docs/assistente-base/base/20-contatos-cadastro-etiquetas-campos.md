@@ -179,7 +179,7 @@ A frase precisa ser a mensagem toda: "quero sair amanhã" não conta. Nesses cas
 
 ## Quem pediu para sair ainda recebe alguma coisa
 
-Contato com "Pediu para sair" fica fora dos disparos de marketing e das automações por agendamento ou de reengajamento de marketing. Continua recebendo templates de utilidade e de autenticação, e a equipe ainda pode conversar com ele normalmente na Caixa de entrada. Atenção: o passo "Enviar template" dentro de uma automação comum não confere o consentimento. Se usar esse passo para divulgação, separe antes quem pediu para sair, por exemplo com uma etiqueta e o passo de condição. Para voltar a enviar, a pessoa precisa ter consentido de novo; só então marque "Marcar como aceitou".
+Contato com "Pediu para sair" fica fora dos disparos de marketing e das automações por agendamento ou de reengajamento de marketing. Continua recebendo templates de utilidade e de autenticação, e a equipe ainda pode conversar com ele normalmente na Caixa de entrada. Atenção: o passo "Enviar template" dentro de uma automação comum não confere o consentimento. Para divulgação, prefira "Disparos" com template de marketing, que deixa de fora quem pediu para sair. Para voltar a enviar, a pessoa precisa ter consentido de novo; só então marque "Marcar como aceitou".
 
 ## Limite de contatos do plano
 

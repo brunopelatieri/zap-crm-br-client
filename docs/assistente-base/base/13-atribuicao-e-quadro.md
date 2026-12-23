@@ -103,7 +103,7 @@ Atenção: hoje o "Rodízio" não alterna entre as pessoas, então prefira "Aten
 
 ## Transferir para um humano em um fluxo
 
-Nos "Fluxos", o nó "Transferir para atendente" encerra o fluxo e passa o atendimento para a equipe. Ele pode indicar um atendente ou deixar a conversa na fila, e guarda uma nota interna.
+Nos "Fluxos", o nó "Transferir para atendente" encerra o fluxo e passa o atendimento para a equipe. No editor não há campo para escolher o atendente, só uma nota interna: a conversa fica para a equipe assumir.
 
 Atenção: ao transferir, a conversa muda para o status "Pendente". A lista vem filtrada em "Abertas", então ela pode parecer que sumiu. Para encontrá-la, clique em "Pendentes" ou "Todas" e depois mude o status para "Aberta" ao atender. Quando um atendente responde uma conversa com fluxo ativo, o fluxo daquela conversa é pausado.
 
