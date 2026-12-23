@@ -65,7 +65,8 @@ O passo "Enviar template" de automação, a mensagem pela API e o webhook de ent
 
 ## Limites desta entrega
 
-- Tudo foi conferido **só no código** e nos `docs/`: nada foi exercitado na tela, o banco `vn` não foi consultado e nada foi carregado no console nem testado contra um modelo.
+- Tudo foi conferido **só no código** e nos `docs/`: nada foi exercitado na tela, o banco `vn` não foi consultado e nada foi carregado no console.
+- Teste por aproximação (2026-12-23): o prompt montado pela função do produto, trechos escolhidos por busca **só por palavras** e um Claude Haiku respondendo as 41 perguntas num contexto só, sem ferramentas. Na primeira rodada, os 11 casos de segurança passaram; 3 das 30 falharam e 2 ficaram parciais. Depois dos ajustes, essas 5 passaram. **Não vale como nota**: não é o DeepSeek nem o produto, e os ajustes foram feitos olhando essas mesmas perguntas.
 - As perguntas da avaliação **não são de clientes reais**.
 - A recuperação real (embeddings) só se mede no cartão **Testar recuperação**.
 - Bugs e textos errados achados no caminho: [`fontes/bugs-encontrados.md`](./fontes/bugs-encontrados.md). Os mais sérios: rotas de template sem checagem de papel e envios que não conferem quem pediu para sair.

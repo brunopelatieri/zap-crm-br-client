@@ -1,6 +1,6 @@
 # Base de conhecimento do Assistente do ZAP CRM BR
 
-Prompt do sistema, base de conhecimento, avaliação e pendências do **Assistente da Plataforma** (SPEC 091), configurado em `/admin/assistant`. Feito para funcionar bem mesmo num modelo pequeno e barato. Conferido no código em 2026-12-23; **nada foi carregado no console nem testado contra um modelo**.
+Prompt do sistema, base de conhecimento, avaliação e pendências do **Assistente da Plataforma** (SPEC 091), configurado em `/admin/assistant`. Feito para funcionar bem mesmo num modelo pequeno e barato. Conferido no código em 2026-12-23; **nada foi carregado no console**, e o único teste de modelo foi por aproximação (ver [`PENDENCIAS.md`](./PENDENCIAS.md), "Limites desta entrega").
 
 ## O que há aqui
 
