@@ -9,6 +9,8 @@ package-lock.json
 supabase/migrations
 public/opus
 public/emojibase
+# SPECs, PRDs e guias: o Prettier reescreve os trechos de código citados neles
+docs/**/*.md
 # Payload real de provedor capturado (SPEC 089): não se reformata
 docs/spec-089-f0-fixtures
 docs/spec-089-f4-fixtures

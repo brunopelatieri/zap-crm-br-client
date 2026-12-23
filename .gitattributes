@@ -1,0 +1,8 @@
+# LF no checkout em qualquer sistema. Sem isto, o Git no Windows
+# (core.autocrlf=true) grava CRLF e o `format:check` acusa o repositório
+# inteiro, porque o .prettierrc exige "endOfLine": "lf".
+* text=auto eol=lf
+
+# PDF pode não ter byte nulo e passar por texto na detecção automática;
+# converter fim de linha nele corrompe o arquivo.
+*.pdf binary

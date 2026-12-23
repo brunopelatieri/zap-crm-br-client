@@ -177,6 +177,8 @@ env no load.
 | **Quando**    | Na sequência pré-deploy; em CI do seu fork (equivalente ao check-only).               |
 | **Por quê**   | Garante formatação sem modificar arquivos — útil em scripts automatizados.            |
 
+Os `.md` de `docs/` ficam fora do `format` e do `format:check` (`.prettierignore`).
+
 ---
 
 ## Fluxos por tipo de mudança

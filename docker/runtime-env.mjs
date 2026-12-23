@@ -20,7 +20,13 @@
 // O `--verify-build` reprova o build se ficarem fora de sincronia.
 
 import { createHash } from 'node:crypto';
-import { existsSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import {
+  existsSync,
+  readdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 
 const PLACEHOLDERS = [
@@ -28,7 +34,9 @@ const PLACEHOLDERS = [
     name: 'NEXT_PUBLIC_SUPABASE_URL',
     marker: 'https://zapcrm-placeholder-supabase-url.invalid',
     required: true,
-    check: (v) => /^https?:\/\/[^\s/]+/.test(v) || 'precisa começar com http:// ou https://',
+    check: (v) =>
+      /^https?:\/\/[^\s/]+/.test(v) ||
+      'precisa começar com http:// ou https://',
   },
   {
     name: 'NEXT_PUBLIC_SUPABASE_ANON_KEY',
@@ -39,7 +47,9 @@ const PLACEHOLDERS = [
     name: 'NEXT_PUBLIC_SITE_URL',
     marker: 'https://zapcrm-placeholder-site-url.invalid',
     required: true, // `new URL(SITE_URL)` em src/app/layout.tsx estoura se vazio
-    check: (v) => /^https?:\/\/[^\s/]+/.test(v) || 'precisa começar com http:// ou https://',
+    check: (v) =>
+      /^https?:\/\/[^\s/]+/.test(v) ||
+      'precisa começar com http:// ou https://',
   },
   {
     name: 'NEXT_PUBLIC_APP_LOCALE',
@@ -132,11 +142,15 @@ for (const p of PLACEHOLDERS) {
   values[p.name] = value;
 }
 
-const fingerprint = createHash('sha256').update(JSON.stringify(values)).digest('hex');
+const fingerprint = createHash('sha256')
+  .update(JSON.stringify(values))
+  .digest('hex');
 if (existsSync(MARKER_FILE)) {
   const applied = readFileSync(MARKER_FILE, 'utf8').trim();
   if (applied === fingerprint) {
-    console.log('[runtime-env] container já configurado com estes valores — nada a trocar.');
+    console.log(
+      '[runtime-env] container já configurado com estes valores — nada a trocar.'
+    );
     process.exit(0);
   }
   fail(
@@ -165,11 +179,15 @@ for (const file of allFiles()) {
 for (const p of PLACEHOLDERS) {
   console.log(
     `[runtime-env] ${p.name}: ${replaced.get(p.name)} arquivo(s)` +
-      (p.name === 'NEXT_PUBLIC_SUPABASE_ANON_KEY' ? '' : ` -> ${values[p.name] || '(vazio)'}`)
+      (p.name === 'NEXT_PUBLIC_SUPABASE_ANON_KEY'
+        ? ''
+        : ` -> ${values[p.name] || '(vazio)'}`)
   );
 }
 if (replaced.get('NEXT_PUBLIC_SUPABASE_URL') === 0) {
-  fail('nenhum marcador do Supabase encontrado — a imagem foi construída com outro Dockerfile?');
+  fail(
+    'nenhum marcador do Supabase encontrado — a imagem foi construída com outro Dockerfile?'
+  );
 }
 writeFileSync(MARKER_FILE, fingerprint);
 console.log(`[runtime-env] ok: ${filesTouched} arquivo(s) configurado(s).`);
