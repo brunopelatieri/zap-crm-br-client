@@ -28,7 +28,7 @@ Outras formas de perguntar: qr não lê; código sumiu.
 
 ## meu whatsapp desconectou sozinho
 
-No WhatsApp QRCode, isso pode acontecer quando o celular fica sem internet, a sessão é encerrada em "Aparelhos conectados" ou o WhatsApp muda algo. Vá em "Configurações" → "WhatsApp QRCode" e clique em "Reconectar". Se não voltar, clique em "Conectar" e leia um QR Code novo com o mesmo celular. Se o número foi banido pelo WhatsApp, não há como reconectar. No oficial, cai quando o token vence.
+No WhatsApp QRCode, isso pode acontecer quando o celular fica sem internet, a sessão é encerrada em "Aparelhos conectados" ou o WhatsApp muda algo. Vá em "Configurações" → "WhatsApp QRCode" e, se o cartão mostrar "Desconectado", clique em "Reconectar". Se não voltar ou mostrar "Erro", clique em "Conectar" e leia um QR Code novo com o mesmo celular. Se o número foi banido pelo WhatsApp, não há como reconectar. No oficial, cai quando o token vence.
 
 ## qual a diferença de desconectar e deslogar?
 
@@ -56,7 +56,7 @@ Outras formas de perguntar: campanha no número normal; envio em massa pelo QR.
 
 ## tem limite de mensagem no qrcode?
 
-Sim, para envio frio (quem não te escreveu nas últimas 24 horas). Por padrão: 60 por dia, 12 por hora e 45 segundos entre um e outro, com teto menor nos primeiros 14 dias. O cartão mostra "Envio frio" usado e o teto. Responder quem escreveu não conta. O Atendente não é bloqueado; automações e a API são. Os valores podem ser diferentes na sua conta.
+Sim, para envio frio (quem não te escreveu nas últimas 24 horas). Por padrão: 60 por dia, 12 por hora e 45 segundos entre um e outro, com teto menor nos primeiros 14 dias. O cartão mostra "Envio frio" usado e o teto. Responder quem escreveu não conta. Quem escreve na Caixa de entrada não é bloqueado; automações e a API são. Os valores podem ser diferentes na sua conta.
 
 ## o que significa aquecendo no numero?
 
@@ -98,7 +98,7 @@ Sim, se o plano permitir. Em "Configurações" → "WhatsApp", clique em "Conect
 
 ## removi o numero, da pra voltar?
 
-Se o número tinha conversas, ele foi desativado e o histórico ficou guardado. Em "Configurações" → "WhatsApp", cadastre de novo o mesmo ID do número de telefone, com o token e os outros dados, e salve: o ZAP CRM BR reativa o número com as conversas, se o plano tiver vaga. Se não tinha conversas, ele foi excluído e você cadastra como novo.
+Se o número tinha conversas, ele foi desativado e o histórico ficou guardado. Em "Configurações" → "WhatsApp", cadastre de novo o mesmo ID do número de telefone, com os tokens e, se usa app próprio, o "App Secret", e salve. Ele volta com as conversas se o plano tiver vaga: confira se apareceu. Se não tinha conversas, foi excluído e você cadastra como novo.
 
 ## como crio um modelo de mensagem?
 
@@ -120,7 +120,7 @@ Abra "Configurações" → "Templates" e clique em "Sincronizar da Meta". Se voc
 
 ## meu colega criou template e eu nao vejo
 
-A tela "Templates de mensagem" mostra os templates que o seu usuário criou ou sincronizou. Um template de outra pessoa pode não aparecer na lista, mas, se estiver aprovado, continua disponível no envio pela Caixa de entrada e nos disparos. Um Proprietário ou Admin pode clicar em "Sincronizar da Meta" para trazê-los para a própria lista.
+A tela "Templates de mensagem" mostra os templates que o seu usuário criou ou sincronizou por último. Um template de outra pessoa pode não aparecer na lista, mas, se estiver aprovado, continua disponível no envio pela Caixa de entrada e nos disparos. Um Proprietário ou Admin pode clicar em "Sincronizar da Meta" para trazê-los para a própria lista; eles saem então da lista de quem os tinha.
 
 Outras formas de perguntar: sumiram meus templates.
 
