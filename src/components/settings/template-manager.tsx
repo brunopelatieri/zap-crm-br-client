@@ -21,6 +21,7 @@ import {
 } from '@/lib/storage/upload-media';
 import { useMediaSrc } from '@/lib/storage/use-media-src';
 import { useAuth } from '@/hooks/use-auth';
+import { useCan } from '@/hooks/use-can';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -203,7 +204,10 @@ function HeaderImagePreview({ url }: { url: string }) {
 export function TemplateManager() {
   const t = useTranslations('Settings.templates');
   const supabase = createClient();
-  const { user, loading: authLoading } = useAuth();
+  const { user, loading: authLoading, profileLoading } = useAuth();
+  // Criar, sincronizar, editar e excluir batem em rotas que exigem
+  // Proprietário/Admin (`canEditSettings`). Os demais só veem a lista.
+  const canEdit = useCan('edit-settings');
 
   const [loading, setLoading] = useState(true);
   const [templates, setTemplates] = useState<MessageTemplate[]>([]);
@@ -720,25 +724,36 @@ export function TemplateManager() {
         title={t('title')}
         description={t('description')}
         action={
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              onClick={handleSyncFromMeta}
-              disabled={syncing}
-              title={t('syncTitle')}
-            >
-              <RefreshCw
-                className={`size-4 ${syncing ? 'animate-spin' : ''}`}
-              />
-              {syncing ? t('syncing') : t('syncFromMeta')}
-            </Button>
-            <Button onClick={openCreate}>
-              <Plus className="size-4" />
-              {t('newTemplate')}
-            </Button>
-          </div>
+          canEdit ? (
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                onClick={handleSyncFromMeta}
+                disabled={syncing}
+                title={t('syncTitle')}
+              >
+                <RefreshCw
+                  className={`size-4 ${syncing ? 'animate-spin' : ''}`}
+                />
+                {syncing ? t('syncing') : t('syncFromMeta')}
+              </Button>
+              <Button onClick={openCreate}>
+                <Plus className="size-4" />
+                {t('newTemplate')}
+              </Button>
+            </div>
+          ) : undefined
         }
       />
+
+      {/* Explica em vez de só omitir os controles (mesma escolha da aba
+          de etiquetas). O guard de `profileLoading` evita o aviso piscar
+          para um admin enquanto o papel ainda carrega. */}
+      {!canEdit && !profileLoading && (
+        <p className="border-border bg-muted/40 text-muted-foreground rounded-md border px-3 py-2 text-sm">
+          {t('onlyAdminsCanEdit')}
+        </p>
+      )}
 
       {/* Seletor "Conta do WhatsApp Business" (SPEC 064 D-2/§6.2) — só
           aparece com mais de um WABA distinto entre os canais Cloud da
@@ -775,9 +790,11 @@ export function TemplateManager() {
         <Card>
           <CardContent className="flex flex-col items-center justify-center py-12 text-center">
             <p className="text-muted-foreground text-sm">{t('noTemplates')}</p>
-            <p className="text-muted-foreground mt-1 text-xs">
-              {t('createFirst')}
-            </p>
+            {canEdit && (
+              <p className="text-muted-foreground mt-1 text-xs">
+                {t('createFirst')}
+              </p>
+            )}
           </CardContent>
         </Card>
       ) : (
@@ -885,60 +902,62 @@ export function TemplateManager() {
                       </div>
                     )}
                   </div>
-                  <div className="ml-2 flex shrink-0 items-center gap-1">
-                    {statusKey === 'APPROVED' && !isSample && (
-                      <Button
-                        variant="ghost"
-                        size="sm"
-                        onClick={() => openEdit(template)}
-                        title={t('editTitle')}
-                        aria-label={t('editLabel')}
-                        className="text-muted-foreground hover:text-primary hover:bg-primary/10 h-8 px-2"
-                      >
-                        <Pencil className="size-3.5" />
-                        {t('edit')}
-                      </Button>
-                    )}
-                    {(statusKey === 'REJECTED' || statusKey === 'PAUSED') &&
-                      !isSample && (
+                  {canEdit && (
+                    <div className="ml-2 flex shrink-0 items-center gap-1">
+                      {statusKey === 'APPROVED' && !isSample && (
                         <Button
                           variant="ghost"
                           size="sm"
                           onClick={() => openEdit(template)}
-                          title={t('resubmitTitle')}
-                          aria-label={t('resubmitLabel')}
+                          title={t('editTitle')}
+                          aria-label={t('editLabel')}
                           className="text-muted-foreground hover:text-primary hover:bg-primary/10 h-8 px-2"
                         >
-                          <RotateCcw className="size-3.5" />
-                          {t('resubmit')}
+                          <Pencil className="size-3.5" />
+                          {t('edit')}
                         </Button>
                       )}
-                    {!isSample && (
-                      <Button
-                        variant="ghost"
-                        size="icon"
-                        onClick={() => setTemplateToDelete(template)}
-                        disabled={deletingId === template.id}
-                        aria-label={
-                          template.meta_template_id
-                            ? t('deleteMetaLocallyAria')
-                            : t('deleteLocallyAria')
-                        }
-                        title={
-                          template.meta_template_id
-                            ? t('deleteMetaLocallyTitle')
-                            : t('deleteLocallyTitle')
-                        }
-                        className="text-muted-foreground h-8 w-8 hover:bg-red-950/30 hover:text-red-400"
-                      >
-                        {deletingId === template.id ? (
-                          <Loader2 className="size-4 animate-spin" />
-                        ) : (
-                          <Trash2 className="size-4" />
+                      {(statusKey === 'REJECTED' || statusKey === 'PAUSED') &&
+                        !isSample && (
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            onClick={() => openEdit(template)}
+                            title={t('resubmitTitle')}
+                            aria-label={t('resubmitLabel')}
+                            className="text-muted-foreground hover:text-primary hover:bg-primary/10 h-8 px-2"
+                          >
+                            <RotateCcw className="size-3.5" />
+                            {t('resubmit')}
+                          </Button>
                         )}
-                      </Button>
-                    )}
-                  </div>
+                      {!isSample && (
+                        <Button
+                          variant="ghost"
+                          size="icon"
+                          onClick={() => setTemplateToDelete(template)}
+                          disabled={deletingId === template.id}
+                          aria-label={
+                            template.meta_template_id
+                              ? t('deleteMetaLocallyAria')
+                              : t('deleteLocallyAria')
+                          }
+                          title={
+                            template.meta_template_id
+                              ? t('deleteMetaLocallyTitle')
+                              : t('deleteLocallyTitle')
+                          }
+                          className="text-muted-foreground h-8 w-8 hover:bg-red-950/30 hover:text-red-400"
+                        >
+                          {deletingId === template.id ? (
+                            <Loader2 className="size-4 animate-spin" />
+                          ) : (
+                            <Trash2 className="size-4" />
+                          )}
+                        </Button>
+                      )}
+                    </div>
+                  )}
                 </CardContent>
               </Card>
             );
