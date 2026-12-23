@@ -142,7 +142,7 @@ Sim, no WhatsApp oficial. A cobrança é da Meta, na forma de pagamento da sua c
 
 ## como aumento meu limite de disparo?
 
-O limite (tier) é da Meta, não do plano do ZAP CRM BR. A Meta aumenta automaticamente com boa qualidade e uso. Ajuda: verificar a empresa na Meta, completar o perfil, enviar só a quem aceitou e subir o volume aos poucos. Para ver o limite atual, use "Checar limite" no público do disparo. Para audiência maior, divida a campanha.
+O limite (tier) é da Meta, não do plano do ZAP CRM BR. A Meta aumenta automaticamente com boa qualidade e uso. Ajuda: verificar a empresa na Meta, completar o perfil, enviar só a quem aceitou e subir o volume aos poucos. Para ver o limite atual, use "Checar limite" no público do disparo. Para audiência maior, divida a campanha em dias diferentes.
 
 ## a automacao nao mandou pelo numero qr
 
