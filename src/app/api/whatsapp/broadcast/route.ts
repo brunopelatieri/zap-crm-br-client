@@ -1,5 +1,9 @@
 import { NextResponse } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import {
+  requireRole,
+  toErrorResponse,
+  type AccountContext,
+} from '@/lib/auth/account';
 import { sendTemplateMessage } from '@/lib/whatsapp/meta-api';
 import { schedulePaymentErrorSignal } from '@/lib/whatsapp/billing-signal';
 import { decrypt } from '@/lib/whatsapp/encryption';
@@ -69,40 +73,23 @@ interface NewRecipient {
 
 export async function POST(request: Request) {
   try {
-    const supabase = await createClient();
-
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    // Disparar é enviar mensagem: piso `agent`, o mesmo das rotas de
+    // `/api/broadcasts/**`. Vem antes de qualquer leitura de credencial ou
+    // chamada à Meta: esta rota não grava nada, então a RLS nunca a barra.
+    let ctx: AccountContext;
+    try {
+      ctx = await requireRole('agent');
+    } catch (e) {
+      return toErrorResponse(e);
     }
+    const { supabase, userId, accountId } = ctx;
 
     // Per-user broadcast budget. Note: this limits how often a user
     // can *start* a campaign, not how many messages go out inside
     // one — the fan-out loop below runs without additional gating.
-    const limit = checkRateLimit(`broadcast:${user.id}`, RATE_LIMITS.broadcast);
+    const limit = checkRateLimit(`broadcast:${userId}`, RATE_LIMITS.broadcast);
     if (!limit.success) {
       return rateLimitResponse(limit);
-    }
-
-    // Resolve the caller's account_id. whatsapp_config + templates
-    // + broadcasts are all account-scoped post-multi-user, so the
-    // old `.eq('user_id', user.id)` filters miss every row created
-    // by a teammate.
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('account_id')
-      .eq('user_id', user.id)
-      .maybeSingle();
-    const accountId = profile?.account_id as string | undefined;
-    if (!accountId) {
-      return NextResponse.json(
-        { error: 'Your profile is not linked to an account.' },
-        { status: 403 }
-      );
     }
 
     const body = await request.json();
