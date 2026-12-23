@@ -65,7 +65,7 @@ O fluxo com gatilho "Somente manual (sem gatilho automático)" não começa quan
 
 ## Escolher o número em que o fluxo vale
 
-No editor de fluxo, o campo "Vale para o número" define em quais conversas o fluxo reage: "Todos os números" ou um número específico. O fluxo sempre responde pelo mesmo número da conversa. Se o número escolhido for desconectado, ou removido tendo histórico de conversas, o fluxo pode continuar como ativo, mas não responde: troque o número em "Vale para o número" e ative de novo. Se o número for apagado de vez, o fluxo volta para rascunho. Em número por QRCode, botões e listas viram um menu numerado em texto, e o cliente responde com o número ou o nome da opção.
+No editor de fluxo, o campo "Vale para o número" define em quais conversas o fluxo reage: "Todos os números" ou um número específico. O fluxo sempre responde pelo mesmo número da conversa. Se o número escolhido for desconectado, ou removido tendo histórico de conversas, o fluxo pode continuar como ativo, mas não responde: troque o número em "Vale para o número" e salve. Se o número for apagado de vez, o fluxo volta para rascunho. Em número por QRCode, botões e listas viram um menu numerado em texto, e o cliente responde com o número ou o nome da opção.
 
 ## Nós de mensagem do fluxo
 
