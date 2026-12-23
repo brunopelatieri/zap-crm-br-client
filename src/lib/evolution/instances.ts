@@ -28,6 +28,7 @@ import {
 import { readEvolutionConfig, type EvolutionConfig } from './config';
 import { buildInstanceName } from './instance-name';
 import { checkInstanceLimit, type InstanceLimitDecision } from './limits';
+import { assertRemoteInstanceId } from './remote-id';
 import { createLimitsCache, loadLimitSourcesCached } from '@/lib/limits/load';
 import { resolveKey } from '@/lib/limits/resolve';
 import type { LimitLevel } from '@/lib/limits/registry';
@@ -76,8 +77,9 @@ function requireConfig(): EvolutionConfig {
 }
 
 /**
- * `DELETE /instance/delete/:id` na VPS, tratando 404 (`kind === 'not_found'`)
- * como sucesso — já não existe lá, que é o estado desejado. Não depende de
+ * `DELETE /instance/delete/:id` na VPS, tratando `kind === 'not_found'` como
+ * sucesso — já não existe lá, que é o estado desejado. No delete esse kind é o
+ * `500 "record not found"` do servidor, nunca um 404 (`client.ts`). Não depende de
  * nenhuma linha do nosso banco, só do `remoteInstanceId` já conhecido pelo
  * chamador — por isso serve tanto o ciclo de vida normal
  * (`cleanupOrphanedVpsInstance` abaixo) quanto a exclusão de conta (SPEC
@@ -93,7 +95,8 @@ export async function deleteInstanceOnVpsByRemoteId(
   remoteInstanceId: string
 ): Promise<string | null> {
   try {
-    await evolutionRequest(config, `/instance/delete/${remoteInstanceId}`, {
+    const id = assertRemoteInstanceId(remoteInstanceId);
+    await evolutionRequest(config, `/instance/delete/${id}`, {
       method: 'DELETE',
       key: config.globalApiKey,
     });
@@ -919,10 +922,11 @@ export async function patchInstance(
       );
     }
     const config = requireConfig();
+    const remoteId = assertRemoteInstanceId(resolved.remoteInstanceId);
     const updated = unwrap(
       await evolutionRequest(
         config,
-        `/instance/${resolved.remoteInstanceId}/advanced-settings`,
+        `/instance/${remoteId}/advanced-settings`,
         { method: 'PUT', key: resolved.token, body: input.advancedSettings }
       )
     );
@@ -942,16 +946,27 @@ export async function patchInstance(
 // Ciclo de vida
 // ------------------------------------------------------------
 
+/**
+ * Devolve a mensagem de erro (ou `null`) em vez de lançar: em disconnect,
+ * logout e reconnect a ação na VPS já aconteceu e a próxima leitura de status
+ * corrige a coluna, então basta o log. Só a exclusão precisa parar aqui.
+ */
 async function setChannelStatus(
   channelId: string,
   status: string,
   detail: string | null = null
-): Promise<void> {
+): Promise<string | null> {
   const db = supabaseAdmin();
-  await db
+  const { error } = await db
     .from('channels')
     .update({ status, status_detail: detail })
     .eq('id', channelId);
+  if (!error) return null;
+  console.error(
+    `[evolution] failed to set channel ${channelId} to '${status}':`,
+    error.message
+  );
+  return error.message;
 }
 
 export async function disconnectInstance(
@@ -1014,19 +1029,39 @@ export async function deleteEvolutionInstance(
   const resolved = await resolveInstance(accountId, instanceId);
 
   if (resolved.remoteInstanceId) {
+    // Fora do `try`: id inválido interrompe a exclusão, sem apagar o
+    // nosso lado como se a VPS tivesse sido limpa.
+    const remoteId = assertRemoteInstanceId(resolved.remoteInstanceId);
     try {
-      await evolutionRequest(
-        config,
-        `/instance/delete/${resolved.remoteInstanceId}`,
-        { method: 'DELETE', key: config.globalApiKey }
-      );
+      await evolutionRequest(config, `/instance/delete/${remoteId}`, {
+        method: 'DELETE',
+        key: config.globalApiKey,
+      });
     } catch (err) {
-      // 404 aqui significa "já não existe na VPS" — segue o fluxo e
-      // limpa o nosso lado mesmo assim. Qualquer outro erro sobe.
+      // `not_found` aqui é o servidor dizendo "record not found": já não
+      // existe na VPS — segue o fluxo e limpa o nosso lado mesmo assim.
+      // Qualquer outro erro sobe, inclusive 404 de proxy (ver `client.ts`).
       if (!(err instanceof EvolutionApiError && err.kind === 'not_found')) {
         throw err;
       }
     }
+  }
+
+  // Desabilita o canal ANTES de apagar a linha: se falhar, a instância
+  // continua na lista e o operador pode tentar de novo (a VPS já responde
+  // "record not found"). Na ordem inversa, o canal ficaria `connected` sem
+  // instância e sem nenhum caminho na tela para corrigir.
+  const disableChannel = () =>
+    setChannelStatus(
+      resolved.channelId,
+      'disabled',
+      'Instância excluída pelo operador'
+    );
+  const disableErr = await disableChannel();
+  if (disableErr) {
+    throw new Error(
+      `deleted on the VPS but failed to disable the channel: ${disableErr}`
+    );
   }
 
   const db = supabaseAdmin();
@@ -1040,9 +1075,7 @@ export async function deleteEvolutionInstance(
     );
   }
 
-  await setChannelStatus(
-    resolved.channelId,
-    'disabled',
-    'Instância excluída pelo operador'
-  );
+  // De novo, agora que o webhook não autentica mais: o logout na VPS dispara
+  // um `LoggedOut`, que pode ter regravado o status entre os dois passos.
+  await disableChannel();
 }

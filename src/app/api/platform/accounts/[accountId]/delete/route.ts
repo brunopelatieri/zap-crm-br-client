@@ -39,6 +39,7 @@ import {
   cleanupEvolutionInstances,
   loadAccountProfiles,
   loadDeletionCounts,
+  loadEvolutionInstances,
   removeAllStoragePrefixes,
 } from '@/lib/account/delete-engine';
 import {
@@ -114,11 +115,7 @@ export async function POST(
       .map((p) => p.userId);
     const counts = await loadDeletionCounts(db, accountId, nonOwnerMemberIds);
 
-    const { data: instanceRows } = await db
-      .from('evolution_instances')
-      .select('id, remote_instance_id')
-      .eq('account_id', accountId);
-    const instances = instanceRows ?? [];
+    const instances = await loadEvolutionInstances(db, accountId);
 
     // Etapa 3: desliga cada membro não-dono. Falha aqui interrompe:
     // membros já desligados ficam desligados, a conta segue de pé.

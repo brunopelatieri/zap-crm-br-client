@@ -32,15 +32,22 @@ export interface AccountProfileRow {
  * `loadMemberIds` (filtra não-donos) quanto a rota administrativa, que
  * precisa também do e-mail do titular. Antes eram duas idas separadas
  * à mesma tabela (achado de code review); agora é uma.
+ *
+ * Lança em erro de leitura: é a etapa 2 da SPEC 073 §4 ("500 — nada
+ * aconteceu"). Lista vazia por engano pularia o desligamento dos membros, e
+ * `profiles.account_id` cascateia com a conta.
  */
 export async function loadAccountProfiles(
   db: SupabaseClient,
   accountId: string
 ): Promise<AccountProfileRow[]> {
-  const { data } = await db
+  const { data, error } = await db
     .from('profiles')
     .select('user_id, email, account_role')
     .eq('account_id', accountId);
+  if (error) {
+    throw new Error(`failed to load account members: ${error.message}`);
+  }
   return (data ?? []).map((r) => ({
     userId: r.user_id as string,
     email: r.email as string,
@@ -164,6 +171,26 @@ export async function removeAllStoragePrefixes(
     }
   }
   return { storageRemoved, leftovers };
+}
+
+/**
+ * Instâncias Evolution da conta, lidas ANTES do ponto de não-retorno. Lança
+ * em erro de leitura: depois do DELETE de `accounts` os ids remotos se perdem
+ * na cascata, e uma lista vazia por engano deixaria o WhatsApp do cliente
+ * conectado na VPS sem nada em `leftovers`.
+ */
+export async function loadEvolutionInstances(
+  db: SupabaseClient,
+  accountId: string
+): Promise<{ id: string; remote_instance_id: string | null }[]> {
+  const { data, error } = await db
+    .from('evolution_instances')
+    .select('id, remote_instance_id')
+    .eq('account_id', accountId);
+  if (error) {
+    throw new Error(`failed to load Evolution instances: ${error.message}`);
+  }
+  return data ?? [];
 }
 
 /**

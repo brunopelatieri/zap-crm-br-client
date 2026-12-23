@@ -110,6 +110,53 @@ describe('evolutionRequest', () => {
     ).rejects.toMatchObject({ kind: 'channel_unavailable', status: 500 });
   });
 
+  // Status e mensagem vistos em produção (2026-12-22): a instância tinha sumido
+  // do servidor e o DELETE devolvia 500, não 404. O formato do corpo JSON vem do
+  // handler `Delete` do código público do Evolution Go, não de captura byte a
+  // byte.
+  it('500 "record not found" no delete mapeia para not_found (instância já não existe)', async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(500, { error: 'record not found' })
+    );
+    await expect(
+      evolutionRequest(config, '/instance/delete/abc', {
+        method: 'DELETE',
+        key: config.globalApiKey,
+      })
+    ).rejects.toMatchObject({ kind: 'not_found', status: 500 });
+  });
+
+  it('outro 500 no delete continua channel_unavailable', async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(500, { error: 'internal error' })
+    );
+    await expect(
+      evolutionRequest(config, '/instance/delete/abc', {
+        method: 'DELETE',
+        key: config.globalApiKey,
+      })
+    ).rejects.toMatchObject({ kind: 'channel_unavailable' });
+  });
+
+  it('404 no delete é proxy ou rota errada: channel_unavailable, nunca not_found', async () => {
+    fetchMock.mockResolvedValueOnce(textResponse(404, '404 page not found'));
+    await expect(
+      evolutionRequest(config, '/instance/delete/abc', {
+        method: 'DELETE',
+        key: config.globalApiKey,
+      })
+    ).rejects.toMatchObject({ kind: 'channel_unavailable', status: 404 });
+  });
+
+  it('500 "record not found" fora do delete continua channel_unavailable', async () => {
+    fetchMock.mockResolvedValueOnce(
+      jsonResponse(500, { error: 'record not found' })
+    );
+    await expect(
+      evolutionRequest(config, '/instance/status', { key: 'token-abc' })
+    ).rejects.toMatchObject({ kind: 'channel_unavailable', status: 500 });
+  });
+
   it('usa timeoutMs da chamada em vez de requestTimeoutMs quando informado (SPEC: envio de vídeo pela Evolution abortando em 15s)', async () => {
     const setTimeoutSpy = vi.spyOn(global, 'setTimeout');
     fetchMock.mockResolvedValueOnce(jsonResponse(200, { data: {} }));

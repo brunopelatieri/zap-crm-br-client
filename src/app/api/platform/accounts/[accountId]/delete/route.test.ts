@@ -62,6 +62,8 @@ let accountRow: { name: string; owner_user_id: string } | null = {
 let profileRows: { user_id: string; email: string; account_role: string }[] =
   [];
 let deleteAccountError: { message: string } | null = null;
+// Tabela cuja leitura falha (erro do PostgREST, sem exceção).
+let readErrorTable: string | null = null;
 let deleteUserError: { message: string } | null = null;
 let instanceRows: { id: string; remote_instance_id: string | null }[] = [];
 let rpcResult: {
@@ -91,7 +93,9 @@ function makeAdminDb() {
       };
       chain.then = (resolve: (v: unknown) => unknown) => {
         let result: unknown = { data: null, error: null, count: 0 };
-        if (table === 'accounts' && filters.__delete) {
+        if (table === readErrorTable) {
+          result = { data: null, error: { message: 'read timeout' } };
+        } else if (table === 'accounts' && filters.__delete) {
           calls.push('delete:accounts');
           result = { error: deleteAccountError };
         } else if (table === 'profiles') {
@@ -150,6 +154,7 @@ beforeEach(() => {
   profileRows = [];
   deleteAccountError = null;
   deleteUserError = null;
+  readErrorTable = null;
   instanceRows = [];
   evolutionConfigured = true;
   writePlatformAudit.mockResolvedValue(undefined);
@@ -289,4 +294,15 @@ describe('POST /api/platform/accounts/[accountId]/delete', () => {
       json.deleted.leftovers.some((l: string) => l.includes('remote-1'))
     ).toBe(true);
   });
+
+  it.each(['profiles', 'evolution_instances'])(
+    'falha ao ler %s → 500 e nada é apagado (SPEC 073 §4, etapa 2)',
+    async (table) => {
+      readErrorTable = table;
+      const res = await POST(makeRequest({ confirmName: 'Conta X' }), PARAMS);
+      expect(res.status).toBe(500);
+      expect(calls).toEqual([]);
+      expect(deleteInstanceOnVpsByRemoteId).not.toHaveBeenCalled();
+    }
+  );
 });

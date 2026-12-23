@@ -41,6 +41,7 @@ import {
 import {
   cleanupEvolutionInstances,
   loadDeletionCounts,
+  loadEvolutionInstances,
   loadMemberIds,
   removeAllStoragePrefixes,
 } from '@/lib/account/delete-engine';
@@ -170,11 +171,7 @@ export async function POST(request: Request) {
     const nonOwnerMemberIds = await loadMemberIds(db, accountId);
     const counts = await loadDeletionCounts(db, accountId, nonOwnerMemberIds);
 
-    const { data: instanceRows } = await db
-      .from('evolution_instances')
-      .select('id, remote_instance_id')
-      .eq('account_id', accountId);
-    const instances = instanceRows ?? [];
+    const instances = await loadEvolutionInstances(db, accountId);
 
     // Etapa 3: desliga cada membro não-dono. Client de SESSÃO — o RPC
     // é SECURITY DEFINER e checa auth.uid(). Falha aqui interrompe:

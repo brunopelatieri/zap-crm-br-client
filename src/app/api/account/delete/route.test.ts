@@ -70,6 +70,8 @@ vi.mock('@/lib/evolution/config', () => ({
 
 const calls: string[] = [];
 let deleteAccountError: { message: string } | null = null;
+// Tabela cuja leitura falha (erro do PostgREST, sem exceção).
+let readErrorTable: string | null = null;
 let deleteUserError: { message: string } | null = null;
 // Perfis da conta (dono incluso) — `loadAccountProfiles` não filtra mais
 // no servidor, filtra em JS; o fake db devolve a lista crua.
@@ -98,7 +100,9 @@ function makeAdminDb() {
       };
       chain.then = (resolve: (v: unknown) => unknown) => {
         let result: unknown = { data: null, error: null, count: 0 };
-        if (table === 'accounts' && filters.__delete) {
+        if (table === readErrorTable) {
+          result = { data: null, error: { message: 'read timeout' } };
+        } else if (table === 'accounts' && filters.__delete) {
           calls.push('delete:accounts');
           result = { error: deleteAccountError };
         } else if (table === 'profiles') {
@@ -177,6 +181,7 @@ beforeEach(() => {
   calls.length = 0;
   deleteAccountError = null;
   deleteUserError = null;
+  readErrorTable = null;
   profileRows = [];
   instanceRows = [];
   evolutionConfigured = true;
@@ -293,4 +298,17 @@ describe('POST /api/account/delete', () => {
     );
     expect(res.status).toBe(200);
   });
+
+  it.each(['profiles', 'evolution_instances'])(
+    'falha ao ler %s → 500 e nada é apagado (SPEC 073 §4, etapa 2)',
+    async (table) => {
+      readErrorTable = table;
+      const res = await POST(
+        makeRequest({ confirmName: 'Conta X', password: 'certa' })
+      );
+      expect(res.status).toBe(500);
+      expect(calls).toEqual([]);
+      expect(deleteInstanceOnVpsByRemoteId).not.toHaveBeenCalled();
+    }
+  );
 });

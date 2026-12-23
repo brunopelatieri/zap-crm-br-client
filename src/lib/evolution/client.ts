@@ -76,6 +76,26 @@ export class EvolutionApiError extends Error {
   }
 }
 
+/**
+ * No delete, `not_found` autoriza o chamador a apagar o NOSSO lado, então
+ * só vale quando o servidor de fato disse que a instância não existe — e
+ * ele diz isso com `500 {"error":"record not found"}`, não com 404 (status
+ * e mensagem vistos em produção em 2026-12-22; o formato do corpo vem do
+ * handler `Delete` do Evolution Go).
+ *
+ * Um 404 aqui nunca é "instância ausente": é rota, URL base ou proxy errado
+ * (o Traefik responde `404 page not found` com o serviço fora do ar). Tratá-lo
+ * como ausência deixaria a instância conectada na VPS e sem dono no banco.
+ */
+function errorKindForDelete(
+  status: number,
+  message: string
+): EvolutionErrorKind {
+  if (status === 500 && /^record not found$/i.test(message)) return 'not_found';
+  if (status === 404) return 'channel_unavailable';
+  return errorKindForStatus(status);
+}
+
 function errorKindForStatus(status: number): EvolutionErrorKind {
   if (status === 401 || status === 403) return 'channel_auth_failed';
   if (status === 400) return 'bad_request';
@@ -189,7 +209,9 @@ export async function evolutionRequest(
           (raw.trim() || `HTTP ${response.status}`));
 
     throw new EvolutionApiError(
-      errorKindForStatus(response.status),
+      path.startsWith('/instance/delete/')
+        ? errorKindForDelete(response.status, message)
+        : errorKindForStatus(response.status),
       response.status,
       message
     );
