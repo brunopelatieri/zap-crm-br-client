@@ -76,3 +76,16 @@
 6. A faixa "respondendo automaticamente" continua depois do limite; quando um humano responde, some sem botão para devolver ao robô.
 7. Um erro de ferramenta mostra nome de variável de ambiente.
 8. O fluxo do n8n versionado grava direto no banco com chave de serviço, e o README dele expõe o endereço real (conferir antes de publicar o repositório).
+
+## Primeiros passos e telas gerais
+
+1. "Sair" no menu encerra a sessão em todos os aparelhos.
+2. A barra do topo mostra "Painel" nas telas de Formulários, Fluxos e Agentes de IA.
+3. "Papel" no perfil mostra um valor antigo em inglês.
+4. Atividades usa outros nomes de papel e exibe "Detalhes:" com nome técnico.
+5. "Esqueci a senha" mostra erro cru em inglês.
+6. A descrição de Notificações não cita formulários, e o texto das notificações é sempre em português.
+7. "Conversas ao longo do tempo" conta mensagens.
+8. A foto de perfil fica em armazenamento público (confirmar se é intencional).
+9. Os cartões de modo em Aparência aparecem como "Light" e "Dark", sem tradução.
+10. Não verificado: teto de 1.000 linhas nos gráficos do Painel; anexos de contato excluído saindo do armazenamento.
