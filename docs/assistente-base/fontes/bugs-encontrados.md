@@ -15,3 +15,17 @@
 5. "Novo template" e "Salvar configuração" aparecem para papéis sem permissão.
 6. Template em "Rascunho" não tem botão de reenviar.
 7. As instruções de webhook na tela não pedem os campos de template.
+
+## Disparos, automações e fluxos
+
+1. Os gatilhos de automação "Etiqueta adicionada" e "Conversa atribuída" nunca disparam.
+2. A distribuição "Rodízio" não alterna.
+3. Fluxo "Somente manual" nunca inicia (não há botão nem rota).
+4. A condição de etiqueta em automação pede o ID cru; a de campo sugere nomes em português, mas espera em inglês.
+5. "Aguardar" dentro de uma condição não segura os passos seguintes.
+6. Editor de fluxo, validações e modelos em inglês; um rótulo expõe nome interno de tabela.
+7. O Atendente vê a opção de verificar números no disparo, mas a rota exige Admin; disparo agendado pode sair sem verificação.
+8. Mensagens citam "Ajustes" em vez de "Configurações".
+9. "Excluir" disparo aparece para o Visualizador.
+10. Telas citam cancelar e duplicar disparo, que não existem.
+11. Possível corte em 1.000 linhas na tabela e no CSV de destinatários (não verificado).
