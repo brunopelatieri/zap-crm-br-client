@@ -31,6 +31,10 @@ Plano dos arquivos: 01–07 início e telas gerais; 10–13 caixa de entrada; 20
 - `anthropic/claude-haiku-5.5` está listado a US$ 0,10 / 0,50 e foi, na medição da SPEC 089 F0, o único barato que não inventou fato. Recomendação: comparar os dois nas mesmas perguntas antes de trocar.
 - O assistente não envia `temperature`: vale o padrão do provedor.
 
-## Bug a corrigir (não corrigido; só leitura do código, não reproduzido)
+## Recarga em laço no console: corrigida
 
-No console `/admin/assistant`, `useAssistantError()` (`src/components/platform/assistant/assistant-api.ts:57`) devolve uma função nova a cada render, e ela é dependência de `useCallback` + `useEffect` em `assistant-console.tsx:51`, `knowledge-tab.tsx:100`, `tools-tab.tsx:49`, `usage-tab.tsx:63`, `threads-tab.tsx:97` e `escalations-card.tsx:80`. Efeito esperado: recarga em laço e o indicador de carregamento na aba Conhecimento. Correção provável: memorizar a função com `useCallback`.
+O indicador de carregamento preso na aba Conhecimento (`useAssistantError()` devolvia uma função nova a cada render) foi corrigido na `main` pelo commit `f995184`, com teste em `assistant-api.test.ts`. Falta só o deploy.
+
+## Script de carga
+
+`ferramentas/carregar-base.mjs` carrega a base pela API de plataforma a partir de `manifesto.json` (simulação por padrão, `--aplicar` para gravar). Testado só contra um servidor local de mentira.
