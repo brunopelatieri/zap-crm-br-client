@@ -3935,6 +3935,7 @@
       "createFirst": "Crie seu primeiro template de mensagem para começar.",
       "sampleBadge": "Amostra da Meta",
       "sampleBadgeTitle": "Modelo de exemplo do onboarding da Meta (hello_world) — a Meta não permite editar nem excluir.",
+      "onlyAdminsCanEdit": "Apenas proprietários e administradores podem criar, sincronizar, editar ou excluir templates.",
       "wabaSelectorLabel": "Conta do WhatsApp Business",
       "wabaOtherTooltip": "Este template pertence a outra conta do WhatsApp Business — o número selecionado não pode usá-lo.",
       "wabaMissingBadge": "Sem conta do WhatsApp Business",
