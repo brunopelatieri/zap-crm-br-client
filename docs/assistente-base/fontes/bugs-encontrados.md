@@ -54,3 +54,14 @@
 10. A janela de cadastro de contato diz que o nome é obrigatório, mas o obrigatório é o telefone.
 11. Busca de contatos com vírgula ou parênteses quebra; datas em formato americano; negócios mostram "won" e "lost".
 12. Na importação, o Atendente marca a verificação de números e nada acontece; etiquetas exportadas não reimportam.
+
+## Caixa de entrada
+
+1. Conversa "Encerrada" ou "Pendente" com resposta nova do cliente fica escondida pelo filtro padrão "Abertas"; o passo de transferência do fluxo põe "Pendente" e causa o mesmo.
+2. "Rodízio" atribui sempre ao mesmo membro (`src/lib/automations/engine.ts`, perto da linha 759).
+3. O aviso "Enviar uma mensagem vai atribuí-la a você" é falso se a conversa já tem outro responsável.
+4. Os balões da equipe mostram o nome do responsável atual, não o de quem enviou.
+5. Template sem variáveis é enviado no clique, sem confirmação.
+6. O aviso de IA aponta "Settings → AI Assistant" (o menu é "Agentes de IA"); o botão de IA aparece sem o plano ter o recurso.
+7. Textos fixos em inglês (envio, reação, anexo, microfone, presença, seletor de template).
+8. "Leitor" e "Visualizador" para o mesmo papel; "wacrm" na descrição do agente.
