@@ -5020,7 +5020,7 @@
           "params": {
             "type": "array",
             "items": { "type": "string" },
-            "description": "Variáveis posicionais do corpo do template para este destinatário."
+            "description": "Variáveis posicionais do corpo do template para este destinatário. Um valor em branco em um placeholder usado pelo template marca o destinatário como `failed`, sem enviar."
           }
         }
       },
@@ -5169,7 +5169,11 @@
             "enum": ["static", "field", "custom_field"],
             "description": "`static`: texto literal; `field`: um campo do contato; `custom_field`: id de um campo personalizado da conta."
           },
-          "value": { "type": "string" }
+          "value": { "type": "string" },
+          "fallback": {
+            "type": "string",
+            "description": "Texto usado quando o contato está com o campo vazio (`field` / `custom_field`). Sem ele, esse destinatário falha e nada é enviado a ele."
+          }
         }
       },
       "BroadcastAudience": {

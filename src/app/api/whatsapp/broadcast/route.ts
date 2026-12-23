@@ -10,6 +10,7 @@ import { decrypt } from '@/lib/whatsapp/encryption';
 import type { SendTimeParams } from '@/lib/whatsapp/template-send-builder';
 import { isMessageTemplate } from '@/lib/whatsapp/template-row-guard';
 import { createHeaderMediaResolver } from '@/lib/whatsapp/header-media';
+import { emptyVariableError } from '@/lib/whatsapp/broadcast-variables';
 import { resolveCloudConfig } from '@/lib/whatsapp/cloud-channels';
 import {
   assertTemplateChannelCompatible,
@@ -261,6 +262,20 @@ export async function POST(request: Request) {
         });
         failedCount++;
         excludedOptedOut++;
+        continue;
+      }
+
+      const emptyVariable = emptyVariableError(
+        recipient.messageParams?.body ?? recipient.params ?? [],
+        templateRow
+      );
+      if (emptyVariable) {
+        results.push({
+          phone: recipient.phone,
+          status: 'failed',
+          error: emptyVariable,
+        });
+        failedCount++;
         continue;
       }
 

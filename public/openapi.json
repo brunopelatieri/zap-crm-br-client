@@ -5020,7 +5020,7 @@
           "params": {
             "type": "array",
             "items": { "type": "string" },
-            "description": "Positional template body variables for this recipient."
+            "description": "Positional template body variables for this recipient. A blank value for a placeholder the template uses marks the recipient `failed` without sending."
           }
         }
       },
@@ -5169,7 +5169,11 @@
             "enum": ["static", "field", "custom_field"],
             "description": "`static`: literal text; `field`: a contact field; `custom_field`: a custom field id of the account."
           },
-          "value": { "type": "string" }
+          "value": { "type": "string" },
+          "fallback": {
+            "type": "string",
+            "description": "Text used when the contact has the field empty (`field` / `custom_field`). Without it, that recipient fails and nothing is sent to them."
+          }
         }
       },
       "BroadcastAudience": {

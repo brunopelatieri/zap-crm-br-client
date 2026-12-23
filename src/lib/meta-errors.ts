@@ -195,6 +195,16 @@ export const META_ERROR_CATALOG: MetaErrorEntry[] = [
   },
 ];
 
+/**
+ * Recusa NOSSA, não da Meta (`emptyVariableError`): o envio nem chegou a
+ * sair. Fica fora do catálogo de códigos, mas usa a mesma tradução na UI.
+ */
+export const EMPTY_VARIABLE_ERROR: MetaErrorEntry = {
+  code: 'empty_variable',
+  category: 'payload_media',
+  textPattern: /template variable \{\{\d+\}\} is empty/i,
+};
+
 function findByCode(code: string): MetaErrorEntry | null {
   return (
     META_ERROR_CATALOG.find(
@@ -231,6 +241,10 @@ export function matchMetaError(
   const codeMatch = errorMessage.match(/\(#(\d+)\)/);
   if (codeMatch) {
     return findByCode(codeMatch[1]);
+  }
+
+  if (EMPTY_VARIABLE_ERROR.textPattern.test(errorMessage)) {
+    return EMPTY_VARIABLE_ERROR;
   }
 
   for (const entry of META_ERROR_CATALOG) {

@@ -237,7 +237,14 @@ export function BroadcastWizard({
       : '/broadcasts';
 
   const [variables, setVariables] = useState<
-    Record<string, { type: 'static' | 'field' | 'custom_field'; value: string }>
+    Record<
+      string,
+      {
+        type: 'static' | 'field' | 'custom_field';
+        value: string;
+        fallback?: string;
+      }
+    >
   >(draft?.variables ?? {});
   const [headerMediaUrl, setHeaderMediaUrl] = useState(
     draft?.headerMediaUrl ?? ''
@@ -324,7 +331,14 @@ export function BroadcastWizard({
   const [variantTemplate, setVariantTemplate] =
     useState<MessageTemplate | null>(null);
   const [variantVariables, setVariantVariables] = useState<
-    Record<string, { type: 'static' | 'field' | 'custom_field'; value: string }>
+    Record<
+      string,
+      {
+        type: 'static' | 'field' | 'custom_field';
+        value: string;
+        fallback?: string;
+      }
+    >
   >({});
   const [variantHeaderMediaUrl, setVariantHeaderMediaUrl] = useState('');
   const [splitPercent, setSplitPercent] = useState(AB_DEFAULT_SPLIT_PERCENT);

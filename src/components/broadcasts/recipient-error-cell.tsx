@@ -66,7 +66,10 @@ export function RecipientErrorCell({
       </TooltipTrigger>
       <TooltipContent className="max-w-sm flex-col items-start gap-1 !py-2 text-left whitespace-normal">
         <p className="font-medium">
-          {t('metaErrorCode')} #{entry.code} — {title}
+          {/* Só erro da Meta tem código; os nossos (`empty_variable`) não. */}
+          {/^\d+$/.test(entry.code)
+            ? `${t('metaErrorCode')} #${entry.code} — ${title}`
+            : title}
         </p>
         <p className="opacity-90">
           {t(`metaErrors.${entry.code}.description`)}

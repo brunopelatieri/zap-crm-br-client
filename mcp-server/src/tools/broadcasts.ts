@@ -98,10 +98,11 @@ const templateVariables = z
     z.object({
       type: z.enum(['static', 'field', 'custom_field']),
       value: z.string(),
+      fallback: z.string().optional(),
     })
   )
   .describe(
-    'Template placeholder → value, the same for every recipient: { "1": { "type": "field", "value": "name" } }. "static" is literal text, "field" a contact field, "custom_field" a custom field id.'
+    'Template placeholder → value, the same for every recipient: { "1": { "type": "field", "value": "name" } }. "static" is literal text, "field" a contact field, "custom_field" a custom field id. For "field"/"custom_field", "fallback" is the text used when the contact has that field empty; without it the contact does not receive the message.'
   );
 
 const draftFields = {

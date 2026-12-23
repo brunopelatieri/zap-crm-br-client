@@ -28,6 +28,7 @@ import {
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
+import { EMPTY_VARIABLE_ERROR, matchMetaError } from '@/lib/meta-errors';
 import { createClient } from '@/lib/supabase/client';
 import type { Contact, MessageTemplate } from '@/types';
 import { Badge } from '@/components/ui/badge';
@@ -48,6 +49,7 @@ type VariableType = 'static' | 'field' | 'custom_field';
 interface VariableMapping {
   type: VariableType;
   value: string;
+  fallback?: string;
 }
 
 type TestSendStatus =
@@ -84,6 +86,12 @@ export function TestSendDialog({
   channelId,
 }: TestSendDialogProps) {
   const t = useTranslations('Broadcasts.wizard.personalize.testSend');
+  const tDetail = useTranslations('Broadcasts.detail');
+  /** Recusa nossa sai traduzida; erro da Meta, como a API devolveu. */
+  const errorText = (error: string) =>
+    matchMetaError(error)?.code === EMPTY_VARIABLE_ERROR.code
+      ? tDetail('metaErrors.empty_variable.title')
+      : error;
   const [open, setOpen] = useState(false);
   const [search, setSearch] = useState('');
   const [contacts, setContacts] = useState<Contact[]>([]);
@@ -213,9 +221,9 @@ export function TestSendDialog({
                   {r.error && (
                     <p
                       className="mt-0.5 truncate text-xs text-red-400"
-                      title={r.error}
+                      title={errorText(r.error)}
                     >
-                      {r.error}
+                      {errorText(r.error)}
                     </p>
                   )}
                 </div>

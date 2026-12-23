@@ -217,6 +217,7 @@ Erros de conteúdo que aparecem na coluna "Erro" do disparo:
 - Código 131052, "Erro de download de mídia": o endereço do arquivo do cabeçalho precisa ser público, sem login.
 - Código 131053, "Erro de upload de mídia": confira o tipo e o tamanho do arquivo.
 - Código 100 ou 131008: parâmetro inválido ou ausente; revise os valores das variáveis.
+- "Variável do template vazia": o contato não tem o dado usado pelo template; preencha o cadastro ou informe um valor reserva no disparo.
 - Código 131051: tipo de mensagem não suportado.
 
 ## Como excluir um disparo

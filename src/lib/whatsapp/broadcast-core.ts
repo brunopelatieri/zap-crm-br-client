@@ -51,6 +51,7 @@ import {
   isMediaHeaderTemplate,
 } from '@/lib/whatsapp/header-media';
 import { checkMediaInAccount } from '@/lib/storage/media-ownership';
+import { emptyVariableError } from '@/lib/whatsapp/broadcast-variables';
 import type { MessageTemplate } from '@/types';
 import { findOrCreateContact } from '@/lib/api/v1/contacts';
 import { detectDeadNumberOnFailure } from '@/lib/contacts/whatsapp-status';
@@ -594,6 +595,21 @@ export async function deliverBroadcast(
   });
 
   for (const recipient of plan.planned) {
+    // Variável vazia não vai à Meta: a linha falha com o motivo. Sem
+    // `detectDeadNumberOnFailure` (o número não tem culpa) e sem contar
+    // para a pausa de ritmo (nada saiu).
+    const emptyVariable = emptyVariableError(
+      recipient.params,
+      plan.templateRow
+    );
+    if (emptyVariable) {
+      await db
+        .from('broadcast_recipients')
+        .update({ status: 'failed', error_message: emptyVariable })
+        .eq('id', recipient.recipientRowId);
+      continue;
+    }
+
     const messageParams = await resolveHeaderParams();
 
     const variants = phoneVariants(recipient.phone);
