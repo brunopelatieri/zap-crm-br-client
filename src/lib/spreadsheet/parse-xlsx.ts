@@ -20,8 +20,12 @@
  *   testa a variante com e sem o 0 de tronco.
  */
 
-import { rowsFromTable, mapAudienceColumns } from './parse-csv';
-import type { AudienceColumnMap } from './parse-csv';
+import {
+  buildColumnReport,
+  rowsFromTable,
+  mapAudienceColumns,
+} from './parse-csv';
+import type { AudienceColumnMap, ColumnReport } from './parse-csv';
 import type { RawAudienceRow } from '@/lib/audience/types';
 import { SpreadsheetParseError, MAX_AUDIENCE_ROWS } from './types';
 
@@ -69,6 +73,23 @@ function isBlankRow(cells: string[]): boolean {
   return cells.every((c) => c === '');
 }
 
+/** Matriz de strings de uma aba, no mesmo formato de `readCsvTable`. */
+function sheetToTable(sheet: XlsxSheet) {
+  const [headerCells = [], ...dataCells] = sheet.data;
+  const rawHeaders = headerCells.map(cellToString);
+
+  return {
+    rawHeaders,
+    headers: rawHeaders.map((h) => h.toLowerCase()),
+    rows: dataCells
+      .map((cells, i) => ({
+        values: cells.map(cellToString),
+        lineNumber: i + 2, // +1 pelo cabeçalho, +1 para ficar 1-based
+      }))
+      .filter((r) => !isBlankRow(r.values)),
+  };
+}
+
 /**
  * Converte uma aba em linhas de audiência.
  *
@@ -80,23 +101,14 @@ export function sheetToAudienceRows(
   columns?: AudienceColumnMap,
   maxRows: number = MAX_AUDIENCE_ROWS
 ): RawAudienceRow[] {
-  const [headerCells, ...dataCells] = sheet.data;
+  const { headers, rows } = sheetToTable(sheet);
 
-  if (!headerCells || headerCells.length === 0) {
+  if (headers.length === 0) {
     throw new SpreadsheetParseError(
       'empty_file',
       'A aba selecionada está vazia.'
     );
   }
-
-  const headers = headerCells.map((c) => cellToString(c).toLowerCase());
-
-  const rows = dataCells
-    .map((cells, i) => ({
-      values: cells.map(cellToString),
-      lineNumber: i + 2, // +1 pelo cabeçalho, +1 para ficar 1-based
-    }))
-    .filter((r) => !isBlankRow(r.values));
 
   if (rows.length === 0) {
     throw new SpreadsheetParseError(
@@ -144,6 +156,8 @@ export interface XlsxParseResult {
   sheetName: string;
   /** Todas as abas da pasta, para o seletor da UI. */
   sheetNames: string[];
+  /** Colunas reconhecidas e ignoradas da aba lida. */
+  columns: ColumnReport;
 }
 
 /**
@@ -174,10 +188,17 @@ export function parseXlsxSheets(
   }
 
   try {
+    const rows = sheetToAudienceRows(target, options.columns, options.maxRows);
+    const table = sheetToTable(target);
     return {
-      rows: sheetToAudienceRows(target, options.columns, options.maxRows),
+      rows,
       sheetName: target.sheet,
       sheetNames,
+      columns: buildColumnReport(
+        table.rawHeaders,
+        table.rows,
+        options.columns ?? mapAudienceColumns(table.headers)
+      ),
     };
   } catch (err) {
     // Reanexa `sheetNames` ao erro (ex.: `too_many_rows` da aba ativa)

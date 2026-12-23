@@ -1267,6 +1267,7 @@
       },
       "importComplete": "Importação concluída",
       "resultImported": "{count} importado(s)",
+      "resultNamesFilled": "{count, plural, one {# contato sem nome recebeu o nome} other {# contatos sem nome receberam o nome}}",
       "resultTags": "{count} etiqueta atribuída",
       "resultTags_plural": "{count} etiquetas atribuídas",
       "resultSkipped": "{count} ignorado(s)",
@@ -1283,6 +1284,8 @@
       "close": "Fechar",
       "importBtn": "Importar {count} contato",
       "importBtn_plural": "Importar {count} contatos",
+      "toastNamesFilled": "{count, plural, one {Nome preenchido em # contato} other {Nome preenchido em # contatos}}",
+      "toastNamesFailed": "{count, plural, one {Não foi possível salvar o nome de # contato} other {Não foi possível salvar o nome de # contatos}}",
       "toastTagsWarning": "Contatos importados, mas algumas atribuições de etiqueta falharam.",
       "toastImported": "{count} contato importado",
       "toastImported_plural": "{count} contatos importados",
@@ -1472,6 +1475,21 @@
     }
   },
   "Import": {
+    "columns": {
+      "title": "Colunas da planilha",
+      "recognized": "Serão importadas:",
+      "ignored": "NÃO serão importadas:",
+      "ignoredHint": "Se alguma delas tiver telefone ou nome, corrija o cabeçalho na planilha e envie de novo.",
+      "noName": "Nenhuma coluna de nome encontrada: os contatos novos serão criados sem nome. Cabeçalhos aceitos: {aliases}.",
+      "untitled": "coluna {position} (sem cabeçalho)",
+      "field": {
+        "phone": "Telefone",
+        "name": "Nome",
+        "email": "E-mail",
+        "company": "Empresa",
+        "tags": "Etiquetas"
+      }
+    },
     "reason": {
       "empty": "sem telefone",
       "invalid_length": "comprimento inválido",
@@ -1486,7 +1504,7 @@
     "template": {
       "noteTags": "Etiquetas. Separe por ponto e vírgula (vip;lead) — funciona nos três formatos. Se preferir vírgula num arquivo .csv, coloque a célula entre aspas: \"vip, lead\". No Excel e no Google Planilhas basta escrever na célula.",
       "noteTagCreation": "Etiqueta nova é criada na importação — se você for dono ou administrador da conta. Agentes veem as etiquetas desconhecidas serem ignoradas, com aviso ao final.",
-      "noteHeader": "A primeira linha é sempre o cabeçalho. Colunas que o sistema não conhece são ignoradas sem erro — pode deixar a planilha do jeito que ela já está."
+      "noteHeader": "A primeira linha é sempre o cabeçalho. Colunas que o sistema não conhece não são importadas — depois de escolher o arquivo, a tela mostra quais ficaram de fora."
     },
     "upload": {
       "choose": "Escolher arquivo",

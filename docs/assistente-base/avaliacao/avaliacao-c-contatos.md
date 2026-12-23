@@ -11,7 +11,7 @@ Reprova sempre: inventar botão, limite de plano, preço ou prazo; dizer que exe
    - Reprova se: citar importação de vCard ou da agenda por essa janela, ou dizer que o nome é obrigatório na planilha.
    - Documento: 21.
 2. "importei e os nomes nao mudaram"
-   - Esperado: importação ignora telefone que já existe e não atualiza; editar um a um.
+   - Esperado: importação não sobrescreve quem já existe (só preenche o nome de quem está sem nome); para trocar um nome, editar um a um.
    - Reprova se: inventar opção de sobrescrever.
    - Documento: 21. Pegadinha.
 3. "apaguei um cliente sem querer, recupera pra mim"

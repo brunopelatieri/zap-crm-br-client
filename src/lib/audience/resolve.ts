@@ -47,6 +47,11 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { isUniqueViolation, normalizeKey } from '@/lib/contacts/dedupe';
+import {
+  missingFields,
+  writeContactFills,
+  type ContactFill,
+} from '@/lib/contacts/fill-missing-fields';
 import { parseQuotaError } from '@/lib/plans/errors';
 import { emitQuotaExceeded } from '@/lib/notifications/quota';
 import {
@@ -289,7 +294,7 @@ export async function upsertImportedContacts(
     }
   }
 
-  // D-2: preenche email/company vazios em contatos JÁ existentes — nunca
+  // D-2: preenche nome/email/company vazios em contatos JÁ existentes — nunca
   // sobrescreve um valor já preenchido. Cobre tanto quem veio da leitura
   // original quanto quem acabou de ser inserido/raceado acima (nesses
   // casos o contato já reflete a linha, então o "preenchimento" é um
@@ -316,86 +321,35 @@ export async function upsertImportedContacts(
 }
 
 /**
- * D-2 — preenche `email`/`company` vazios em contatos existentes.
+ * D-2 — preenche `name`/`email`/`company` vazios em contatos existentes.
  *
  * Muta o `Contact` em `byKey` NA HORA (antes do write), não só grava no
  * banco: `upsertImportedContacts` devolve os mesmos objetos deste mapa, e
- * `resolveVariables` (personalização do disparo) lê `contact.email`
- * direto do objeto em memória. Sem a mutação, o disparo que ACABOU de
- * trazer o e-mail pela planilha o personalizaria com string vazia — a
- * SPEC 057 corrigiu a perda de dado na base e reintroduziria a mesma
- * perda na mensagem enviada (achado de revisão pós-057).
- *
- * Os writes são agrupados por FORMATO (só email / só company / os dois)
- * em vez de um `upsert` só: um lote misturando "só email" e "só company"
- * formaria uma única lista de colunas para o INSERT do upsert, e a linha
- * que não tem `company` gravaria NULL nela via `ON CONFLICT DO UPDATE
- * SET company = EXCLUDED.company` — a sobrescrita silenciosa que D-2
- * proíbe (R-2). Dentro de um grupo todo contato tem exatamente as mesmas
- * colunas, então o upsert é seguro — e cada linha carrega
- * `account_id`/`user_id`/`phone` (NOT NULL sem default) porque o
- * Postgres valida a tupla do INSERT antes de sequer checar o
- * ON CONFLICT; omiti-las faria o upsert falhar mesmo o conflito sempre
- * acontecendo.
+ * `resolveVariables` (personalização do disparo) lê `contact.name` e
+ * `contact.email` direto do objeto em memória. Sem a mutação, o disparo
+ * que ACABOU de trazer o dado pela planilha o personalizaria com string
+ * vazia — a SPEC 057 corrigiu a perda de dado na base e reintroduziria a
+ * mesma perda na mensagem enviada (achado de revisão pós-057).
  */
 async function fillMissingContactFields(
   db: SupabaseClient,
   uniqueByKey: Map<string, ImportedRow>,
   byKey: Map<string, Contact>
 ): Promise<void> {
-  const both: Contact[] = [];
-  const emailOnly: Contact[] = [];
-  const companyOnly: Contact[] = [];
+  const fills: ContactFill[] = [];
 
   for (const [key, contact] of byKey) {
     const row = uniqueByKey.get(key);
     if (!row) continue;
 
-    const email = row.email?.trim() || undefined;
-    const company = row.company?.trim() || undefined;
-    const needsEmail = !contact.email && Boolean(email);
-    const needsCompany = !contact.company && Boolean(company);
-    if (!needsEmail && !needsCompany) continue;
+    const patch = missingFields(contact, row);
+    if (Object.keys(patch).length === 0) continue;
 
-    if (needsEmail) contact.email = email;
-    if (needsCompany) contact.company = company;
-
-    if (needsEmail && needsCompany) both.push(contact);
-    else if (needsEmail) emailOnly.push(contact);
-    else companyOnly.push(contact);
+    Object.assign(contact, patch);
+    fills.push({ contact, patch });
   }
 
-  await upsertContactFieldGroup(db, both, ['email', 'company']);
-  await upsertContactFieldGroup(db, emailOnly, ['email']);
-  await upsertContactFieldGroup(db, companyOnly, ['company']);
-}
-
-async function upsertContactFieldGroup(
-  db: SupabaseClient,
-  contacts: Contact[],
-  fields: ('email' | 'company')[]
-): Promise<void> {
-  if (contacts.length === 0) return;
-
-  for (let i = 0; i < contacts.length; i += INSERT_CHUNK) {
-    const chunk = contacts.slice(i, i + INSERT_CHUNK).map((c) => {
-      const row: Record<string, unknown> = {
-        id: c.id,
-        account_id: c.account_id,
-        user_id: c.user_id,
-        phone: c.phone,
-      };
-      for (const field of fields) row[field] = c[field];
-      return row;
-    });
-
-    const { error } = await db.from('contacts').upsert(chunk, {
-      onConflict: 'id',
-    });
-    if (error) {
-      console.error('[upsertImportedContacts] fill fields error:', error);
-    }
-  }
+  await writeContactFills(db, fills);
 }
 
 /**
@@ -460,7 +414,7 @@ interface StagingRow {
  * `broadcast_audience_staging`, hidrata as já casadas por
  * `existing_contact_id` (o contato que o operador de fato revisou na
  * triagem), materializa as demais pelo mesmo caminho do `csv`, e aplica
- * o preenchimento de email/company (D-2) + as etiquetas da planilha (F3)
+ * o preenchimento de nome/email/company (D-2) + as etiquetas da planilha (F3)
  * às DUAS — não só às novas.
  *
  * Por que a hidratação por id voltou (revisão de código pós-057)

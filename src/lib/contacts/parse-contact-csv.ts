@@ -25,7 +25,7 @@ export const CONTACT_COLUMNS: ContactColumnSpec[] = [
     key: 'phone',
     aliases: ['phone', 'telefone', 'celular', 'whatsapp', 'numero'],
   },
-  { key: 'name', aliases: ['name', 'nome'] },
+  { key: 'name', aliases: ['name', 'nome', 'cliente'] },
   { key: 'email', aliases: ['email', 'e-mail'] },
   { key: 'company', aliases: ['company', 'empresa'] },
   { key: 'tags', aliases: ['tags', 'etiquetas'] },
@@ -98,6 +98,8 @@ export interface CsvTableRow {
 export interface CsvTable {
   /** Lower-cased, unquoted header cells. */
   headers: string[];
+  /** The same cells as typed, to show them back to the user. */
+  rawHeaders: string[];
   rows: CsvTableRow[];
 }
 
@@ -193,7 +195,7 @@ function stripEnclosingSingleQuote(value: string): string {
  */
 export function readCsvTable(text: string): CsvTable {
   const lines = text.trim().split(/\r?\n/);
-  if (lines.length < 2) return { headers: [], rows: [] };
+  if (lines.length < 2) return { headers: [], rawHeaders: [], rows: [] };
 
   const delimiter = sniffDelimiter(lines[0]);
 
@@ -203,9 +205,10 @@ export function readCsvTable(text: string): CsvTable {
   // vez de 3 (a vírgula dentro da aspas conta), desalinhando os
   // índices de coluna contra as linhas de dados, que `parseCsvLine`
   // sempre leu certo.
-  const headers = parseCsvLine(lines[0], delimiter).map((h) =>
-    stripEnclosingSingleQuote(h).toLowerCase()
+  const rawHeaders = parseCsvLine(lines[0], delimiter).map(
+    stripEnclosingSingleQuote
   );
+  const headers = rawHeaders.map((h) => h.toLowerCase());
 
   const rows: CsvTableRow[] = [];
   for (let i = 1; i < lines.length; i++) {
@@ -222,7 +225,7 @@ export function readCsvTable(text: string): CsvTable {
     rows.push({ values, lineNumber: i + 1 });
   }
 
-  return { headers, rows };
+  return { headers, rawHeaders, rows };
 }
 
 /** Read a cell by column index, stripping only an enclosing single quote. Empty → undefined. */

@@ -24,6 +24,7 @@ import {
 import { AudienceImportSummary } from './audience/audience-import-summary';
 import { GoogleSheetsSource } from '@/components/import/google-sheets-source';
 import { ImportSourcePicker } from '@/components/import/import-source-picker';
+import { ColumnReportSummary } from '@/components/import/column-report-summary';
 import { SpreadsheetTemplateHint } from '@/components/import/spreadsheet-template-hint';
 import { SpreadsheetDropzone } from '@/components/import/spreadsheet-dropzone';
 import { QuotaMeter, exceedsQuota } from './quota-meter';
@@ -737,6 +738,10 @@ export function Step2SelectAudience({
         <div className="rounded-md border border-red-500/30 bg-red-500/10 px-3 py-2 text-xs text-red-300">
           {tParseError(parser.error.code, parser.error.meta ?? {})}
         </div>
+      )}
+
+      {isImportSource(source) && imported && parser.result && (
+        <ColumnReportSummary columns={parser.result.columns} />
       )}
 
       {isImportSource(source) && imported && (

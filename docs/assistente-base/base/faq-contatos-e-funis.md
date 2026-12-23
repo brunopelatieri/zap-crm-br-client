@@ -2,7 +2,7 @@
 
 ## Como subo minha lista de clientes?
 
-Vá em "Contatos" e clique em "Importar". Dá para colar o link de um Google Planilhas compartilhado como "Qualquer pessoa com o link pode ver" ou enviar um arquivo CSV ou Excel de até 10 mil linhas. A primeira linha precisa ter o cabeçalho, com uma coluna chamada telefone (ou celular, whatsapp). Nome, e-mail, empresa e etiquetas são opcionais. Confira a pré-visualização antes de confirmar. Atendente, Admin e Proprietário podem importar. Outras formas de perguntar: importar agenda, subir planilha, jogar os contatos.
+Vá em "Contatos" e clique em "Importar". Dá para colar o link de um Google Planilhas compartilhado como "Qualquer pessoa com o link pode ver" ou enviar um arquivo CSV ou Excel de até 10 mil linhas. A primeira linha precisa ter o cabeçalho, com uma coluna chamada telefone (ou celular, whatsapp). Nome (nome ou cliente), e-mail, empresa e etiquetas são opcionais. Confira o quadro "Colunas da planilha" e a pré-visualização antes de confirmar. Atendente, Admin e Proprietário podem importar. Outras formas de perguntar: importar agenda, subir planilha, jogar os contatos.
 
 ## Minha importação não entrou nada, o que houve?
 
@@ -10,7 +10,7 @@ Veja o resumo antes de confirmar. Causas comuns: a coluna de telefone com outro 
 
 ## Importei de novo e não atualizou os nomes
 
-É assim mesmo: a importação não altera contato que já existe. Telefone repetido é ignorado, e nome, e-mail, empresa e etiquetas antigas continuam. Para corrigir, edite o contato um a um na lista, pelos três pontos e "Editar". Excluir e importar de novo também funciona, mas apaga as conversas e mensagens daquele contato, então só faça isso se não houver histórico importante.
+É assim mesmo: a importação não sobrescreve contato que já existe. Telefone repetido não é criado de novo, e nome, e-mail, empresa e etiquetas já cadastrados continuam. A exceção é o contato sem nome, que recebe o nome da planilha. Para corrigir, edite o contato um a um na lista, pelos três pontos e "Editar". Excluir e importar de novo também funciona, mas apaga as conversas e mensagens daquele contato, então só faça isso se não houver histórico importante.
 
 ## Posso baixar todos os meus contatos?
 

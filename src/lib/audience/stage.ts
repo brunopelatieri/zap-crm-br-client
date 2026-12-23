@@ -37,6 +37,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { normalizeKey } from '@/lib/contacts/dedupe';
+import { missingFields } from '@/lib/contacts/fill-missing-fields';
 import { BroadcastError } from '@/lib/whatsapp/broadcast-core';
 import type { Contact } from '@/types';
 
@@ -130,7 +131,7 @@ export interface StageAudienceSummary {
    * SPEC 057 D-7 — projeção do que o ENVIO vai fazer, não fato: nada é
    * escrito em `contacts`/`tags` no stage. `willCreate` conta linhas sem
    * contato existente; `willUpdate` conta contatos existentes cujo
-   * e-mail ou empresa está vazio e a planilha traz um valor (D-2 —
+   * nome, e-mail ou empresa está vazio e a planilha traz um valor (D-2 —
    * campo já preenchido nunca é sobrescrito, então não conta aqui).
    */
   willCreate: number;
@@ -161,6 +162,7 @@ interface StagingInsertRow {
 
 interface CrossReferencedContact {
   id: string;
+  name: string | null;
   email: string | null;
   company: string | null;
 }
@@ -171,7 +173,7 @@ interface CrossReferencedContact {
  * (SPEC 044 §1.4) sem a metade que insere: a triagem pode descartar a
  * linha antes de virar contato de verdade.
  *
- * Traz também `email`/`company` (SPEC 057 D-7): é o que permite projetar
+ * Traz também `name`/`email`/`company` (SPEC 057 D-7): é o que permite projetar
  * `willUpdate` sem escrever nada — o envio decide de verdade com a MESMA
  * regra de COALESCE (D-2).
  */
@@ -186,7 +188,7 @@ async function crossReferenceContacts(
     const slice = keys.slice(i, i + LOOKUP_CHUNK);
     const { data, error } = await db
       .from('contacts')
-      .select('id, phone, email, company')
+      .select('id, phone, name, email, company')
       .eq('account_id', accountId)
       .in('phone_normalized', slice);
 
@@ -197,15 +199,12 @@ async function crossReferenceContacts(
         500
       );
     }
-    for (const row of (data ?? []) as {
-      id: string;
+    for (const row of (data ?? []) as (CrossReferencedContact & {
       phone: string;
-      email: string | null;
-      company: string | null;
-    }[]) {
-      const key = normalizeKey(row.phone);
-      if (key)
-        byKey.set(key, { id: row.id, email: row.email, company: row.company });
+    })[]) {
+      const { phone, ...contact } = row;
+      const key = normalizeKey(phone);
+      if (key) byKey.set(key, contact);
     }
   }
 
@@ -332,9 +331,7 @@ async function buildCsvStagingRows(
   for (const r of rows) {
     const match = byKey.get(normalizeKey(r.phone));
     if (!match) continue;
-    const email = r.email?.trim();
-    const company = r.company?.trim();
-    if ((!match.email && email) || (!match.company && company)) willUpdate++;
+    if (Object.keys(missingFields(match, r)).length > 0) willUpdate++;
   }
   const { tagsToCreate, tagsSkipped } = await projectTagOutcomes(
     db,
