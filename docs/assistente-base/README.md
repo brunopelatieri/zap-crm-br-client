@@ -1,76 +1,137 @@
-# Base de conhecimento do Assistente Virtual: guias do cliente (G-1 a G-9)
+# Base de conhecimento do Assistente do ZAP CRM BR
 
-Rascunho de 2026-12-10, para revisão do mantenedor. Origem: [`spec-091-f0-estimativa-e-base.md`](../spec-091-f0-estimativa-e-base.md) §2.2 e §2.3.
+Prompt do sistema, base de conhecimento, avaliação e pendências do **Assistente da Plataforma** (SPEC 091), configurado em `/admin/assistant`. Feito para funcionar bem mesmo num modelo pequeno e barato. Conferido no código em 2026-12-23; **nada foi carregado no console nem testado contra um modelo**.
 
-Esta pasta guarda o **conteúdo-fonte** da base do Assistente Virtual: nove guias que faltavam para o cliente final, a avaliação de aceite e a lista do que ainda precisa de conferência. Nada aqui é carregado sozinho: o proprietário copia cada guia para o console `/admin/assistant`.
+## O que há aqui
 
-## Arquivos
+| Caminho | O que é | Vai para o console? |
+| --- | --- | --- |
+| `prompt/prompt-sistema.txt` | Prompt do proprietário (cerca de 5.500 dos 20.000 caracteres) | **Sim**, aba **Prompt** |
+| `base/` | 45 documentos da base de conhecimento | **Sim**, aba **Conhecimento** |
+| `manifesto.json` | Ordem, etiquetas e público de cada documento | Usado pelo script |
+| `ferramentas/carregar-base.mjs` | Carga em lote pela API de plataforma | Não |
+| [`avaliacao-30-perguntas.md`](./avaliacao-30-perguntas.md) | 30 perguntas essenciais e 11 casos de segurança | Não |
+| [`avaliacao/`](./avaliacao/) | Casos completos por área | Não |
+| [`matriz-de-cobertura.md`](./matriz-de-cobertura.md) | Tela ou recurso e o documento que o cobre | Não |
+| [`PENDENCIAS.md`](./PENDENCIAS.md) | Perguntas que só o mantenedor responde | Não |
+| `fontes/` | Evidência (arquivo e linha) de cada documento, regras de redação e bugs achados | **Nunca** |
 
-| Arquivo                                                                        | Assunto                                     | Prioridade de carga |
-| ------------------------------------------------------------------------------ | ------------------------------------------- | :-----------------: |
-| [`g1-conectar-numero-whatsapp.md`](./g1-conectar-numero-whatsapp.md)           | G-1. Conectar o número (oficial e QRCode)   |          1          |
-| [`g3-agendamentos-que-nao-disparam.md`](./g3-agendamentos-que-nao-disparam.md) | G-3. Agendamentos: por que não disparam     |          2          |
-| [`g2-templates-de-mensagem.md`](./g2-templates-de-mensagem.md)                 | G-2. Templates e seus status                |          3          |
-| [`g7-planos-cotas-e-vencimento.md`](./g7-planos-cotas-e-vencimento.md)         | G-7. Planos, cotas e vencimento             |          4          |
-| [`g5-disparos-em-massa.md`](./g5-disparos-em-massa.md)                         | G-5. Disparos em massa                      |          5          |
-| [`g6-automacoes-e-fluxos.md`](./g6-automacoes-e-fluxos.md)                     | G-6. Automações e Fluxos                    |          6          |
-| [`g8-equipe-e-papeis.md`](./g8-equipe-e-papeis.md)                             | G-8. Equipe e papéis                        |          7          |
-| [`g4-funis-de-vendas.md`](./g4-funis-de-vendas.md)                             | G-4. Funis de vendas                        |          8          |
-| [`g9-conta-bloqueada.md`](./g9-conta-bloqueada.md)                             | G-9. Conta bloqueada                        |          9          |
-| [`avaliacao-30-perguntas.md`](./avaliacao-30-perguntas.md)                     | Avaliação de aceite (30 perguntas)          |          —          |
-| [`PENDENCIAS.md`](./PENDENCIAS.md)                                             | O que não foi confirmado e decisões do dono |          —          |
+Só o que está em `base/` e em `prompt/` pode ir ao console. `fontes/` traz caminhos de arquivo e detalhes internos.
 
-A ordem de carga segue a prioridade do F0 §2.3 (pela probabilidade de pergunta): G-1, G-3, G-2, G-7, G-5, G-6, G-8, G-4, G-9. Os três primeiros cobrem a maior parte dos "não funciona".
+## Como colocar no ar
 
-## Idioma
+### 1. Prompt
 
-Só **pt-BR** na versão 1 (F0 §4, pergunta 8). O assistente responde no idioma da interface mesmo com a base em português, porque a busca por embeddings é multilíngue. Não há versão `en` destes guias.
+Aba **Prompt** → apague o que houver → cole o conteúdo inteiro de `prompt/prompt-sistema.txt` → **Salvar prompt**. Ele complementa o roteiro fixo que o código já injeta antes (só responder sobre o produto, não inventar, sinal de transferência, não revelar instruções). Trate o texto como público: não acrescente segredo nem endereço interno. Se quiser informar canal e horário de suporte, ponha num documento da base, não no prompt: endereço e telefone na resposta são mascarados ou descartam a resposta.
 
-## Antes de carregar qualquer guia (checklist do mantenedor)
+### 2. Configuração
 
-1. **Resolva todo `[VERIFICAR]`** do guia (a lista está em [`PENDENCIAS.md`](./PENDENCIAS.md)) e apague a marca. Um `[VERIFICAR]` que chegasse à base viraria texto que o assistente poderia repetir ao cliente.
-2. **Não copie a parte final do arquivo.** Cada guia termina com uma linha `---` seguida de `## Fontes (não carregar na base)`. Essa seção traz caminhos de arquivo do repositório e serve só à revisão. Copie do título `#` até a linha anterior ao `---`.
-3. **Atualize a linha "Revisão:"** logo abaixo do título (data e responsável). O F0 pede que cada guia revisado tenha data e responsável no cabeçalho. Essa linha pode ir para a base.
-4. Confira se o guia não afirma nada que mudou no produto depois de 2026-12-10.
-5. Lembrete do próprio console: "O assistente só afirma o que está aqui. Nunca inclua documento interno, segredo ou dado de cliente."
+| Campo | Valor recomendado | Por quê |
+| --- | --- | --- |
+| Provedor | `OpenRouter` | Já é o usado |
+| Modelo | `anthropic/claude-haiku-5.5` (atual) ou `deepseek/deepseek-v4.1-flash` | Ver abaixo |
+| Embeddings | `OpenRouter` | Sem eles a busca é só por palavras |
+| Não deixar os provedores guardarem os prompts | ligado | Privacidade; confira com **Testar provedor** |
+| Orçamento diário de tokens | `1000000` | Valor ratificado; cada conta usa no máximo 15% por dia |
+| Ferramentas | as seis ligadas | O prompt manda diagnosticar a conta antes de responder |
 
-## Como enviar cada guia pelo console
+**Sobre o modelo.** `deepseek/deepseek-v4.1-flash` existe na OpenRouter, aceita ferramentas e o assistente já desliga o raciocínio dele. No catálogo público consultado em 2026-12-23 ele custava US$ 0,13 (entrada) e 0,59 (saída) por milhão de tokens, e o Haiku 5.5, US$ 0,10 e 0,50: o DeepSeek **não** sai mais barato na lista (há provedores e snapshots mais baratos, como `deepseek/deepseek-v4.1-flash-1214`). Na medição da SPEC 089 F0, feita com o DeepSeek V4 e não com o V4.1, o Haiku foi o único modelo barato que não inventou fato. Recomendação: mantenha o Haiku e compare os dois nas 41 perguntas antes de trocar; o desempate é a taxa de invenção, não o preço.
 
-Caminho: `/admin/assistant`, aba **Conhecimento** (as abas são Configuração, Prompt, Conhecimento, Ferramentas, Conversas e Uso).
+### 3. Base de conhecimento
 
-1. Clique em **Adicionar texto**.
-2. Em **Título**, digite o título do guia (a linha `# ...` do arquivo; no máximo 200 caracteres).
-3. Em **Texto**, cole o conteúdo do guia, do título `#` até antes da linha `---` das Fontes. Mantenha os cabeçalhos `##` e `###`: o fatiamento da base parte o texto por eles (trechos de até 1.200 caracteres, cada um com o caminho de títulos como prefixo).
-4. Em **Etiquetas (separadas por vírgula)**, use o código do guia e o assunto, por exemplo `g1, whatsapp, canal`. É opcional. Máximo de 20 etiquetas, 40 caracteres cada.
-5. Em **Público**, deixe **Todos os planos** marcado (veja a seção abaixo).
-6. Clique em **Salvar**. O documento aparece na lista com o estado **Aguardando**, depois **Indexando** e por fim **Pronto**. Se ficar em **Erro**, o motivo aparece na linha do documento e o botão de reindexar (ícone de atualizar, rótulo **Reindexar**) tenta de novo.
-7. Se o console responder "Já existe um documento idêntico", o guia já foi carregado: edite o existente (botão **Editar**) em vez de criar outro.
+Se os guias antigos (G-1 a G-9) já foram carregados, **desligue ou exclua** os nove depois: eles contradizem partes da base nova.
 
-O console também aceita **Enviar arquivo** (PDF, DOCX, TXT, MD ou CSV, até 10 MB). Para estes guias prefira **Adicionar texto**: mantém os cabeçalhos e dispensa a conversão. O limite de texto de um documento é de 500.000 caracteres, muito acima dos guias.
+**Opção A, pelo script (recomendada para 45 documentos).** Precisa de uma chave de plataforma (`/admin/settings` → "Chaves de API da plataforma") com `platform:assistant:read` e `platform:assistant:content`. Antes de criar, leia o [roteiro §7](../roteiro-configuracao-assistente.md): ele recomenda não usar chave de escrita sem necessidade e exige conferir a correção F4B-1 em produção. Revogue a chave depois da carga. Na raiz do repositório, no PowerShell:
 
-## Qual público (`audience`) usar
+```powershell
+$env:ZAPCRM_URL = "https://SEU-ENDERECO"
+```
 
-Todos os nove guias: **`all`** (a caixa **Todos os planos**).
+```powershell
+$env:ZAPCRM_PLATFORM_KEY = Read-Host "Chave de plataforma"
+```
 
-Motivo: o público define para quais contas o documento é usado. Um guia restrito a alguns planos só responde às contas desses planos. Os guias G-5 (disparos), G-6 (fluxos) e G-7 (planos) falam de recursos que dependem do plano, e é justamente a conta de um plano que **não** inclui o recurso que precisa ouvir "o seu plano não inclui isso, veja em Plano e uso". Restringir esses guias a alguns planos deixaria essa conta sem resposta.
+```powershell
+node docs/assistente-base/ferramentas/carregar-base.mjs
+```
 
-Quando usar uma lista: só para conteúdo que seja de fato exclusivo de um plano (por exemplo uma política comercial de um plano privado). Nesse caso, desmarque **Todos os planos** e marque os planos pelo código. Os códigos que o levantamento de 2026-11-26 registrou no banco são `free`, `essential`, `professional`, `unlimited`, `vn_personal` e `valen_ranch_personal`; os seeds também trazem `enterprise`. A lista que vale é a que o console mostra no seletor (`Nome (código)`); o console recusa um código que não exista, com a mensagem "Plano desconhecido".
+A linha acima só **simula** e mostra o que seria criado ou atualizado. Para gravar:
 
-## Depois de carregar: teste de recuperação
+```powershell
+node docs/assistente-base/ferramentas/carregar-base.mjs --aplicar
+```
 
-Ainda na aba **Conhecimento**, o cartão **Testar recuperação** pergunta à base sem chamar o modelo. Digite a pergunta, escolha o **Plano da conta** e clique em **Buscar**: o console mostra os trechos que o assistente receberia, com a origem (semântica, palavras ou ambas) e a distância.
+O script casa cada arquivo com o documento de mesmo título, atualiza o que mudou e **nunca apaga**. Leva alguns minutos, por causa do limite de chamadas. Sem as variáveis, só lista o manifesto.
 
-Use-o para rodar a [avaliação das 30 perguntas](./avaliacao-30-perguntas.md) antes de ligar o widget. O limiar de distância (`0,55`) ainda aguarda reconferência em conta real; esta base é o primeiro caso real (F0 §2.3).
+**Opção B, pelo console.** Aba **Conhecimento** → **Enviar arquivo**, um arquivo de `base/` por vez: deixe o **Título** vazio (vale o `#` da primeira linha), copie as **Etiquetas** da tabela abaixo e deixe **Público** em **Todos os planos**. Não use **Adicionar perguntas e respostas** para os arquivos `faq-*`: eles já estão no formato certo para envio como arquivo.
 
-## Conteúdo da base que **não** está nesta pasta
+**Público: todos os planos, em todos.** Um documento restrito deixaria sem resposta justamente a conta cujo plano não tem o recurso.
 
-Para o assistente não escalar tudo, o F0 prevê mais material, que depende de decisão do mantenedor ou de revisão própria:
+### 4. Conferir
 
-- **Política comercial e suporte** (preços, reembolso, canais e horário de suporte): só o proprietário tem. Sem ela, toda pergunta comercial é escalada. Ver [`PENDENCIAS.md`](./PENDENCIAS.md).
-- [`../teste-ab-disparos.md`](../teste-ab-disparos.md): único guia de cliente que já existe; o F0 recomenda incluir com revisão leve (os links para SPEC saem).
-- [`../mcp.md`](../mcp.md), só o conjunto de conta: incluir depois de commitado, e nunca o conjunto `platform`.
-- Resumo de `public-api.md` (cerca de 3 KB) e FAQ de formato de número brasileiro (uma página): reescritos, ainda não feitos.
+1. Todos os documentos em **Pronto**. Se ficar muito tempo em **Aguardando**, confira o agendador (roteiro §4.3).
+2. **Testar recuperação** com as perguntas da [avaliação](./avaliacao-30-perguntas.md) e depois as mesmas no widget.
 
-## Regra de manutenção
+## Ordem, título e etiquetas
 
-Quando um recurso mudar (rótulo de menu, limite, comportamento), o guia correspondente muda junto e é reindexado (**Editar** e **Salvar**, ou **Reindexar**). A mudança em `messages/pt-BR.json` é o gatilho mais comum: os guias citam rótulos da interface.
+Método para todos: arquivo Markdown (**Enviar arquivo** ou script). Público: **Todos os planos**.
+
+| Ordem | Arquivo em `base/` | Título | Etiquetas |
+| --: | --- | --- | --- |
+| 1 | 01-visao-geral-e-menu.md | Visão geral do ZAP CRM BR e o menu | visao-geral, menu, navegacao, o-que-nao-faz, canais |
+| 2 | 02-primeiros-passos.md | Primeiros passos: cadastro, login e configuração inicial | cadastro, login, senha, primeiros-passos, convite |
+| 3 | 03-painel-inicial-e-atividades.md | Painel inicial e tela de Atividades | painel, metricas, graficos, atividades, auditoria |
+| 4 | 04-configuracoes-gerais.md | Configurações: perfil, senha, aparência, idioma e mais | configuracoes, perfil, senha, aparencia, idioma, moeda, respostas-rapidas |
+| 5 | 05-notificacoes.md | Notificações, avisos, e-mails e presença da equipe | notificacoes, avisos, email, presenca, webhook |
+| 6 | 06-privacidade-e-seguranca.md | Privacidade, segurança e LGPD no ZAP CRM BR | privacidade, seguranca, lgpd, dados, papeis |
+| 7 | 07-glossario.md | Glossário: o que significa cada termo | glossario, termos, sinonimos, conceitos, vocabulario |
+| 8 | 10-caixa-de-entrada-conversas.md | Caixa de entrada: conversas, abas e filtros | caixa de entrada, conversas, atendimento, filtros, contatos |
+| 9 | 11-caixa-de-entrada-mensagens.md | Caixa de entrada: enviar e gerenciar mensagens | caixa de entrada, mensagens, anexos, audio, apagar, exportar, ia |
+| 10 | 12-janela-24h-e-reengajamento.md | Janela de 24 horas e reengajamento | janela de 24 horas, template, reengajamento, canais, automacoes |
+| 11 | 13-atribuicao-e-quadro.md | Atribuição de conversas e quadro do time | atribuicao, fila, quadro, transferencia, ia, supervisao |
+| 12 | 20-contatos-cadastro-etiquetas-campos.md | Contatos: cadastro, etiquetas e campos | contatos, etiquetas, campos personalizados, consentimento, excluir contato |
+| 13 | 21-importar-e-exportar-contatos.md | Importar e exportar contatos | importar contatos, exportar contatos, planilha, csv, google planilhas |
+| 14 | 22-telefone-brasileiro-e-checagem-de-numeros.md | Telefone brasileiro e verificação de números | telefone, ddd, nono digito, numero invalido, verificar whatsapp |
+| 15 | 23-area-do-contato.md | Área do contato: acesso do seu cliente | area do contato, portal do cliente, codigo de acesso, palavra-chave senha |
+| 16 | 24-funis-e-negocios.md | Funis de vendas e negócios (Kanban) | funil de vendas, negocios, kanban, moeda, ganho e perdido |
+| 17 | 25-formularios-de-captacao.md | Formulários de captação de leads | formularios, captacao de leads, link e qr code, respostas, incorporar no site |
+| 18 | 30-whatsapp-oficial.md | WhatsApp oficial: conectar e gerenciar números | whatsapp oficial, cloud api, webhook, credenciais, numeros |
+| 19 | 31-whatsapp-qrcode.md | WhatsApp QRCode: conectar, reconectar e limites | whatsapp qrcode, instancia, pareamento, envio frio, canal nao oficial |
+| 20 | 32-templates.md | Templates: modelos de mensagem do WhatsApp oficial | templates, modelo de mensagem, aprovacao meta, categorias, variaveis |
+| 21 | 33-limites-e-cobranca-da-meta.md | Limites e cobrança da Meta no WhatsApp oficial | cobranca meta, limite de envio, tier, erros meta, 131042 |
+| 22 | 40-disparos-criar-e-audiencia.md | Disparos: criar campanha e escolher a audiência | disparos, campanha, audiencia, planilha, triagem |
+| 23 | 41-disparos-agendar-status-e-erros.md | Disparos: agendar, status, relatório e erros | disparos, agendamento, status, erros meta, relatorio |
+| 24 | 42-disparos-teste-ab-e-rascunho.md | Disparos: teste A/B e rascunho | disparos, teste a/b, rascunho, editar campanha |
+| 25 | 43-automacoes.md | Automações: gatilhos, passos, condições e registros | automacoes, gatilhos, condicoes, janela de 24h, registros |
+| 26 | 44-fluxos.md | Fluxos: construtor visual de conversas com botões | fluxos, chatbot, botoes, menu, transferencia |
+| 27 | 45-agendamentos-que-nao-disparam.md | Agendamentos que não disparam: como diagnosticar | agendamento, nao disparou, automacao, aguardar, janela de 24h |
+| 28 | 50-agentes-de-ia-configurar.md | Agentes de IA: configurar e usar | agente de ia, resposta automatica, chave de api, rascunho, playground |
+| 29 | 51-base-de-conhecimento-da-conta.md | Base de conhecimento do agente de IA da conta | base de conhecimento, documentos, indexacao, embeddings, perguntas e respostas |
+| 30 | 52-ferramentas-e-ajuste-do-agente.md | Ferramentas e ajuste do agente de IA | ferramentas do agente, ferramentas http, ajuste, exemplos, avaliacao |
+| 31 | 53-webhooks.md | Webhooks de saída e de entrada | webhooks, integracao, repetidor da meta, webhook de entrada, log de webhook |
+| 32 | 54-api-publica.md | API pública para integrações | api publica, chave de api, permissoes, limites de requisicao, integracao |
+| 33 | 55-mcp-e-n8n.md | MCP da conta e integração com n8n | mcp, claude desktop, n8n, integracao, automacao externa |
+| 34 | 60-equipe-e-papeis.md | Equipe, papéis e convites | equipe, membros, papeis, convite, permissoes |
+| 35 | 61-planos-cotas-e-vencimento.md | Planos, cotas, vencimento e pagamento | plano, cota, limite, pagamento, vencimento |
+| 36 | 62-conta-bloqueada-ou-suspensa.md | Conta bloqueada, suspensa ou login recusado | bloqueio, acesso suspenso, suspenso, login, suporte |
+| 37 | 63-excluir-conta-e-dados.md | Excluir a conta, exportar dados e sair | excluir conta, exportar, apagar dados, sair, lgpd |
+| 38 | 64-o-assistente-virtual.md | O Assistente virtual do ZAP CRM BR | assistente, ajuda, suporte, privacidade, limites |
+| 39 | faq-caixa-de-entrada.md | Dúvidas comuns sobre a Caixa de entrada | perguntas frequentes, caixa de entrada, atendimento, janela de 24 horas, atribuicao |
+| 40 | faq-canais-e-templates.md | Perguntas frequentes: WhatsApp e templates | perguntas frequentes, whatsapp, qrcode, templates, meta |
+| 41 | faq-contatos-e-funis.md | Perguntas frequentes sobre contatos e funis | contatos, funil, formularios, area do contato, perguntas frequentes |
+| 42 | faq-disparos-e-automacoes.md | Perguntas sobre disparos, automações e fluxos | perguntas frequentes, disparos, automacoes, fluxos |
+| 43 | faq-equipe-e-planos.md | Perguntas frequentes sobre equipe, plano e acesso | equipe, plano, acesso, perguntas frequentes |
+| 44 | faq-ia-e-integracoes.md | Perguntas sobre agente de IA e integrações | perguntas frequentes, agente de ia, api, webhooks, n8n, mcp |
+| 45 | faq-primeiros-passos.md | Perguntas frequentes: começo, telas gerais e ajustes | faq, primeiros-passos, login, senha, painel |
+
+## Como o assistente usa a base
+
+- Cada documento é cortado em trechos nos títulos `##`; o trecho leva o prefixo "título do documento › título da seção". Por isso cada seção se explica sozinha.
+- Até 5 trechos entram em cada pergunta; a busca mistura sentido (limiar 0,55) e palavras. A consulta usa as últimas 3 mensagens da pessoa.
+- A tela mostra texto puro e, em "Fontes", os títulos dos documentos usados (o cliente vê os títulos).
+- Resposta com algo que pareça endereço de site ou nome de arquivo, e que não esteja no prompt, é descartada e vira encaminhamento ao suporte. Telefone, e-mail, CPF e números longos saem mascarados.
+- Cada pessoa: 10 mensagens por minuto e 40 por dia, além da cota mensal do plano e do teto diário de tokens por conta.
+
+## Manutenção
+
+Quando um rótulo, limite ou comportamento mudar, mude o documento de `base/` junto (a mudança em `messages/pt-BR.json` é o gatilho mais comum), siga [`fontes/como-escrever.md`](./fontes/como-escrever.md) e rode o script de novo. Os bugs listados em [`fontes/bugs-encontrados.md`](./fontes/bugs-encontrados.md) muitos têm texto correspondente na base: ao corrigir um, atualize o documento.
