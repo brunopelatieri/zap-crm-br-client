@@ -4951,7 +4951,7 @@ function truncate(text: string, max: number): string {
 
 ### B.5.5 `src/lib/ai/output-guard.ts`
 
-**Cópia literal** (131 linhas). Reaproveitável. Guarda de links da resposta automática. Puro.
+**Cópia literal** (143 linhas). Reaproveitável. Guarda de links da resposta automática. Puro.
 
 ```ts
 // ============================================================
@@ -4998,8 +4998,16 @@ const TLD = String.raw`(?:xn--[a-z0-9]{1,59}|\p{L}{2,24})`;
 // (`ftp://host`, `//host`, `/host`, `...host`, `-host`): a scheme list would
 // always be incomplete, and any host outside the trusted text is held.
 // `_` is a separator (`foo_evil.com` holds `evil.com`).
+// A scheme link with user info (`ftp://user:pw@host/x`, any scheme) is taken
+// whole: the `@` there is not an e-mail address, and the host after it would
+// otherwise be skipped by the "after `@`" lookbehind. `normalize` then holds
+// it, as it does for `https://user@host`. The scheme is capped at 32 chars (a
+// scan from every letter stays linear) and the user info stops at `/`, `?`
+// and `#`, where the URL authority ends.
+const SCHEME_USERINFO = String.raw`[a-z][a-z0-9+.\-]{0,31}:\/\/[^\s<>"'\x60@\/?#]*@[^\s<>"'\x60]+`;
 const LINK_RE = new RegExp(
   String.raw`https?:\/\/[^\s<>"'\x60]+` +
+    `|${SCHEME_USERINFO}` +
     String.raw`|(?<![\p{L}\p{N}])www\.[^\s<>"'\x60]+` +
     String.raw`|(?<![@\p{L}\p{N}])(?<![@\p{L}\p{N}]\.)(?:${LABEL}\.)+${TLD}(?![\p{L}\p{N}])${REST}` +
     String.raw`|(?<![\p{N}.])(?:${OCTET}\.){3}${OCTET}(?![\p{N}])${REST}`,
@@ -5033,7 +5041,11 @@ interface NormalizedLink {
 }
 
 function normalize(link: string): NormalizedLink | null {
-  const withScheme = /^https?:\/\//i.test(link) ? link : `https://${link}`;
+  // Any scheme is parsed as written (`ftp://user@host` must not become
+  // `https://ftp://user@host`, whose host would be `ftp`).
+  const withScheme = /^[a-z][a-z0-9+.-]*:\/\//i.test(link)
+    ? link
+    : `https://${link}`;
   let u: URL;
   try {
     u = new URL(withScheme);
@@ -7254,7 +7266,7 @@ export async function loadEmbeddingsTarget(
     // cliente com RLS (`authenticated` não lê as chaves cifradas desde a
     // 111) e a busca semântica cairia em lexical sem aviso.
     console.error(
-      `[ai config] embeddings target for account ${accountId} not loaded (code ${(error as { code?: string }).code ?? 'unknown'}) — pass the service-role client.`
+      `[ai config] embeddings target for account ${accountId} not loaded (code ${(error as { code?: string }).code || 'unknown'}) — pass the service-role client.`
     );
     return { target: null, corrupt: false };
   }
@@ -7345,7 +7357,7 @@ export async function hasAiFeature(
   if (error) {
     console.error(
       '[ai] plan_feature_strict failed:',
-      (error as { code?: string }).code ?? 'unknown'
+      (error as { code?: string }).code || 'unknown'
     );
     return false;
   }
@@ -7602,7 +7614,7 @@ export async function dispatchInboundToAiReply(
     ).limit(1);
     if (gateErr) {
       console.error('[ai auto-reply] automations gate query failed', {
-        code: gateErr.code ?? 'unknown',
+        code: gateErr.code || 'unknown',
       });
       return;
     }
@@ -7728,7 +7740,7 @@ export async function dispatchInboundToAiReply(
       if (pauseErr) {
         console.error('[ai auto-reply] handoff pause not recorded', {
           conversationId,
-          code: pauseErr.code ?? 'unknown',
+          code: pauseErr.code || 'unknown',
         });
       } else if (!paused?.length) {
         console.error('[ai auto-reply] handoff pause matched no conversation', {
@@ -7747,7 +7759,7 @@ export async function dispatchInboundToAiReply(
         if (assignErr) {
           console.error('[ai auto-reply] handoff assignment not recorded', {
             conversationId,
-            code: assignErr.code ?? 'unknown',
+            code: assignErr.code || 'unknown',
           });
         }
       }

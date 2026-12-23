@@ -167,4 +167,24 @@ describe('loadEmbeddingsTarget with a client that cannot read the keys (P-14, mi
     expect(String(spy.mock.calls[0][0])).toContain('42501');
     spy.mockRestore();
   });
+
+  it('logs "unknown" when the error has an empty code (network failure)', async () => {
+    const db = {
+      from: () => ({
+        select: () => ({
+          eq: () => ({
+            maybeSingle: () =>
+              Promise.resolve({
+                data: null,
+                error: { code: '', message: 'fetch failed' },
+              }),
+          }),
+        }),
+      }),
+    } as unknown as SupabaseClient;
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    await loadEmbeddingsTarget(db, 'acct-9');
+    expect(String(spy.mock.calls[0][0])).toContain('(code unknown)');
+    spy.mockRestore();
+  });
 });

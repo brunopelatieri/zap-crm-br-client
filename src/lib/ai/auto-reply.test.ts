@@ -864,6 +864,21 @@ describe('dispatchInboundToAiReply — filtro de conta (SPEC 092 D-3)', () => {
 describe('dispatchInboundToAiReply — portão de automações (SPEC 092 D-4 e D-5)', () => {
   const CH = 'chan-a';
 
+  it('logs "unknown" when the gate error has an empty code (network failure)', async () => {
+    h.state.automationsError = { code: '', message: 'fetch failed' };
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await dispatchInboundToAiReply(ARGS);
+      expect(h.generateReply).not.toHaveBeenCalled();
+      expect(spy).toHaveBeenCalledWith(
+        '[ai auto-reply] automations gate query failed',
+        { code: 'unknown' }
+      );
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it('stands down when the automations query fails (fail closed)', async () => {
     h.state.automationsError = {
       code: '57014',
@@ -1020,6 +1035,22 @@ describe('dispatchInboundToAiReply — resultado dos UPDATE do handoff (SPEC 092
     }
   });
 
+  it('logs "unknown" when the pause error has an empty code (network failure)', async () => {
+    handoff();
+    const netErr = { code: '', message: 'fetch failed' };
+    h.state.pauseResults = [{ error: netErr }, { error: netErr }];
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await dispatchInboundToAiReply(ARGS);
+      expect(spy).toHaveBeenCalledWith(
+        '[ai auto-reply] handoff pause not recorded',
+        { conversationId: 'conv-1', code: 'unknown' }
+      );
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
   it('a pause that fails once and then lands is recorded without a log', async () => {
     handoff();
     h.state.pauseResults = [{ error: dbErr }];
@@ -1064,6 +1095,22 @@ describe('dispatchInboundToAiReply — resultado dos UPDATE do handoff (SPEC 092
     try {
       await dispatchInboundToAiReply(ARGS);
       expect(h.state.updatePayload).toEqual({ assigned_agent_id: 'agent-7' });
+    } finally {
+      spy.mockRestore();
+    }
+  });
+
+  it('logs "unknown" when the assignment error has an empty code', async () => {
+    handoff();
+    h.loadAiConfig.mockResolvedValue(aiConfig({ handoffAgentId: 'agent-7' }));
+    h.state.assignError = { code: '', message: 'fetch failed' };
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await dispatchInboundToAiReply(ARGS);
+      expect(spy).toHaveBeenCalledWith(
+        '[ai auto-reply] handoff assignment not recorded',
+        { conversationId: 'conv-1', code: 'unknown' }
+      );
     } finally {
       spy.mockRestore();
     }
