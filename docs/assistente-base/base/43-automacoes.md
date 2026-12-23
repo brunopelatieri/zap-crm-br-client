@@ -124,7 +124,7 @@ O passo "Enviar mensagem" envia texto livre. Na API oficial, texto livre só che
 - "Enviar um template — cobrado pela Meta": usa um template aprovado.
 - "Enviar por outro canal — grátis, sem template": usa um número QRCode conectado; há risco de banimento e limites de volume.
 
-Template de Marketing não vai para quem pediu para sair.
+Se o template usado nessa alternativa for de Marketing, ele não vai para quem pediu para sair.
 
 ## Passos Enviar botões e Enviar lista
 
@@ -132,7 +132,7 @@ Os passos "Enviar botões" e "Enviar lista" mandam uma mensagem interativa em n�
 
 ## Passo Enviar template na automação
 
-O passo "Enviar template" usa um modelo aprovado pela Meta e funciona fora da janela de 24 horas. Na automação você escolhe só o template e o idioma: não há campos para preencher variáveis. Por isso use templates sem variáveis, senão a Meta recusa o envio. O envio é cobrado pela Meta e só funciona em número da API oficial. Se trocar o número da automação, escolha o template de novo. Para mandar um template com nome personalizado para muita gente, use "Disparos".
+O passo "Enviar template" usa um modelo aprovado pela Meta e funciona fora da janela de 24 horas. Na automação você escolhe só o template e o idioma: não há campos para preencher variáveis. Por isso use templates sem variáveis, senão a Meta recusa o envio. O envio é cobrado pela Meta e só funciona em número da API oficial. Se trocar o número da automação, escolha o template de novo. Atenção: esse passo não confere quem pediu para não receber marketing e envia mesmo assim. Os gatilhos "Baseado em horário" e "Janela de 24h fechando" já deixam essas pessoas de fora; os gatilhos de mensagem não. Para mandar um template com nome personalizado para muita gente, use "Disparos".
 
 ## Passos de etiqueta, campo do contato e negócio
 
@@ -148,7 +148,7 @@ Não há passo para mover um negócio que já existe nem para apagar contato. Ca
 
 O passo "Atribuir conversa" passa o atendimento para alguém da equipe. Em "Modo" há "Atendente específico", em que você escolhe a pessoa, e "Rodízio". Atenção: o modo "Rodízio" hoje não alterna entre atendentes, ele atribui sempre a uma mesma pessoa da equipe. Para dividir o atendimento, crie automações separadas por palavra-chave, cada uma com um atendente. Visualizador não recebe conversas.
 
-O passo "Encerrar conversa" marca a conversa do contato como encerrada. Com número definido na automação, afeta só a conversa dele.
+O passo "Encerrar conversa" marca a conversa do contato como encerrada. Sem número definido em "Vale para o número", esses dois passos agem nas conversas do contato em todos os números; com número definido, só na daquele número.
 
 ## Passo Aguardar
 
