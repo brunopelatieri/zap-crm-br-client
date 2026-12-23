@@ -39,3 +39,18 @@
 5. A Caixa de entrada chama o Visualizador de "Leitor".
 6. O widget do assistente só retoma a conversa mais recente; as antigas não podem ser vistas nem apagadas.
 7. O aviso de privacidade do assistente fala em 90 dias, mas uma conversa encaminhada em aberto pode durar 180.
+
+## Contatos, funis, formulários e área do contato
+
+1. A exclusão de funil diz "arquivar", mas apaga os negócios.
+2. Em Funis, sem permissão, salvar, excluir ou arrastar mostra sucesso sem gravar.
+3. Negócio criado por formulário é sempre em BRL, ignorando a moeda da conta.
+4. A lista de contatos do negócio não tem busca e pode truncar em contas grandes.
+5. Em formulários, "A IA pode oferecer" e "Visibilidade na área do contato" não têm efeito.
+6. Telas de formulários mostram nomes de variáveis do servidor ao cliente.
+7. A área do contato manda criar o template de Autenticação em Templates, onde a criação é bloqueada.
+8. Telefone estrangeiro de 10 ou 11 dígitos é recusado ou recebe 55, e editar o contato trava.
+9. Mensagem recebida casa o contato pelos últimos 8 dígitos, sem preferir o número exato.
+10. A janela de cadastro de contato diz que o nome é obrigatório, mas o obrigatório é o telefone.
+11. Busca de contatos com vírgula ou parênteses quebra; datas em formato americano; negócios mostram "won" e "lost".
+12. Na importação, o Atendente marca a verificação de números e nada acontece; etiquetas exportadas não reimportam.
