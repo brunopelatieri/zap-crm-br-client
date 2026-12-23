@@ -4,6 +4,7 @@
 // `code` estável; a tela traduz pelo `code` (`Platform.assistant.errors.*`),
 // nunca mostra o texto em inglês do servidor.
 
+import { useCallback } from 'react';
 import { useTranslations } from 'next-intl';
 
 export const ASSISTANT_API = '/api/platform/assistant';
@@ -56,8 +57,13 @@ export async function assistantFetch<T>(
 /** Mensagem traduzida de um `code` de erro; desconhecido cai em `generic`. */
 export function useAssistantError() {
   const t = useTranslations('Platform.assistant.errors');
-  return (code: string | undefined): string =>
-    code && t.has(code) ? t(code) : t('generic');
+  // Identidade estável: as abas usam esta função nas dependências de
+  // `useCallback`/`useEffect`; uma nova a cada render recarrega sem parar.
+  return useCallback(
+    (code: string | undefined): string =>
+      code && t.has(code) ? t(code) : t('generic'),
+    [t]
+  );
 }
 
 /** Estado mascarado devolvido por `GET /api/platform/assistant` (sem segredo). */
