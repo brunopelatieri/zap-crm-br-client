@@ -1,5 +1,9 @@
 import { NextResponse, after } from 'next/server';
-import { createClient } from '@/lib/supabase/server';
+import {
+  requireRole,
+  toErrorResponse,
+  type AccountContext,
+} from '@/lib/auth/account';
 import {
   checkRateLimit,
   rateLimitResponse,
@@ -27,39 +31,22 @@ import { captureAfterSend } from '@/lib/ai/tuning/capture';
 // dashboard's internal `{ error }` shape.
 export async function POST(request: Request) {
   try {
-    const supabase = await createClient();
-
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    // Enviar mensagem tem piso `agent`. A RLS e o `claim_conversation` não
+    // bastam: um responsável rebaixado a `viewer` pula o claim, e a Meta
+    // recebe o envio antes de a gravação ser recusada.
+    let ctx: AccountContext;
+    try {
+      ctx = await requireRole('agent');
+    } catch (e) {
+      return toErrorResponse(e);
     }
+    const { supabase, userId, accountId } = ctx;
 
     // Per-user rate limit. Bucket key is scoped to this route so
     // `/broadcast` has an independent budget.
-    const limit = checkRateLimit(`send:${user.id}`, RATE_LIMITS.send);
+    const limit = checkRateLimit(`send:${userId}`, RATE_LIMITS.send);
     if (!limit.success) {
       return rateLimitResponse(limit);
-    }
-
-    // Resolve the caller's account_id. Every downstream lookup
-    // (conversation, whatsapp_config, message_templates) is account-
-    // scoped post-multi-user, so the previous `user_id` filters
-    // returned nothing for teammates who didn't author the row.
-    const { data: profile } = await supabase
-      .from('profiles')
-      .select('account_id')
-      .eq('user_id', user.id)
-      .maybeSingle();
-    const accountId = profile?.account_id as string | undefined;
-    if (!accountId) {
-      return NextResponse.json(
-        { error: 'Your profile is not linked to an account.' },
-        { status: 403 }
-      );
     }
 
     const body = await request.json();
@@ -210,7 +197,7 @@ export async function POST(request: Request) {
       const resolved = await findOrCreateInboxConversation(
         supabase,
         accountId,
-        user.id,
+        userId,
         contact_id,
         channelId
       );
@@ -272,7 +259,7 @@ export async function POST(request: Request) {
         resentFromMessageId: resent_from_message_id,
         // Autoria: este é o caminho com usuário logado. A API pública
         // (/api/v1/messages) omite e grava null — lá não há humano.
-        senderId: user.id,
+        senderId: userId,
         // SPEC 049 §6.2, D-1: nunca bloqueia — só registra o consumo,
         // para a cota de envio frio descrever o número inteiro, não só
         // o motor.
@@ -292,7 +279,7 @@ export async function POST(request: Request) {
           try {
             await captureAfterSend(supabaseAdmin(), {
               accountId,
-              userId: user.id,
+              userId,
               conversationId: conversationId as string,
               messageId: result.messageId,
               finalText: content_text,

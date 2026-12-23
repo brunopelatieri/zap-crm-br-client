@@ -54,7 +54,10 @@ function makeSupabaseMock() {
     const selectResult = () => {
       switch (table) {
         case 'profiles':
-          return { data: { account_id: 'acct-1' }, error: null };
+          return {
+            data: { account_id: 'acct-1', account_role: 'agent' },
+            error: null,
+          };
         case 'contacts':
           return { data: contactRow, error: null };
         case 'conversations':
@@ -79,7 +82,10 @@ function makeSupabaseMock() {
         // `accounts.blocked_at` antes de resolver credencial. Conta
         // existente e nao bloqueada — o cenario destes testes.
         case 'accounts':
-          return { data: { blocked_at: null }, error: null };
+          return {
+            data: { id: 'acct-1', name: 'Conta', blocked_at: null },
+            error: null,
+          };
         case 'channels':
           // Leitura por id (`.maybeSingle()`), usada por
           // `resolveChannelForConversation`. A leitura em LISTA que
@@ -183,6 +189,8 @@ function makeSupabaseMock() {
 }
 
 let supabaseMock = makeSupabaseMock();
+
+vi.mock('@/lib/notifications/emit', () => ({ emitSystemEvent: vi.fn() }));
 
 vi.mock('@/lib/supabase/server', () => ({
   createClient: vi.fn(async () => supabaseMock),

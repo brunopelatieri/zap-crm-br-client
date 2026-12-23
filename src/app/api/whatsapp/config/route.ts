@@ -1,5 +1,9 @@
 import { NextResponse } from 'next/server';
-import { requireRole, toErrorResponse } from '@/lib/auth/account';
+import {
+  requireRole,
+  toErrorResponse,
+  type AccountContext,
+} from '@/lib/auth/account';
 import { createClient } from '@/lib/supabase/server';
 import { createClient as createAdminClient } from '@supabase/supabase-js';
 import {
@@ -415,24 +419,15 @@ export async function GET(request: Request) {
  */
 export async function POST(request: Request) {
   try {
-    const supabase = await createClient();
-
-    const {
-      data: { user },
-      error: authError,
-    } = await supabase.auth.getUser();
-
-    if (authError || !user) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    // Só `admin`, como o `DELETE`: o registro e a assinatura do número na
+    // Meta acontecem antes da gravação que a RLS barraria.
+    let ctx: AccountContext;
+    try {
+      ctx = await requireRole('admin');
+    } catch (e) {
+      return toErrorResponse(e);
     }
-
-    const accountId = await resolveAccountId(supabase, user.id);
-    if (!accountId) {
-      return NextResponse.json(
-        { error: 'Your profile is not linked to an account.' },
-        { status: 403 }
-      );
-    }
+    const { supabase, userId, accountId } = ctx;
 
     const body = await request.json();
     const {
@@ -771,7 +766,7 @@ export async function POST(request: Request) {
           supabase,
           {
             accountId,
-            userId: user.id,
+            userId,
             name: channelName,
             identifier,
             status: 'connected',
@@ -781,7 +776,7 @@ export async function POST(request: Request) {
               account_id: accountId,
               // `user_id` é a coluna de auditoria: quem, dentro da conta,
               // salvou a configuração.
-              user_id: user.id,
+              user_id: userId,
               ...baseRow,
             },
             // Modo `adopt`: a credencial já existe sem canal (§1.1.E.1).
@@ -826,7 +821,7 @@ export async function POST(request: Request) {
       try {
         await saveCloudConfigRow(supabase, {
           accountId,
-          userId: user.id,
+          userId,
           channelId,
           row: baseRow,
         });
@@ -850,7 +845,7 @@ export async function POST(request: Request) {
             connectedAt: now,
             name: explicitName,
           },
-          user.id
+          userId
         );
       } catch (err) {
         const quota = parseQuotaError(err);
