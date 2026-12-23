@@ -16,6 +16,7 @@
 - Cliente, config, erro: `client.ts`, `config.ts`, `respond.ts`; leitura defensiva do payload: `payload.ts`.
 - Instâncias: `instances.ts`; rotas `src/app/api/channels/evolution/instances/**` (qr, pair, status, …).
 - `evolution_instances` só é escrita com `supabaseAdmin()` (migração 124): o servidor usa essas colunas com a chave global. `remote_instance_id` passa por `remote-id.ts` (UUID) antes de entrar no path da VPS.
+- `channels` só é apagada com `supabaseAdmin()` (migração 126), depois de validar admin+ e a conta: a cascata apagaria `evolution_instances` e deixaria a instância órfã na VPS.
 - Webhook de entrada: `src/app/api/channels/evolution/webhook/[secret]/route.ts`.
 - Checagem de número, avatar, captação: `check-*.ts`, `avatar.ts`, `harvest*.ts`; `src/app/api/evolution/harvested/**`.
 - UI: `src/components/channels/` + aba QRCode em `src/components/settings/`.

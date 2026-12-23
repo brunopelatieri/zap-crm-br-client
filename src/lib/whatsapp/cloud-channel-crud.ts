@@ -338,10 +338,15 @@ export interface CreateCloudChannelInput {
  * `enforce_channel_quota` avalia — um plano no teto recusa aqui, antes
  * de qualquer credencial ser gravada. O erro da trigger sobe cru
  * (`QUOTA_EXCEEDED:…`); quem chama traduz.
+ *
+ * `rollbackDb` é o cliente de service_role e só serve à compensação: a
+ * sessão não apaga `channels` desde a 126. O INSERT continua em `db`, sob
+ * RLS, e só o canal que esta chamada acabou de criar é desfeito.
  */
 export async function createCloudChannel(
   db: SupabaseClient,
-  input: CreateCloudChannelInput
+  input: CreateCloudChannelInput,
+  rollbackDb: SupabaseClient
 ): Promise<{ channelId: string }> {
   const { data: channel, error: channelError } = await db
     .from('channels')
@@ -378,10 +383,11 @@ export async function createCloudChannel(
   if (configError) {
     // Canal sem credencial não envia nada, mas ocupa vaga de quota e
     // aparece no filtro do inbox. Desfaz.
-    const { error: rollbackError } = await db
+    const { error: rollbackError } = await rollbackDb
       .from('channels')
       .delete()
-      .eq('id', channel.id);
+      .eq('id', channel.id)
+      .eq('account_id', input.accountId);
 
     if (rollbackError) {
       // Nem apagar deu. `disabled` é o estado que tira o canal da
@@ -655,6 +661,10 @@ export type RemoveOutcome = 'deleted' | 'disabled';
  * `access_token` é `NOT NULL` desde a 001 — daí a string vazia em vez de
  * `NULL`. Quem impede o envio acidental é `resolveCloudConfig`, que
  * recusa canal `disabled` e token vazio **antes** do `decrypt()`.
+ *
+ * `db` é o cliente de service_role (a sessão não apaga `channels` desde a
+ * 126), então a RLS não protege nada aqui: quem chama já exigiu admin+, e
+ * o filtro por `account_id` é a única barreira entre contas.
  */
 export async function removeCloudChannel(
   db: SupabaseClient,

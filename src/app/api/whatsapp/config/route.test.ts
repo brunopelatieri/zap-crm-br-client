@@ -30,11 +30,14 @@ interface State {
   conversations: Row[];
   profiles: Row[];
   whatsapp_billing_status: Row[];
+  accounts: Row[];
+  system_notifications: Row[];
 }
 
 let state: State;
 
-function makeClient() {
+/** `session` imita o que a 126 deixou à sessão: sem DELETE em `channels`. */
+function makeClient(kind: 'session' | 'admin' = 'session') {
   function from(table: keyof State & string) {
     const filters: { op: 'eq' | 'neq'; col: string; val: unknown }[] = [];
     let inFilter: { col: string; vals: unknown[] } | null = null;
@@ -71,6 +74,12 @@ function makeClient() {
         const matched = rows();
         for (const r of matched) Object.assign(r, payload);
         return { data: matched, error: null };
+      }
+      if (kind === 'session' && table === 'channels') {
+        return {
+          data: null,
+          error: { message: 'permission denied for table channels' },
+        };
       }
       const matched = rows();
       state[table] = state[table].filter((r) => !matched.includes(r));
@@ -148,12 +157,12 @@ vi.mock('@/lib/supabase/server', () => ({
   createClient: vi.fn(async () => supabaseMock),
 }));
 
-// O cliente de service_role é o MESMO banco falso: o que muda no
-// mundo real é a RLS, que a fixture não simula. O que importa aqui é
+// O cliente de service_role lê o MESMO banco falso: o que muda no
+// mundo real é a RLS, da qual a fixture só simula o DELETE em `channels`. O que importa aqui é
 // que a rota não use um cliente diferente para escapar do escopo de
 // conta — todos os `select` continuam casando `account_id`.
 vi.mock('@supabase/supabase-js', () => ({
-  createClient: vi.fn(() => supabaseMock),
+  createClient: vi.fn(() => makeClient('admin')),
 }));
 
 const verifyPhoneNumber = vi.fn(async () => ({
@@ -227,7 +236,11 @@ const CONFIG = {
 beforeEach(() => {
   planLimit = 1;
   state = {
-    profiles: [{ user_id: 'user-1', account_id: ACCOUNT }],
+    profiles: [
+      { user_id: 'user-1', account_id: ACCOUNT, account_role: 'admin' },
+    ],
+    accounts: [{ id: ACCOUNT, name: 'Conta X' }],
+    system_notifications: [],
     channels: [{ ...CHANNEL }],
     whatsapp_config: [{ ...CONFIG }],
     conversations: [],
@@ -760,6 +773,35 @@ describe('DELETE — exige channel_id (D-12)', () => {
 
     expect((await res.json()).outcome).toBe('deleted');
     expect(state.channels).toHaveLength(0);
+  });
+
+  it.each(['agent', 'viewer'])(
+    '%s recebe 403 e nada muda: service_role não tem RLS para barrar',
+    async (role) => {
+      state.profiles[0].account_role = role;
+      const res = await DELETE(
+        new Request(
+          'http://localhost/api/whatsapp/config?channel_id=chan-cloud-1',
+          { method: 'DELETE' }
+        )
+      );
+
+      expect(res.status).toBe(403);
+      expect(state.channels).toEqual([CHANNEL]);
+      expect(state.whatsapp_config).toEqual([CONFIG]);
+    }
+  );
+
+  it('canal de outra conta é 404 e continua lá', async () => {
+    state.channels.push({ ...CHANNEL, id: 'chan-b', account_id: 'acct-2' });
+    const res = await DELETE(
+      new Request('http://localhost/api/whatsapp/config?channel_id=chan-b', {
+        method: 'DELETE',
+      })
+    );
+
+    expect(res.status).toBe(404);
+    expect(state.channels).toHaveLength(2);
   });
 
   it('com conversas, zera o segredo e desativa — o "Reset Configuration"', async () => {

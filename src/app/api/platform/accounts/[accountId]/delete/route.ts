@@ -12,12 +12,12 @@
 //     titular. A confirmação é digitar o nome exato da conta
 //     (`checkAdminDeleteGuard`).
 //   - membros não-donos são desligados via `platform_remove_account_member`
-//     (migração 079), não `remove_account_member` — essa RPC exige que
+//     (migrações 079 e 125), não `remove_account_member` — essa RPC exige que
 //     quem chama seja admin+ DA MESMA CONTA do alvo, o que o
-//     proprietário da plataforma quase nunca é. A variante 079 não tem
-//     essa checagem; a autorização inteira fica em TypeScript
-//     (`requirePlatformOwner()`) + no GRANT do banco, restrito a
-//     service_role.
+//     proprietário da plataforma quase nunca é. A variante do console só
+//     confere que o ALVO ainda está na conta sendo excluída; a
+//     autorização inteira fica em TypeScript (`requirePlatformOwner()`)
+//     + no GRANT do banco, restrito a service_role.
 //
 // Resto da ordem é idêntico à self-service (§4): leitura → desligar
 // membros → DELETE FROM accounts (ponto de não-retorno) → apagar login
@@ -126,6 +126,9 @@ export async function POST(
     for (const memberId of nonOwnerMemberIds) {
       const { data, error } = await db.rpc('platform_remove_account_member', {
         p_user_id: memberId,
+        // O membro pode ter ido para outra conta depois da leitura acima:
+        // a RPC recusa em vez de desligá-lo de lá (125).
+        p_expected_account_id: accountId,
       });
       if (error) {
         console.error('[platform/accounts/delete] falha ao desligar membro:', {
