@@ -85,7 +85,7 @@ No ZAP CRM BR, a limpeza automática de mensagens antigas é configurada pela pl
 
 ## Zona de risco: exclusão da conta
 
-A seção "Zona de risco" das "Configurações" do ZAP CRM BR aparece somente para o Proprietário. Ela mostra quantos contatos, conversas, mensagens, disparos, canais e membros existem e tem o botão "Excluir conta". A exclusão apaga tudo de forma imediata e sem volta. Não há nessa seção opção de apagar só uma parte dos dados, pausar a conta ou transferi-la. Antes de excluir, baixe o que precisar. O passo a passo e os cuidados estão no guia de exclusão de conta.
+A seção "Zona de risco" das "Configurações" do ZAP CRM BR aparece somente para o Proprietário. Ela mostra quantos contatos, conversas, mensagens, disparos, canais e membros existem e tem o botão "Excluir conta". A exclusão apaga tudo de forma imediata e sem volta. Não há nessa seção opção de apagar só uma parte dos dados, pausar a conta ou transferi-la. Antes de excluir, baixe o que precisar, como os contatos e as conversas importantes. A confirmação pede o nome da conta e a sua senha.
 
 ## Log de webhook: falhas de integração
 
