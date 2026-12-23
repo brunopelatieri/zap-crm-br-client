@@ -82,7 +82,7 @@ O aviso "acima do limite do plano" aparece em uma barra de "Plano e uso" quando 
 
 ## Entrei e aparece acesso suspenso
 
-A tela "Acesso suspenso" é um bloqueio feito pela equipe da plataforma. Seus dados não foram apagados e voltam quando o acesso for liberado. Veja se há o "Motivo informado pelo operador" e escreva para o e-mail mostrado na tela, informando nome da conta, e-mail de login e se os colegas também estão bloqueados. O assistente não aparece em conta bloqueada e não consegue liberar. Plano vencido não é essa tela.
+A tela "Acesso suspenso" é um bloqueio feito pela equipe da plataforma. Seus dados não foram apagados e voltam quando o acesso for liberado. Veja se há o "Motivo informado pelo operador" e escreva para o e-mail mostrado na tela (se não aparecer nenhum, use o contato de suporte recebido na contratação), informando nome da conta, e-mail de login e se os colegas também estão bloqueados. O assistente não aparece em conta bloqueada e não consegue liberar. Plano vencido não é essa tela.
 
 ## Não consigo logar, fala que está bloqueada
 
@@ -118,7 +118,7 @@ Abra o Assistente, descreva o problema e clique em "Falar com o suporte", depois
 
 ## O assistente vê as conversas com meus clientes?
 
-O Assistente consulta apenas dados técnicos da sua própria conta, como plano, canais, modelos e falhas recentes, e não lê as conversas com seus clientes para responder. Ele também não vê contas de outras empresas. As perguntas que você digita a ele são guardadas por 90 dias, com dados pessoais ocultados antes de ir ao provedor de IA. Evite colar dados de clientes na conversa.
+O Assistente consulta apenas dados técnicos da sua própria conta, como plano, canais, modelos e falhas recentes, e não lê as conversas com seus clientes para responder. Ele também não vê contas de outras empresas. As perguntas que você digita a ele são guardadas por 90 dias (uma conversa encaminhada ao suporte, ainda em aberto e em uso, pode chegar a 180), com dados pessoais ocultados antes de ir ao provedor de IA. Evite colar dados de clientes na conversa.
 
 ## Sou Proprietário e quero sair da empresa
 
