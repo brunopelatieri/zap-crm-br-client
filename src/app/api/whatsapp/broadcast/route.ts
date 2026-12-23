@@ -28,6 +28,11 @@ import {
   rateLimitResponse,
   RATE_LIMITS,
 } from '@/lib/rate-limit';
+import { excludesOptedOut } from '@/lib/contacts/consent-rules';
+import { loadOptedOutMatcher } from '@/lib/contacts/opted-out-phones';
+import { BroadcastError } from '@/lib/whatsapp/broadcast-core';
+import { assertFitsQuota } from '@/lib/whatsapp/broadcast-dispatch';
+import { loadAccountQuota } from '@/lib/whatsapp/messaging-limit-server';
 
 interface BroadcastResult {
   phone: string;
@@ -209,9 +214,31 @@ export async function POST(request: Request) {
       templateRow
     );
 
+    // Descadastro (LGPD, SPEC 044 §6.8): a mesma regra do disparo pelo
+    // painel. Sem linha local do template a categoria é desconhecida e
+    // vale a conservadora — não mandar.
+    const isOptedOut = excludesOptedOut(templateRow?.category)
+      ? await loadOptedOutMatcher(supabase, accountId)
+      : () => false;
+
+    // Teto da Meta por disparo, no número que vai enviar. Só conta quem
+    // de fato receberia, e a recusa vem antes do primeiro envio.
+    const quota = await loadAccountQuota(supabase, accountId, {
+      channelId: channel.id,
+    });
+    const sendable = recipients.filter((r) => {
+      const phone = sanitizePhoneForMeta(r.phone);
+      return isValidE164(phone) && !isOptedOut(phone);
+    }).length;
+    assertFitsQuota(
+      sendable,
+      quota.configured ? quota.snapshot.batchLimit : Number.POSITIVE_INFINITY
+    );
+
     const results: BroadcastResult[] = [];
     let sentCount = 0;
     let failedCount = 0;
+    let excludedOptedOut = 0;
 
     for (const recipient of recipients) {
       const sanitized = sanitizePhoneForMeta(recipient.phone);
@@ -223,6 +250,17 @@ export async function POST(request: Request) {
           error: 'Invalid phone number format',
         });
         failedCount++;
+        continue;
+      }
+
+      if (isOptedOut(sanitized)) {
+        results.push({
+          phone: recipient.phone,
+          status: 'failed',
+          error: 'Contact has opted out of marketing messages',
+        });
+        failedCount++;
+        excludedOptedOut++;
         continue;
       }
 
@@ -293,9 +331,16 @@ export async function POST(request: Request) {
       total: recipients.length,
       sent: sentCount,
       failed: failedCount,
+      excludedOptedOut,
       results,
     });
   } catch (error) {
+    if (error instanceof BroadcastError) {
+      return NextResponse.json(
+        { error: error.message, code: error.code },
+        { status: error.status }
+      );
+    }
     console.error('Error in WhatsApp broadcast POST:', error);
     return NextResponse.json(
       { error: 'Failed to process broadcast' },

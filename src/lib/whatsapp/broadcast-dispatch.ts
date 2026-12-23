@@ -542,7 +542,7 @@ function countSendable(evaluated: EvaluatedContact[]): number {
  * sem esforço. Este teste é o que efetivamente protege o número da conta
  * (§4.5, item 4).
  */
-function assertFitsQuota(sendable: number, batchLimit: number): void {
+export function assertFitsQuota(sendable: number, batchLimit: number): void {
   if (Number.isFinite(batchLimit) && sendable > batchLimit) {
     throw new BroadcastError(
       'quota_exceeded',
