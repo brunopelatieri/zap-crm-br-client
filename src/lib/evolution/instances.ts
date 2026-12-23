@@ -28,6 +28,7 @@ import {
 import { readEvolutionConfig, type EvolutionConfig } from './config';
 import { buildInstanceName } from './instance-name';
 import { checkInstanceLimit, type InstanceLimitDecision } from './limits';
+import { assertRemoteInstanceId } from './remote-id';
 import { createLimitsCache, loadLimitSourcesCached } from '@/lib/limits/load';
 import { resolveKey } from '@/lib/limits/resolve';
 import type { LimitLevel } from '@/lib/limits/registry';
@@ -93,7 +94,8 @@ export async function deleteInstanceOnVpsByRemoteId(
   remoteInstanceId: string
 ): Promise<string | null> {
   try {
-    await evolutionRequest(config, `/instance/delete/${remoteInstanceId}`, {
+    const id = assertRemoteInstanceId(remoteInstanceId);
+    await evolutionRequest(config, `/instance/delete/${id}`, {
       method: 'DELETE',
       key: config.globalApiKey,
     });
@@ -919,10 +921,11 @@ export async function patchInstance(
       );
     }
     const config = requireConfig();
+    const remoteId = assertRemoteInstanceId(resolved.remoteInstanceId);
     const updated = unwrap(
       await evolutionRequest(
         config,
-        `/instance/${resolved.remoteInstanceId}/advanced-settings`,
+        `/instance/${remoteId}/advanced-settings`,
         { method: 'PUT', key: resolved.token, body: input.advancedSettings }
       )
     );
@@ -1014,12 +1017,14 @@ export async function deleteEvolutionInstance(
   const resolved = await resolveInstance(accountId, instanceId);
 
   if (resolved.remoteInstanceId) {
+    // Fora do `try`: id inválido interrompe a exclusão, sem apagar o
+    // nosso lado como se a VPS tivesse sido limpa.
+    const remoteId = assertRemoteInstanceId(resolved.remoteInstanceId);
     try {
-      await evolutionRequest(
-        config,
-        `/instance/delete/${resolved.remoteInstanceId}`,
-        { method: 'DELETE', key: config.globalApiKey }
-      );
+      await evolutionRequest(config, `/instance/delete/${remoteId}`, {
+        method: 'DELETE',
+        key: config.globalApiKey,
+      });
     } catch (err) {
       // 404 aqui significa "já não existe na VPS" — segue o fluxo e
       // limpa o nosso lado mesmo assim. Qualquer outro erro sobe.
