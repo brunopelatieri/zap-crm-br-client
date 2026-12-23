@@ -2,7 +2,7 @@
 
 ## Sair, remover um membro e excluir a conta não são a mesma coisa
 
-- Sair: encerra a sua sessão no aparelho, pelo menu do usuário, opção "Sair". Nada é apagado.
+- Sair: encerra a sua sessão em todos os aparelhos, pelo menu do usuário, opção "Sair". Nada é apagado.
 - Remover membro: um Admin ou o Proprietário tira uma pessoa da equipe em "Configurações" → "Membros da equipe". Os dados da conta continuam.
 - Excluir conta: apaga para sempre a conta inteira, com contatos, conversas e tudo o mais. Só o Proprietário pode, em "Configurações" → "Zona de risco".
 - Cancelar plano: em "Plano e uso", muda o plano na data de vencimento. Não apaga nada.
