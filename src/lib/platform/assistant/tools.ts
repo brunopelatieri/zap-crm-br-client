@@ -109,11 +109,13 @@ export function platformSearchTool(args: {
       );
       if (search.searchFailed) return { ok: false, error: 'search_failed' };
       const sources: KnowledgeSource[] = search.hits.map(
-        ({ chunkId, documentId, title, score }) => ({
+        ({ chunkId, documentId, title, score, origin, distance }) => ({
           chunkId,
           documentId,
           title,
           score,
+          origin,
+          distance,
         })
       );
       return {

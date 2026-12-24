@@ -30,6 +30,12 @@ export interface ProviderArgs {
    * exactly what it was before tool calling existed (no `tools` key).
    */
   tools?: ToolSpec[];
+  /**
+   * SPEC 093 E-4: called with each raw text fragment while the model writes.
+   * Only the OpenRouter adapter reads it. Absent = no `stream` key in the
+   * request and the response read whole, exactly as before.
+   */
+  onDelta?: (text: string) => void;
 }
 
 /**

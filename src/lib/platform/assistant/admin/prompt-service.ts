@@ -16,6 +16,7 @@ import { fail, type ConsoleResult } from '@/lib/platform/console-result';
 import { writePlatformAudit } from '@/lib/platform/audit';
 
 import { PLATFORM_ASSISTANT_CONFIG_TABLE } from '../config';
+import { PROMPT_VERSIONS_TABLE } from '../prompt-version';
 import { isPlainObject, type AssistantAdminCtx } from './context';
 import {
   PLATFORM_PROMPT_MAX_CHARS,
@@ -23,8 +24,8 @@ import {
 } from './shared';
 
 export { PLATFORM_PROMPT_MAX_CHARS, PLATFORM_PROMPT_NOTE_MAX_CHARS };
+export { PROMPT_VERSIONS_TABLE };
 
-export const PROMPT_VERSIONS_TABLE = 'platform_assistant_prompts';
 /** Quantas versões a lista devolve (mesmo teto da conta). */
 export const PLATFORM_PROMPT_VERSIONS_LIMIT = 50;
 

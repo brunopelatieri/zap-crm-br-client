@@ -67,15 +67,16 @@ O placar junta o veredito do juiz com o que é medido sem juiz (Markdown, dado m
 
 Por isso a regra é: a medição decide **entre dois prompts**; a publicação depende da passagem no widget.
 
-## Medições da SPEC 093 (F0)
+## Medições da SPEC 093 (F0 e F1)
 
-Três scripts à parte do placar de prompt. Resultados e modo de usar em [`../../../spec-093-f0-medicoes.md`](../../../spec-093-f0-medicoes.md). Nenhum lê `.env*`: chave e endereço vêm do ambiente.
+Quatro scripts à parte do placar de prompt. Resultados e modo de usar em [`../../../spec-093-f0-medicoes.md`](../../../spec-093-f0-medicoes.md). Nenhum lê `.env*`: chave e endereço vêm do ambiente.
 
 | Script | Para que serve | Precisa de |
 | --- | --- | --- |
-| `linha-de-base.mjs` | Linha de base da recuperação: compara o que a busca devolve com o documento e a seção esperados de cada caso. `--casos` e `--simulada` rodam sem rede; `--real` chama a busca do produto | `--real`: `ZAPCRM_URL` e `ZAPCRM_PLATFORM_KEY` (escopo `platform:assistant:read`) e a base carregada |
+| `linha-de-base.mjs` | Linha de base da recuperação: compara o que a busca devolve com o documento e a seção esperados de cada caso. `--casos` e `--simulada` rodam sem rede; `--real` chama a busca do produto, e `--em-20` acrescenta o acerto em 20 | `--real`: `ZAPCRM_URL` e `ZAPCRM_PLATFORM_KEY` (escopo `platform:assistant:read`) e a base carregada |
 | `capturar-stream-openrouter.mjs` | Grava o stream real do OpenRouter (texto, ferramenta, uso, erro) para virar fixture | `OPENROUTER_API_KEY` |
-| `observar-stream.mjs` | Mostra quando cada pedaço de uma resposta HTTP chega e diz se ela veio aos poucos ou de uma vez | Uma URL com stream |
+| `observar-stream.mjs` | Mostra quando cada pedaço de uma resposta HTTP chega e diz se ela veio aos poucos ou de uma vez. `--pergunta` faz o `POST` da rota do Assistente | Uma URL com stream; na rota do Assistente, o cookie da sessão numa variável de ambiente |
+| `substituicoes.mjs` | Conta quantas respostas de uma rodada teriam o texto trocado no fim do stream, passando pela comporta real (critério: até 5%) | Uma pasta `RODADA` já respondida |
 
 O conjunto reservado guarda os casos gastos no bloco `aposentados` de `avaliacao/reservado.json`: `montar.mjs` e o placar leem só `casos`; `linha-de-base.mjs` lê os dois, em grupos separados.
 

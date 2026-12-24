@@ -22,11 +22,25 @@ function matches(source: string, pathname: string): boolean {
   return new RegExp(`^${pattern}$`).test(pathname);
 }
 
-async function cacheControlFor(pathname: string): Promise<string | null> {
+async function cacheControlFor(
+  pathname: string,
+  accept = '*/*'
+): Promise<string | null> {
   const rules = (await nextConfig.headers?.()) ?? [];
   let value: string | null = null;
   for (const rule of rules) {
     if (!matches(rule.source, pathname)) continue;
+    // O Next ancora o `value` do `has` nas duas pontas.
+    if (
+      rule.has?.some(
+        (c) =>
+          c.type !== 'header' ||
+          c.key !== 'accept' ||
+          !new RegExp(`^${c.value}$`).test(accept)
+      )
+    ) {
+      continue;
+    }
     for (const h of rule.headers) {
       if (h.key.toLowerCase() === 'cache-control') value = h.value;
     }
@@ -240,5 +254,28 @@ describe('cabeçalhos da página pública dos formulários (SPEC 085 E-12)', () 
     expect(await cacheControlFor('/api/forms/public/captacao/submit')).toBe(
       'no-store'
     );
+  });
+});
+
+describe('stream do assistente (SPEC 093 §5.3)', () => {
+  const path = '/api/assistant/messages';
+
+  it('quem pede stream recebe no-transform, igual ao cabeçalho da rota', async () => {
+    const { ASSISTANT_STREAM_CACHE_CONTROL } =
+      await import('@/lib/platform/assistant/stream-response');
+    expect(await cacheControlFor(path, 'text/event-stream')).toBe(
+      ASSISTANT_STREAM_CACHE_CONTROL
+    );
+    expect(await cacheControlFor(path, 'text/event-stream, */*')).toBe(
+      ASSISTANT_STREAM_CACHE_CONTROL
+    );
+  });
+
+  it('o JSON de sempre e as outras rotas não mudam', async () => {
+    expect(await cacheControlFor(path, 'application/json')).toBe('no-store');
+    expect(await cacheControlFor(path)).toBe('no-store');
+    expect(
+      await cacheControlFor('/api/assistant/threads', 'text/event-stream')
+    ).toBe('no-store');
   });
 });

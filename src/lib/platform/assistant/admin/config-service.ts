@@ -40,6 +40,11 @@ import {
   type PlatformAssistantStatus,
 } from '../config';
 import {
+  parseAssistantFeatures,
+  parseAssistantFeaturesPatch,
+  type AssistantFeatures,
+} from '../features';
+import {
   DEFAULT_PLATFORM_DAILY_TOKEN_BUDGET,
   PLATFORM_ASSISTANT_DEFAULT_MODEL,
   PLATFORM_ASSISTANT_DEFAULT_PROVIDER,
@@ -73,6 +78,8 @@ export interface AssistantConfigPatch {
   daily_token_budget?: number;
   deny_data_collection?: boolean;
   is_active?: boolean;
+  /** Chaves de recurso (SPEC 093 E-19): só as enviadas mudam. */
+  features?: Partial<AssistantFeatures>;
 }
 
 const PATCH_KEYS = [
@@ -84,6 +91,7 @@ const PATCH_KEYS = [
   'daily_token_budget',
   'deny_data_collection',
   'is_active',
+  'features',
 ] as const;
 
 /** Corpo do `PATCH`, fechado nos campos conhecidos. Devolve o erro em vez de lançar. */
@@ -199,6 +207,11 @@ export function parseAssistantConfigPatch(
     }
     patch.is_active = body.is_active;
   }
+  if (body.features !== undefined) {
+    const parsed = parseAssistantFeaturesPatch(body.features);
+    if (!parsed.ok) return fail(400, 'invalid_features', parsed.error);
+    patch.features = parsed.value;
+  }
   return { ok: true, data: patch };
 }
 
@@ -223,6 +236,7 @@ interface StoredRow {
   api_key: string | null;
   embeddings_provider: string | null;
   provider_options: unknown;
+  features: unknown;
 }
 
 async function readStoredRow(
@@ -230,7 +244,9 @@ async function readStoredRow(
 ): Promise<StoredRow | null> {
   const { data, error } = await ctx.db
     .from(PLATFORM_ASSISTANT_CONFIG_TABLE)
-    .select('provider, model, api_key, embeddings_provider, provider_options')
+    .select(
+      'provider, model, api_key, embeddings_provider, provider_options, features'
+    )
     .eq('id', true)
     .maybeSingle();
   if (error) throw error;
@@ -366,6 +382,12 @@ export async function updateAssistantConfig(
     // aceita (objeto), e `parseProviderOptions` lê `{}` como "desligado".
   }
   if (patch.is_active !== undefined) set('is_active', patch.is_active);
+  if (patch.features !== undefined) {
+    set('features', {
+      ...parseAssistantFeatures(existing?.features),
+      ...patch.features,
+    });
+  }
 
   const { error } = await ctx.db
     .from(PLATFORM_ASSISTANT_CONFIG_TABLE)
@@ -390,6 +412,7 @@ export async function updateAssistantConfig(
       keyChanged: patch.api_key !== undefined,
       embeddingsKeyChanged: patch.embeddings_api_key !== undefined,
       ...(patch.is_active !== undefined ? { isActive: patch.is_active } : {}),
+      ...(patch.features !== undefined ? { features: patch.features } : {}),
     },
   });
 

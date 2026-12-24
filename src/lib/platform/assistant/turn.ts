@@ -27,7 +27,10 @@ import { randomUUID } from 'node:crypto';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 
-import { generateReply as defaultGenerateReply } from '@/lib/ai/generate';
+import {
+  generateReply as defaultGenerateReply,
+  providerStreams,
+} from '@/lib/ai/generate';
 import { platformKnowledgeStore } from '@/lib/ai/platform-store';
 import type { ToolContext } from '@/lib/ai/tools/types';
 import {
@@ -53,6 +56,7 @@ import {
 } from './limits';
 import { guardAssistantLinks } from './link-guard';
 import { buildThreadTitle, maskAssistantText } from './mask';
+import { loadPromptVersionId } from './prompt-version';
 import {
   assistantPeriodKey,
   claimAssistantMessage,
@@ -61,6 +65,18 @@ import {
   type AssistantClaim,
 } from './quota';
 import type { AssistantContext } from './session';
+import {
+  assistantFinalizer,
+  createStreamGate,
+  stripActionMarkers,
+} from './stream-gate';
+import type { AssistantStreamEvent } from './stream-protocol';
+import {
+  buildTurnTelemetry,
+  knownToolName,
+  type NotCoveredReason,
+  type TurnTelemetryInput,
+} from './telemetry';
 import {
   MAX_MESSAGES_PER_THREAD,
   countMessages,
@@ -85,6 +101,13 @@ export interface PlatformTurnInput {
   locale: string;
   /** Resposta fixa (i18n) quando a base não cobre: o fio vai ao suporte. */
   notCoveredText: string;
+  /**
+   * SPEC 093 E-4/E-5: quem pediu stream recebe aqui `start`, `status`, `text`
+   * e `reset`. Só é chamado com a chave `streaming` ligada e um provedor que
+   * escreve em fragmentos; sem nenhum evento, vale só o desfecho devolvido
+   * (as recusas de sempre). `done` e `error` são de quem abriu o stream.
+   */
+  onEvent?: (event: AssistantStreamEvent) => void;
 }
 
 export type PlatformTurnOutcome =
@@ -99,6 +122,8 @@ export type PlatformTurnOutcome =
       };
       escalated: boolean;
       quota: { used: number | null; limit: number | null };
+      /** Só com stream: algum texto mostrado sumiu ou foi trocado. */
+      replaced?: boolean;
     }
   | { status: 'not_found' }
   | { status: 'thread_full' }
@@ -162,19 +187,21 @@ function isLimited(
 }
 
 /**
- * O texto que pode ir ao usuário, ou `null` quando a resposta não serve e o
- * fio vai ao suporte.
+ * O texto que pode ir ao usuário (ainda sem máscara), ou o motivo de a
+ * resposta não servir (o fio vai ao suporte).
  */
-export function coveredReply(
+function judgeReply(
   result: Pick<GenerateResult, 'text' | 'handoff' | 'stopReason'>,
   trusted: { systemPrompt: string; userMessages: readonly string[] }
-): string | null {
-  if (result.handoff) return null;
-  if (result.stopReason === 'step_limit' || result.stopReason === 'handoff') {
-    return null;
+): { text: string } | { reason: NotCoveredReason } {
+  // Antes de `handoff`: o motor marca os dois quando os passos acabam.
+  if (result.stopReason === 'step_limit') return { reason: 'step_limit' };
+  if (result.handoff || result.stopReason === 'handoff') {
+    return { reason: 'handoff' };
   }
-  if (!result.text.trim()) return null;
-  return guardAssistantLinks(result.text, trusted);
+  if (!result.text.trim()) return { reason: 'empty' };
+  const text = guardAssistantLinks(result.text, trusted);
+  return text === null ? { reason: 'link_guard' } : { text };
 }
 
 function mergeSources(
@@ -200,6 +227,7 @@ export async function runPlatformTurn(
   const { ctx } = input;
   const admin = deps.admin;
   const now = deps.now ?? (() => new Date());
+  const startedAt = now().getTime();
   const owner = { accountId: ctx.accountId, userId: ctx.userId };
 
   // 1. Fio do dono.
@@ -244,7 +272,7 @@ export async function runPlatformTurn(
   };
 
   try {
-    return await afterClaim(input, deps, claim, release);
+    return await afterClaim(input, deps, claim, release, startedAt);
   } catch (err) {
     // Qualquer exceção depois do claim devolve a vaga (decisão 8: só o que
     // o provedor gastou conta, e aqui nada foi respondido).
@@ -261,7 +289,8 @@ async function afterClaim(
   input: PlatformTurnInput,
   deps: TurnDeps,
   claim: AssistantClaim,
-  release: () => Promise<void>
+  release: () => Promise<void>,
+  startedAt: number
 ): Promise<PlatformTurnOutcome> {
   const { ctx } = input;
   const admin = deps.admin;
@@ -288,6 +317,18 @@ async function afterClaim(
     return { status: 'not_found' };
   }
 
+  // Daqui em diante quem pediu stream recebe eventos (SPEC 093 E-7). Fora
+  // destas condições, `onEvent` nunca é chamado e nada abaixo muda.
+  const turnId = randomUUID();
+  const emit =
+    input.onEvent &&
+    config.features.streaming &&
+    providerStreams(config.provider)
+      ? input.onEvent
+      : null;
+  emit?.({ type: 'start', turn_id: turnId });
+  emit?.({ type: 'status', phase: 'retrieving' });
+
   // 4. Mascarar antes de qualquer coisa sair do servidor.
   const question = maskAssistantText(input.message, maskOpts);
   const history: ChatMessage[] = input.threadId
@@ -301,6 +342,9 @@ async function afterClaim(
     })),
     { role: 'user', content: question },
   ];
+
+  // Em paralelo: só a telemetria usa, e nunca lança.
+  const promptVersion = loadPromptVersionId(admin, config.systemPrompt);
 
   // 5. Prompt e ferramentas.
   const enabled = await (
@@ -339,9 +383,49 @@ async function afterClaim(
     dryRun: true,
     toolsConfig: {},
     aiConfig: { embeddingsTarget: config.embeddingsTarget },
-    turnId: randomUUID(),
+    turnId,
     turnState: {},
   };
+  const trusted = {
+    systemPrompt: composed.systemPrompt,
+    userMessages: messages
+      .filter((m) => m.role === 'user')
+      .map((m) => m.content),
+  };
+
+  // Comporta: o texto cru do modelo só sai em linhas já conferidas (E-5).
+  let firstTextAt: number | null = null;
+  const gate = emit
+    ? createStreamGate({
+        finalize: assistantFinalizer(trusted, maskOpts),
+        onText: (delta) => {
+          firstTextAt ??= now().getTime();
+          emit({ type: 'text', delta });
+        },
+        onReset: () => {
+          // O texto jogado fora não era a resposta: a medida recomeça.
+          firstTextAt = null;
+          emit({ type: 'reset' });
+        },
+      })
+    : null;
+
+  const telemetry = async (
+    t: Pick<TurnTelemetryInput, 'outcome' | 'notCoveredReason' | 'replaced'> & {
+      result: Pick<GenerateResult, 'toolCalls' | 'toolSources'>;
+    }
+  ) =>
+    buildTurnTelemetry({
+      outcome: t.outcome,
+      notCoveredReason: t.notCoveredReason,
+      replaced: t.replaced,
+      promptVersionId: await promptVersion,
+      hits: [...composed.hits, ...(t.result.toolSources ?? [])],
+      toolCalls: t.result.toolCalls,
+      latencyMs: now().getTime() - startedAt,
+      firstTextMs: firstTextAt === null ? null : firstTextAt - startedAt,
+      streamed: emit !== null,
+    });
 
   // 6. Provedor.
   let result: GenerateResult;
@@ -358,6 +442,25 @@ async function afterClaim(
         maxSteps: PLATFORM_TURN_MAX_STEPS,
         maxCallsPerTurn: PLATFORM_TURN_MAX_TOOL_CALLS,
       },
+      ...(emit && gate
+        ? {
+            onDelta: (text: string) => gate.push(text),
+            onProgress: {
+              onStep: () => {
+                gate.discardStep();
+                emit({ type: 'status', phase: 'answering' });
+              },
+              onToolCall: (name: string) => {
+                gate.discardStep();
+                emit({
+                  type: 'status',
+                  phase: 'tool',
+                  tool: knownToolName(name),
+                });
+              },
+            },
+          }
+        : {}),
     });
   } catch (err) {
     await release();
@@ -371,6 +474,10 @@ async function afterClaim(
         model: config.model,
         usage: partial.usage,
         steps: partial.steps,
+        telemetry: await telemetry({
+          outcome: 'provider_failed',
+          result: { toolCalls: partial.toolCalls },
+        }),
       });
     }
     console.error(
@@ -381,15 +488,18 @@ async function afterClaim(
   }
 
   // 7. Coberto ou não.
-  const reply = coveredReply(result, {
-    systemPrompt: composed.systemPrompt,
-    userMessages: messages
-      .filter((m) => m.role === 'user')
-      .map((m) => m.content),
-  });
-  const notCovered = reply === null;
+  const verdict = judgeReply(
+    // O mesmo corte da comporta; sem stream, o texto é o de sempre.
+    gate ? { ...result, text: stripActionMarkers(result.text).trim() } : result,
+    trusted
+  );
+  const notCovered = 'reason' in verdict;
   const answer =
-    reply === null ? input.notCoveredText : maskAssistantText(reply, maskOpts);
+    'reason' in verdict
+      ? input.notCoveredText
+      : maskAssistantText(verdict.text, maskOpts);
+  // Solta o que falta da resposta; o texto fixo vai só no evento final.
+  const replaced = gate?.finish(notCovered ? null : answer).replaced;
   const sources = notCovered
     ? []
     : mergeSources(composed.sources, result.toolSources);
@@ -410,6 +520,12 @@ async function afterClaim(
     model: config.model,
     usage: result.usage,
     steps: result.steps ?? 1,
+    telemetry: await telemetry({
+      outcome: notCovered ? 'not_covered' : 'answered',
+      notCoveredReason: 'reason' in verdict ? verdict.reason : null,
+      replaced,
+      result,
+    }),
   });
   if (recorded.outcome !== 'ok') {
     await release();
@@ -421,6 +537,11 @@ async function afterClaim(
       model: config.model,
       usage: result.usage,
       steps: result.steps ?? 1,
+      telemetry: await telemetry({
+        outcome: 'record_failed',
+        replaced,
+        result,
+      }),
     });
     if (recorded.outcome === 'thread_not_found') return { status: 'not_found' };
     if (recorded.outcome === 'thread_full') return { status: 'thread_full' };
@@ -470,5 +591,6 @@ async function afterClaim(
     },
     escalated,
     quota: { used: claim.used, limit: claim.limit },
+    ...(replaced !== undefined ? { replaced } : {}),
   };
 }

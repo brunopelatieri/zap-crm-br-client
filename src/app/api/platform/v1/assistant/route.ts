@@ -2,13 +2,14 @@
 // GET   /api/platform/v1/assistant — platform:assistant:read
 // PATCH /api/platform/v1/assistant — platform:assistant:content e/ou :config
 //   (por campo: `system_prompt`/`prompt_note` pedem `content`; `model`,
-//   `daily_token_budget`, `deny_data_collection` e `is_active` pedem `config`)
+//   `daily_token_budget`, `deny_data_collection`, `is_active` e `features`
+//   pedem `config`)
 // (SPEC 091 §5.5, F4b)
 //
 //   GET    estado MASCARADO (`hasKey`, nunca a chave) e o prompt vivo.
 //   PATCH  corpo: `system_prompt`, `prompt_note`, `provider`, `model`,
 //          `daily_token_budget`, `deny_data_collection`,
-//          `embeddings_provider`, `is_active`. A chave do provedor NUNCA
+//          `embeddings_provider`, `is_active`, `features`. A chave do provedor NUNCA
 //          entra por aqui (400 `key_not_accepted`): só o console a troca.
 //
 //   As MESMAS funções do console (`config-service`, `prompt-service`), com

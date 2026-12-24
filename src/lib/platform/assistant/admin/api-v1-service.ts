@@ -157,7 +157,7 @@ export function parseV1ConfigPatch(
     return fail(
       400,
       'bad_request',
-      'Nothing to update: send at least one of system_prompt, model, daily_token_budget, deny_data_collection, is_active'
+      'Nothing to update: send at least one of system_prompt, model, daily_token_budget, deny_data_collection, is_active, features'
     );
   }
   return { ok: true, data: { config, prompt } };
@@ -176,6 +176,7 @@ export function toV1State(state: AssistantAdminState) {
     systemPrompt: state.systemPrompt,
     dailyTokenBudget: state.dailyTokenBudget,
     providerOptions: state.providerOptions,
+    features: state.features,
     updatedAt: state.updatedAt,
     defaults: state.defaults,
   };

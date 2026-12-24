@@ -49,6 +49,7 @@ import {
   ASSISTANT_MESSAGES_METRIC_PREFIX,
   assistantMessagesMetricKey,
 } from './plan';
+import type { TurnTelemetry } from './telemetry';
 
 export const ASSISTANT_CLAIM_RPC = 'claim_platform_assistant_message';
 export const ASSISTANT_USAGE_TABLE = 'platform_assistant_usage';
@@ -226,6 +227,8 @@ export interface LogAssistantUsageArgs {
   /** Uso do provedor (já somado nos passos); null = nada a gravar. */
   usage: AiUsage | null;
   steps?: number;
+  /** SPEC 093 E-15: só ids, números e valores de lista fechada. */
+  telemetry?: TurnTelemetry;
 }
 
 /**
@@ -241,7 +244,7 @@ export async function logAssistantUsage(
 ): Promise<void> {
   if (!args.usage) return;
   try {
-    const { error } = await db.from(ASSISTANT_USAGE_TABLE).insert({
+    const row = {
       account_id: args.accountId,
       user_id: args.userId,
       thread_id: args.threadId,
@@ -254,7 +257,19 @@ export async function logAssistantUsage(
         ? { cost_usd: args.usage.costUsd }
         : {}),
       steps: Math.max(0, Math.floor(args.steps ?? 1)),
-    });
+    };
+    const insert = (extra: Partial<TurnTelemetry>) =>
+      db.from(ASSISTANT_USAGE_TABLE).insert({ ...row, ...extra });
+    let { error } = await insert(args.telemetry ?? {});
+    // O consumo vale mais que a telemetria: recusada pelo banco (classes 22 e
+    // 23, a linha não entrou), grava só o consumo, como a RPC da 128 faz.
+    if (error && args.telemetry && /^2[23]/.test(error.code ?? '')) {
+      console.error(
+        '[platform assistant] usage telemetry ignored:',
+        error.code
+      );
+      ({ error } = await insert({}));
+    }
     if (error) {
       console.error(
         '[platform assistant] usage insert failed:',

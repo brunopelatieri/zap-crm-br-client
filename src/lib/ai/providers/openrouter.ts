@@ -11,6 +11,7 @@ import {
   toOpenAiTools,
   type ProviderArgs,
 } from './shared';
+import { isEventStream, readOpenRouterStream } from './openrouter-stream';
 
 // ============================================================
 // OpenRouter adapter (SPEC 089 D-1): its own adapter over the
@@ -70,6 +71,7 @@ export async function generateOpenRouter(
     timeoutMs,
     providerOptions,
     tools,
+    onDelta,
   } = args;
 
   const body: Record<string, unknown> = {
@@ -90,6 +92,7 @@ export async function generateOpenRouter(
   if (providerOptions?.disableReasoning) {
     body.reasoning = { enabled: false };
   }
+  if (onDelta) body.stream = true;
 
   const post = async (): Promise<Response> => {
     try {
@@ -125,7 +128,13 @@ export async function generateOpenRouter(
     }
   }
 
-  const data = (await readJsonBody(res)) as OpenRouterResponse | null;
+  // SPEC 093 E-4: the stream is rebuilt into the same object. A 200 that is
+  // not an event stream is read whole: the caller just gets no fragments.
+  const data = (
+    onDelta && isEventStream(res)
+      ? await readOpenRouterStream(res, onDelta)
+      : await readJsonBody(res)
+  ) as OpenRouterResponse | null;
   const { text, toolCalls, finishReason, rawMessage } = parseOpenAiChoice(data);
   // A pure tool step (tool_calls with null/empty content) is a valid answer.
   if (toolCalls.length === 0 && !text.trim()) {

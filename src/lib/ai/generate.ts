@@ -17,6 +17,7 @@ import {
   MAX_CALLS_PER_TURN,
   runAgentTurn,
   type AgentLimits,
+  type TurnObserver,
 } from './agent-loop';
 import type { AgentTool, ToolContext } from './tools/types';
 
@@ -42,6 +43,35 @@ export interface GenerateArgs {
    * exactly as before: the account agent never passes this.
    */
   limits?: AgentLimitOverrides;
+  /**
+   * SPEC 093 E-4: raw text fragments while the model writes, and only on a
+   * provider that streams (`providerStreams`). Absent = exactly as before.
+   * The fragments are NOT safe to show: sentinel, links and personal data
+   * are still in them. The result of the call stays the only truth.
+   */
+  onDelta?: (text: string) => void;
+  /** With `onDelta`: where the tool loop is (a step that asks for a tool
+   *  throws away the text it wrote). */
+  onProgress?: TurnObserver;
+}
+
+/** Providers whose adapter has a streaming variant (E-4). */
+export function providerStreams(provider: AiConfig['provider']): boolean {
+  return provider === 'openrouter';
+}
+
+/** A watcher that throws must never break the turn it watches. */
+function quiet<A>(
+  fn: ((arg: A) => void) | undefined
+): ((arg: A) => void) | undefined {
+  if (!fn) return undefined;
+  return (arg) => {
+    try {
+      fn(arg);
+    } catch (err) {
+      console.error('[ai generate] observer failed:', err);
+    }
+  };
 }
 
 /** What a caller may tighten; the deadline and the timeouts stay global. */
@@ -90,6 +120,7 @@ export async function callProvider(
     messages: AgentMessage[];
     tools?: ToolSpec[];
     timeoutMs: number;
+    onDelta?: (text: string) => void;
   }
 ): Promise<ProviderResult> {
   const providerArgs = {
@@ -107,7 +138,10 @@ export async function callProvider(
     case 'anthropic':
       return generateAnthropic(providerArgs);
     case 'openrouter':
-      return generateOpenRouter(providerArgs);
+      return generateOpenRouter({
+        ...providerArgs,
+        ...(args.onDelta ? { onDelta: args.onDelta } : {}),
+      });
     default:
       throw new AiError(`Unsupported AI provider: ${config.provider}`, {
         code: 'unsupported_provider',
@@ -128,18 +162,21 @@ export async function generateReply(
 ): Promise<GenerateResult> {
   const { config, systemPrompt, messages, tools, toolContext } = args;
   const timeoutMs = aiRequestTimeoutMs();
+  const onDelta = quiet(args.onDelta);
+  const stream = onDelta ? { onDelta } : {};
 
   if (!tools || tools.length === 0 || !toolContext) {
     const result = await callProvider(config, {
       systemPrompt,
       messages,
       timeoutMs,
+      ...stream,
     });
     return parseGeneration(result.text, result.usage);
   }
 
   const turn = await runAgentTurn({
-    callModel: (call) => callProvider(config, call),
+    callModel: (call) => callProvider(config, { ...call, ...stream }),
     systemPrompt,
     ...(args.fallbackSystemPrompt
       ? { fallbackSystemPrompt: args.fallbackSystemPrompt }
@@ -148,6 +185,14 @@ export async function generateReply(
     tools,
     ctx: toolContext,
     limits: agentLimitsFor(timeoutMs, args.limits),
+    ...(args.onProgress
+      ? {
+          observer: {
+            onStep: quiet(args.onProgress.onStep),
+            onToolCall: quiet(args.onProgress.onToolCall),
+          },
+        }
+      : {}),
   });
   const parsed = parseGeneration(turn.text, turn.usage);
   return {

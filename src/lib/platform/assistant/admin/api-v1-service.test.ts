@@ -131,6 +131,7 @@ describe('projeções', () => {
       systemPrompt: 'p',
       dailyTokenBudget: 10,
       providerOptions: { denyDataCollection: true },
+      features: { streaming: true },
       updatedAt: null,
       defaults: { provider: 'openrouter', model: 'm', dailyTokenBudget: 10 },
       apiKey: 'sk-vazou',
@@ -144,6 +145,7 @@ describe('projeções', () => {
         'dailyTokenBudget',
         'defaults',
         'embeddingsProvider',
+        'features',
         'hasEmbeddingsKey',
         'hasKey',
         'model',
@@ -326,5 +328,12 @@ describe('o ator da chave chega à gravação e à auditoria (A-14)', () => {
       changed: true,
       version_id: VID,
     });
+  });
+});
+
+it('PATCH aceita `features` como configuração (escopo config)', () => {
+  expect(parseV1ConfigPatch({ features: { streaming: true } })).toEqual({
+    ok: true,
+    data: { config: { features: { streaming: true } }, prompt: null },
   });
 });

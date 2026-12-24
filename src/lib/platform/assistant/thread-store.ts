@@ -16,6 +16,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { AiProvider, AiUsage, ChatMessage } from '@/lib/ai/types';
 
 import { ASSISTANT_HISTORY_MESSAGES } from './limits';
+import type { TurnTelemetry } from './telemetry';
 
 export const THREADS_TABLE = 'platform_assistant_threads';
 export const MESSAGES_TABLE = 'platform_assistant_messages';
@@ -244,6 +245,8 @@ export interface RecordTurnArgs {
   model: string;
   usage: AiUsage | null;
   steps: number;
+  /** SPEC 093 E-15 (migração 128): só ids, números e listas fechadas. */
+  telemetry?: TurnTelemetry;
 }
 
 export type RecordTurnResult =
@@ -274,6 +277,7 @@ export async function recordTurn(
       p_cost_usd: u?.costUsd ?? null,
       p_steps: Math.max(0, Math.floor(args.steps)),
       p_max_messages: MAX_MESSAGES_PER_THREAD,
+      ...(args.telemetry ? { p_telemetry: args.telemetry } : {}),
     });
     if (error) {
       console.error(

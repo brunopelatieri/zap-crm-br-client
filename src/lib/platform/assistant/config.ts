@@ -31,6 +31,7 @@ import {
 import { supabaseAdmin } from '@/lib/supabase/admin';
 import { decrypt } from '@/lib/whatsapp/encryption';
 
+import { parseAssistantFeatures, type AssistantFeatures } from './features';
 import { DEFAULT_PLATFORM_DAILY_TOKEN_BUDGET } from './limits';
 
 export { DEFAULT_PLATFORM_DAILY_TOKEN_BUDGET };
@@ -52,12 +53,15 @@ interface ConfigRow {
   is_active: boolean | null;
   daily_token_budget: number | string | null;
   provider_options: unknown;
+  /** Migração 128: aplicar ANTES deste código (sem a coluna, a leitura falha). */
+  features: unknown;
   updated_at: string | null;
 }
 
 const CONFIG_COLUMNS =
   'provider, model, api_key, embeddings_provider, embeddings_api_key, ' +
-  'system_prompt, is_active, daily_token_budget, provider_options, updated_at';
+  'system_prompt, is_active, daily_token_budget, provider_options, features, ' +
+  'updated_at';
 
 /** Configuração decifrada, pronta para o turno. Só existe no servidor. */
 export interface PlatformAssistantConfig {
@@ -70,6 +74,8 @@ export interface PlatformAssistantConfig {
   embeddingsTarget: EmbeddingsTarget | null;
   providerOptions: AiProviderOptions;
   dailyTokenBudget: number;
+  /** Chaves de recurso (SPEC 093 E-19); ausente no banco = desligada. */
+  features: AssistantFeatures;
 }
 
 /** O que uma rota pode devolver: estado e indicadores, nenhum segredo. */
@@ -86,6 +92,7 @@ export interface PlatformAssistantStatus {
   systemPrompt: string | null;
   dailyTokenBudget: number;
   providerOptions: AiProviderOptions;
+  features: AssistantFeatures;
   updatedAt: string | null;
 }
 
@@ -167,6 +174,7 @@ export async function loadPlatformAssistantConfig(
     }),
     providerOptions: parseProviderOptions(row.provider_options),
     dailyTokenBudget: parseDailyTokenBudget(row.daily_token_budget),
+    features: parseAssistantFeatures(row.features),
   };
 }
 
@@ -251,6 +259,7 @@ export async function getPlatformAssistantStatus(
     systemPrompt: row?.system_prompt ?? null,
     dailyTokenBudget: parseDailyTokenBudget(row?.daily_token_budget),
     providerOptions: parseProviderOptions(row?.provider_options),
+    features: parseAssistantFeatures(row?.features),
     updatedAt: row?.updated_at ?? null,
   };
 }

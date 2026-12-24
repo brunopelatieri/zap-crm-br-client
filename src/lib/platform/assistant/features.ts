@@ -1,0 +1,70 @@
+// ============================================================
+// Chaves de recurso do Assistente da plataforma (SPEC 093 E-19).
+//
+// Moram em `platform_assistant_config.features` (migração 128) e valem para
+// a plataforma inteira, não por plano. AUSENTE = DESLIGADA: só `true` liga.
+// O proprietário muda no console ou em `/api/platform/v1/assistant`, sem
+// deploy; o widget as recebe em `GET /api/assistant/availability`.
+//
+// Puro: sem banco, sem rede. Pode ser importado pelo navegador.
+// ============================================================
+
+export const ASSISTANT_FEATURES = [
+  'streaming',
+  'ui_v2',
+  'markdown',
+  'citations',
+  'feedback',
+  'screen_context',
+  'actions',
+] as const;
+
+export type AssistantFeature = (typeof ASSISTANT_FEATURES)[number];
+export type AssistantFeatures = Record<AssistantFeature, boolean>;
+
+function isFeature(key: string): key is AssistantFeature {
+  return (ASSISTANT_FEATURES as readonly string[]).includes(key);
+}
+
+/** As sete chaves, sempre todas. Qualquer coisa que não seja `true` é não. */
+export function parseAssistantFeatures(raw: unknown): AssistantFeatures {
+  const obj =
+    raw && typeof raw === 'object' && !Array.isArray(raw)
+      ? (raw as Record<string, unknown>)
+      : {};
+  return Object.fromEntries(
+    ASSISTANT_FEATURES.map((k) => [k, obj[k] === true])
+  ) as AssistantFeatures;
+}
+
+/**
+ * O `features` de um `PATCH`: só as chaves enviadas mudam. Chave
+ * desconhecida ou valor que não é booleano é erro (mensagem em inglês, vai
+ * na resposta da API).
+ */
+export function parseAssistantFeaturesPatch(
+  raw: unknown
+):
+  | { ok: true; value: Partial<AssistantFeatures> }
+  | { ok: false; error: string } {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+    return { ok: false, error: "'features' must be an object" };
+  }
+  if (Object.keys(raw).length === 0) {
+    return { ok: false, error: "'features' must change at least one key" };
+  }
+  const value: Partial<AssistantFeatures> = {};
+  for (const [key, on] of Object.entries(raw)) {
+    if (!isFeature(key)) {
+      return {
+        ok: false,
+        error: `'features' accepts only: ${ASSISTANT_FEATURES.join(', ')}`,
+      };
+    }
+    if (typeof on !== 'boolean') {
+      return { ok: false, error: `'features.${key}' must be a boolean` };
+    }
+    value[key] = on;
+  }
+  return { ok: true, value };
+}

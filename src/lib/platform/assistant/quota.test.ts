@@ -20,6 +20,7 @@ import {
   logAssistantUsage,
   parseClaimRow,
 } from './quota';
+import { buildTurnTelemetry } from './telemetry';
 
 const INPUT = { accountId: 'acct-a', userId: 'user-1' };
 const allow = () => ({ success: true, remaining: 9, reset: 0, limit: 10 });
@@ -202,6 +203,37 @@ describe('logAssistantUsage', () => {
       cost_usd: 0.002,
       steps: 2,
     });
+  });
+
+  it('telemetria recusada pelo banco não perde o consumo', async () => {
+    const insert = vi
+      .fn()
+      .mockResolvedValueOnce({ error: { code: '23514', message: 'check' } })
+      .mockResolvedValueOnce({ error: null });
+    const db = { from: () => ({ insert }) } as unknown as Pick<
+      SupabaseClient,
+      'from'
+    >;
+    const telemetry = buildTurnTelemetry({
+      outcome: 'provider_failed',
+      hits: [],
+      toolCalls: [],
+      latencyMs: 5,
+      streamed: false,
+    });
+    const usage = { promptTokens: 1, completionTokens: 2, totalTokens: 3 };
+    await logAssistantUsage(db, { ...base, usage, telemetry });
+    expect(insert).toHaveBeenCalledTimes(2);
+    expect(insert.mock.calls[0][0]).toMatchObject({
+      outcome: 'provider_failed',
+    });
+    expect(insert.mock.calls[1][0]).toMatchObject({ total_tokens: 3 });
+    expect(insert.mock.calls[1][0]).not.toHaveProperty('outcome');
+
+    // Falha de rede ou de permissão não é culpa da telemetria: sem repetir.
+    const other = insertDb({ code: '42501', message: 'x' });
+    await logAssistantUsage(other.db, { ...base, usage, telemetry });
+    expect(other.insert).toHaveBeenCalledTimes(1);
   });
 
   it('sem uso não grava; erro de insert é logado e não lança', async () => {

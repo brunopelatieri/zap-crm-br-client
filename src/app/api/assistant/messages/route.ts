@@ -9,6 +9,10 @@
 // 400 corpo inválido · 404 A-18 (desligado, sem recurso, bloqueado, papel
 // baixo, fio alheio) · 409 thread_full · 429 code + Retry-After quando há ·
 // 502 provider_failed (quota devolvida) · 503 indisponível.
+//
+// Com `Accept: text/event-stream` e a chave `streaming` ligada (SPEC 093
+// E-7), a resposta 200 são os eventos de `stream-protocol.ts`; as recusas de
+// antes do provedor continuam em JSON, e sem uma das duas nada muda.
 // Ordem e garantias: `src/lib/platform/assistant/turn.ts`.
 // ============================================================
 
@@ -22,10 +26,16 @@ import {
   assistantNotFound,
 } from '@/lib/platform/assistant/http';
 import { resolveAssistantContext } from '@/lib/platform/assistant/session';
+import {
+  acceptsAssistantStream,
+  type AssistantStreamEvent,
+} from '@/lib/platform/assistant/stream-protocol';
+import { assistantTurnResponse } from '@/lib/platform/assistant/stream-response';
 import { isUuid } from '@/lib/platform/assistant/thread-store';
 import {
   ASSISTANT_MESSAGE_MAX,
   runPlatformTurn,
+  type PlatformTurnOutcome,
 } from '@/lib/platform/assistant/turn';
 import { supabaseAdmin } from '@/lib/supabase/admin';
 
@@ -33,6 +43,65 @@ export const maxDuration = 60;
 
 function badRequest(error: string) {
   return NextResponse.json({ error }, { status: 400 });
+}
+
+/** O desfecho do turno em JSON (o contrato sem stream, e toda recusa). */
+function turnJson(out: PlatformTurnOutcome): Response {
+  switch (out.status) {
+    case 'ok':
+      return NextResponse.json({
+        thread_id: out.threadId,
+        message: out.message,
+        escalated: out.escalated,
+        quota: out.quota,
+      });
+    case 'not_found':
+      return assistantNotFound();
+    case 'thread_full':
+      return NextResponse.json(
+        {
+          error: 'This conversation is full; start a new one',
+          code: 'thread_full',
+        },
+        { status: 409 }
+      );
+    case 'limited':
+      return NextResponse.json(
+        {
+          error: 'Assistant limit reached',
+          code: out.code,
+          used: out.used,
+          limit: out.limit,
+          ...(out.retryAfterSeconds !== undefined
+            ? { retry_after_seconds: out.retryAfterSeconds }
+            : {}),
+        },
+        {
+          status: 429,
+          ...(out.retryAfterSeconds !== undefined
+            ? { headers: { 'Retry-After': String(out.retryAfterSeconds) } }
+            : {}),
+        }
+      );
+    case 'provider_failed':
+      return NextResponse.json(
+        {
+          error: 'The assistant could not answer; try again',
+          code: 'provider_failed',
+        },
+        { status: 502 }
+      );
+    case 'unavailable':
+      return NextResponse.json(
+        { error: 'Assistant temporarily unavailable', code: 'unavailable' },
+        { status: 503 }
+      );
+    default:
+      return NextResponse.json(
+        { error: 'Internal server error' },
+        { status: 500 }
+      );
+  }
 }
 
 export async function POST(request: Request) {
@@ -64,72 +133,22 @@ export async function POST(request: Request) {
     const locale = isAppLocale(rawLocale) ? rawLocale : DEFAULT_LOCALE;
     const t = await getTranslations({ locale, namespace: 'Assistant' });
 
-    const out = await runPlatformTurn(
-      {
-        ctx,
-        threadId,
-        message,
-        locale,
-        notCoveredText: t('notCovered'),
-      },
-      { admin: supabaseAdmin() }
-    );
+    const run = (onEvent?: (event: AssistantStreamEvent) => void) =>
+      runPlatformTurn(
+        {
+          ctx,
+          threadId,
+          message,
+          locale,
+          notCoveredText: t('notCovered'),
+          ...(onEvent ? { onEvent } : {}),
+        },
+        { admin: supabaseAdmin() }
+      );
 
-    switch (out.status) {
-      case 'ok':
-        return NextResponse.json({
-          thread_id: out.threadId,
-          message: out.message,
-          escalated: out.escalated,
-          quota: out.quota,
-        });
-      case 'not_found':
-        return assistantNotFound();
-      case 'thread_full':
-        return NextResponse.json(
-          {
-            error: 'This conversation is full; start a new one',
-            code: 'thread_full',
-          },
-          { status: 409 }
-        );
-      case 'limited':
-        return NextResponse.json(
-          {
-            error: 'Assistant limit reached',
-            code: out.code,
-            used: out.used,
-            limit: out.limit,
-            ...(out.retryAfterSeconds !== undefined
-              ? { retry_after_seconds: out.retryAfterSeconds }
-              : {}),
-          },
-          {
-            status: 429,
-            ...(out.retryAfterSeconds !== undefined
-              ? { headers: { 'Retry-After': String(out.retryAfterSeconds) } }
-              : {}),
-          }
-        );
-      case 'provider_failed':
-        return NextResponse.json(
-          {
-            error: 'The assistant could not answer; try again',
-            code: 'provider_failed',
-          },
-          { status: 502 }
-        );
-      case 'unavailable':
-        return NextResponse.json(
-          { error: 'Assistant temporarily unavailable', code: 'unavailable' },
-          { status: 503 }
-        );
-      default:
-        return NextResponse.json(
-          { error: 'Internal server error' },
-          { status: 500 }
-        );
-    }
+    return acceptsAssistantStream(request.headers.get('accept'))
+      ? await assistantTurnResponse(run, turnJson)
+      : turnJson(await run());
   } catch (err) {
     return assistantErrorResponse(err);
   }

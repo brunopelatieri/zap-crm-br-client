@@ -9,7 +9,7 @@ Etiquetas sugeridas: assistente, ajuda, suporte, privacidade, limites
 - Ferramentas só leitura: `diagnostic-tools.ts`, `diagnostics/index.ts`, `tools.ts` (só as habilitadas no console); escopo "nunca altera" em `compose.ts`.
 - Limites: `limits.ts` (10/min, 40/dia, fio de 8 mensagens de histórico); `thread-store.ts:26` (40 mensagens); `115_platform_assistant.sql:631-654` (dia e mês em America/Sao_Paulo).
 - Falha do provedor devolve a vaga: `turn.ts` (`release`).
-- Escalada: `escalate.ts` (5 por hora, resumo mascarado: 1ª pergunta + 4 últimas); escalada automática em `turn.ts` (`coveredReply`).
+- Escalada: `escalate.ts` (5 por hora, resumo mascarado: 1ª pergunta + 4 últimas); escalada automática em `turn.ts` (`judgeReply`).
 - Trava de links: `link-guard.ts` (aceita o endereço digitado pela pessoa e nome de arquivo cuja extensão não é domínio; separa frase colada). Mascaramento: `mask.ts` deixa passar data ISO e código de erro da Meta anunciado ou seguido de quantidade.
 - Retenção: 90 dias (aviso `Assistant.privacyNotice`); resumo aberto até 180, resolvido +90 (`121_...sql`); uso 13 meses.
 - Exclusão: `api/assistant/threads/[id]/route.ts` (mantém a escalada).
