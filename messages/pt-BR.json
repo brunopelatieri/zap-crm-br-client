@@ -1271,6 +1271,7 @@
       "resultTags": "{count} etiqueta atribuída",
       "resultTags_plural": "{count} etiquetas atribuídas",
       "resultSkipped": "{count} ignorado(s)",
+      "resultQuotaBlocked": "{count, plural, one {# contato novo não importado: limite do plano} other {# contatos novos não importados: limite do plano}}",
       "resultFailed": "{count} falhou(aram)",
       "willBeCreated": "{name} (será criado na importação)",
       "columns": {

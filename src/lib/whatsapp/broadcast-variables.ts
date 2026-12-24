@@ -83,11 +83,18 @@ export function resolveVariables(
  * Sem `template` (linha local ausente) confere todos os `params`; com ela,
  * só os que o corpo usa — os excedentes são descartados no envio.
  * Parâmetro FALTANDO não é tratado aqui: `buildSendComponents` já recusa.
+ *
+ * `params` chega sem tipo garantido (corpo JSON da rota antiga): o que não
+ * é lista vira recusa daquele destinatário, nunca exceção — um `throw`
+ * aqui abortaria o lote com parte das mensagens já enviada.
  */
 export function emptyVariableError(
-  params: readonly unknown[],
+  params: unknown,
   template: { body_text?: string | null } | null | undefined
 ): string | null {
+  if (!Array.isArray(params)) {
+    return 'Not sent: template parameters for this recipient must be an array.';
+  }
   const count = template?.body_text
     ? extractVariableIndices(template.body_text).length
     : params.length;

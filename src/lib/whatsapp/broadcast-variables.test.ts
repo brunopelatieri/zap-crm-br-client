@@ -77,6 +77,14 @@ describe('emptyVariableError', () => {
     expect(emptyVariableError([], null)).toBeNull();
   });
 
+  it('params que não é lista vira recusa, sem lançar', () => {
+    for (const params of ['Maria', { '1': 'Maria' }, 3]) {
+      expect(emptyVariableError(params, template)).toContain(
+        'must be an array'
+      );
+    }
+  });
+
   it('a mensagem é reconhecida pela tradução da tela', () => {
     expect(matchMetaError(emptyVariableError([''], null))?.code).toBe(
       'empty_variable'

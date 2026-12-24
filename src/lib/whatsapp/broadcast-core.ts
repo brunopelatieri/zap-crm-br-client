@@ -400,8 +400,10 @@ export async function createBroadcast(
     resolved.push({
       contactId: id,
       phone: sanitized,
+      // Não-texto vira '' (e a linha falha como variável vazia). Filtrar
+      // deslocaria os valores seguintes para o placeholder errado.
       params: Array.isArray(r.params)
-        ? r.params.filter((p): p is string => typeof p === 'string')
+        ? r.params.map((p: unknown) => (typeof p === 'string' ? p : ''))
         : [],
     });
   }

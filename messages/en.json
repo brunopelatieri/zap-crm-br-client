@@ -1271,6 +1271,7 @@
       "resultTags": "{count} tag assigned",
       "resultTags_plural": "{count} tags assigned",
       "resultSkipped": "{count} skipped",
+      "resultQuotaBlocked": "{count, plural, one {# new contact not imported: plan limit} other {# new contacts not imported: plan limit}}",
       "resultFailed": "{count} failed",
       "willBeCreated": "{name} (will be created on import)",
       "columns": {

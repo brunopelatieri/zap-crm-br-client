@@ -101,3 +101,21 @@ describe('createBroadcast — header media of the template (Q-20)', () => {
     expect(h.findOrCreateContact).toHaveBeenCalledOnce();
   });
 });
+
+describe('createBroadcast — posição dos params', () => {
+  it('não-texto vira vazio no lugar, sem deslocar os seguintes', async () => {
+    h.template = null;
+    const fake = fakeDb({ broadcasts: [], broadcast_recipients: [] });
+    const plan = await createBroadcast(fake.db, ACCOUNT, 'u-1', {
+      templateName: 'promo',
+      templateLanguage: 'pt_BR',
+      recipients: [
+        {
+          to: '+5511999990001',
+          params: [null, 'pedido 12'] as unknown as string[],
+        },
+      ],
+    });
+    expect(plan.planned[0].params).toEqual(['', 'pedido 12']);
+  });
+});

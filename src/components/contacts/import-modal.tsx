@@ -158,6 +158,7 @@ export function ImportModal({
     imported: number;
     namesFilled: number;
     skipped: number;
+    quotaBlocked: number;
     failed: number;
     tagsAssigned: number;
     checkQueued?: number;
@@ -316,6 +317,8 @@ export function ImportModal({
       let imported = 0;
       let skipped = 0;
       let failed = 0;
+      // Contatos novos que ficaram de fora pelo limite do plano.
+      let quotaBlocked = 0;
 
       // 1) De-dupe within the file by normalized phone (keep first).
       //    A esta altura o normalizador compartilhado (SPEC 052 F2) já
@@ -399,6 +402,7 @@ export function ImportModal({
                 setImporting(false);
                 return;
               }
+              quotaBlocked = toInsert.length;
               toInsert = [];
             } else {
               const proceed = window.confirm(
@@ -411,6 +415,7 @@ export function ImportModal({
                 setImporting(false);
                 return;
               }
+              quotaBlocked = toInsert.length - available;
               toInsert = toInsert.slice(0, available);
             }
           }
@@ -562,6 +567,7 @@ export function ImportModal({
         imported,
         namesFilled,
         skipped,
+        quotaBlocked,
         failed,
         tagsAssigned,
         checkQueued,
@@ -859,6 +865,12 @@ export function ImportModal({
                   <div className="flex items-center gap-1.5 text-sm text-amber-400">
                     <AlertTriangle className="size-4 shrink-0" />
                     {t('resultSkipped', { count: result.skipped })}
+                  </div>
+                )}
+                {result.quotaBlocked > 0 && (
+                  <div className="flex items-center gap-1.5 text-sm text-amber-400">
+                    <AlertTriangle className="size-4 shrink-0" />
+                    {t('resultQuotaBlocked', { count: result.quotaBlocked })}
                   </div>
                 )}
                 {result.failed > 0 && (
