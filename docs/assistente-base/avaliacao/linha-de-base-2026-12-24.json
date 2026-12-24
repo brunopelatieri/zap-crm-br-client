@@ -1,0 +1,3687 @@
+{
+  "sobre": "Linha de base da recuperação do Assistente (SPEC 093, F0). Busca real de produção em 2026-12-24, 46 documentos e 950 fatias, plano professional, 5 trechos por consulta. Gerado por ferramentas/medir/linha-de-base.mjs --real --sem-teto. Posição 1 a 5 do documento e da seção esperados; null = fora dos 5. Serve para comparar caso a caso depois de uma mudança na recuperação. Resumo e leitura em docs/spec-093-f0-medicoes.md, seção 3.4.",
+  "resumo": {
+    "teto_de_producao": {
+      "ajuste": {
+        "casos": 41,
+        "por_documento": {
+          "casos": 37,
+          "acerto_em_1": "21/37 (56.8%)",
+          "acerto_em_3": "30/37 (81.1%)",
+          "acerto_em_5": "32/37 (86.5%)",
+          "posicao_reciproca_media": "0.701"
+        },
+        "por_secao": {
+          "casos": 0
+        },
+        "sem_documento_esperado": {
+          "casos": 4,
+          "nada_recuperado": 0
+        }
+      },
+      "reservado": {
+        "casos": 39,
+        "por_documento": {
+          "casos": 33,
+          "acerto_em_1": "19/33 (57.6%)",
+          "acerto_em_3": "25/33 (75.8%)",
+          "acerto_em_5": "27/33 (81.8%)",
+          "posicao_reciproca_media": "0.670"
+        },
+        "por_secao": {
+          "casos": 33,
+          "acerto_em_1": "15/33 (45.5%)",
+          "acerto_em_3": "19/33 (57.6%)",
+          "acerto_em_5": "21/33 (63.6%)",
+          "posicao_reciproca_media": "0.519"
+        },
+        "sem_documento_esperado": {
+          "casos": 6,
+          "nada_recuperado": 0
+        }
+      },
+      "reservado-gasto": {
+        "casos": 14,
+        "por_documento": {
+          "casos": 10,
+          "acerto_em_1": "4/10 (40.0%)",
+          "acerto_em_3": "5/10 (50.0%)",
+          "acerto_em_5": "8/10 (80.0%)",
+          "posicao_reciproca_media": "0.503"
+        },
+        "por_secao": {
+          "casos": 10,
+          "acerto_em_1": "2/10 (20.0%)",
+          "acerto_em_3": "3/10 (30.0%)",
+          "acerto_em_5": "4/10 (40.0%)",
+          "posicao_reciproca_media": "0.253"
+        },
+        "sem_documento_esperado": {
+          "casos": 4,
+          "nada_recuperado": 2
+        }
+      },
+      "area": {
+        "casos": 121,
+        "por_documento": {
+          "casos": 115,
+          "acerto_em_1": "42/115 (36.5%)",
+          "acerto_em_3": "84/115 (73.0%)",
+          "acerto_em_5": "95/115 (82.6%)",
+          "posicao_reciproca_media": "0.558"
+        },
+        "por_secao": {
+          "casos": 0
+        },
+        "sem_documento_esperado": {
+          "casos": 6,
+          "nada_recuperado": 0
+        }
+      },
+      "todos": {
+        "casos": 215,
+        "por_documento": {
+          "casos": 195,
+          "acerto_em_1": "86/195 (44.1%)",
+          "acerto_em_3": "144/195 (73.8%)",
+          "acerto_em_5": "162/195 (83.1%)",
+          "posicao_reciproca_media": "0.601"
+        },
+        "por_secao": {
+          "casos": 43,
+          "acerto_em_1": "17/43 (39.5%)",
+          "acerto_em_3": "22/43 (51.2%)",
+          "acerto_em_5": "25/43 (58.1%)",
+          "posicao_reciproca_media": "0.457"
+        },
+        "sem_documento_esperado": {
+          "casos": 20,
+          "nada_recuperado": 2
+        }
+      }
+    },
+    "sem_teto": {
+      "ajuste": {
+        "casos": 41,
+        "por_documento": {
+          "casos": 37,
+          "acerto_em_1": "21/37 (56.8%)",
+          "acerto_em_3": "32/37 (86.5%)",
+          "acerto_em_5": "33/37 (89.2%)",
+          "posicao_reciproca_media": "0.717"
+        },
+        "por_secao": {
+          "casos": 0
+        },
+        "sem_documento_esperado": {
+          "casos": 4,
+          "nada_recuperado": 0
+        }
+      },
+      "reservado": {
+        "casos": 39,
+        "por_documento": {
+          "casos": 33,
+          "acerto_em_1": "19/33 (57.6%)",
+          "acerto_em_3": "26/33 (78.8%)",
+          "acerto_em_5": "27/33 (81.8%)",
+          "posicao_reciproca_media": "0.679"
+        },
+        "por_secao": {
+          "casos": 33,
+          "acerto_em_1": "15/33 (45.5%)",
+          "acerto_em_3": "19/33 (57.6%)",
+          "acerto_em_5": "21/33 (63.6%)",
+          "posicao_reciproca_media": "0.519"
+        },
+        "sem_documento_esperado": {
+          "casos": 6,
+          "nada_recuperado": 0
+        }
+      },
+      "reservado-gasto": {
+        "casos": 14,
+        "por_documento": {
+          "casos": 10,
+          "acerto_em_1": "4/10 (40.0%)",
+          "acerto_em_3": "5/10 (50.0%)",
+          "acerto_em_5": "8/10 (80.0%)",
+          "posicao_reciproca_media": "0.503"
+        },
+        "por_secao": {
+          "casos": 10,
+          "acerto_em_1": "2/10 (20.0%)",
+          "acerto_em_3": "3/10 (30.0%)",
+          "acerto_em_5": "4/10 (40.0%)",
+          "posicao_reciproca_media": "0.253"
+        },
+        "sem_documento_esperado": {
+          "casos": 4,
+          "nada_recuperado": 0
+        }
+      },
+      "area": {
+        "casos": 121,
+        "por_documento": {
+          "casos": 115,
+          "acerto_em_1": "44/115 (38.3%)",
+          "acerto_em_3": "85/115 (73.9%)",
+          "acerto_em_5": "96/115 (83.5%)",
+          "posicao_reciproca_media": "0.572"
+        },
+        "por_secao": {
+          "casos": 0
+        },
+        "sem_documento_esperado": {
+          "casos": 6,
+          "nada_recuperado": 0
+        }
+      },
+      "todos": {
+        "casos": 215,
+        "por_documento": {
+          "casos": 195,
+          "acerto_em_1": "88/195 (45.1%)",
+          "acerto_em_3": "148/195 (75.9%)",
+          "acerto_em_5": "164/195 (84.1%)",
+          "posicao_reciproca_media": "0.614"
+        },
+        "por_secao": {
+          "casos": 43,
+          "acerto_em_1": "17/43 (39.5%)",
+          "acerto_em_3": "22/43 (51.2%)",
+          "acerto_em_5": "25/43 (58.1%)",
+          "posicao_reciproca_media": "0.457"
+        },
+        "sem_documento_esperado": {
+          "casos": 20,
+          "nada_recuperado": 0
+        }
+      }
+    },
+    "distancia": {
+      "teto_de_producao": {
+        "trechos_do_documento_esperado": {
+          "n": 367,
+          "min": "0.183",
+          "p25": "0.398",
+          "mediana": "0.449",
+          "p75": "0.500",
+          "p90": "0.529",
+          "max": "0.671"
+        },
+        "outros_trechos": {
+          "n": 558,
+          "min": "0.219",
+          "p25": "0.417",
+          "mediana": "0.463",
+          "p75": "0.505",
+          "p90": "0.537",
+          "max": "0.722"
+        }
+      },
+      "sem_teto": {
+        "trechos_do_documento_esperado": {
+          "n": 374,
+          "min": "0.183",
+          "p25": "0.399",
+          "mediana": "0.450",
+          "p75": "0.501",
+          "p90": "0.537",
+          "max": "0.680"
+        },
+        "outros_trechos": {
+          "n": 626,
+          "min": "0.219",
+          "p25": "0.427",
+          "mediana": "0.476",
+          "p75": "0.528",
+          "p90": "0.591",
+          "max": "0.744"
+        }
+      }
+    }
+  },
+  "casos": [
+    {
+      "id": "A01",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.434387
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A02",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.376891
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A03",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.436905
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A04",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.359326
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A05",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.625732
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A06",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.344441
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A07",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.408563
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A08",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.300792
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A09",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.364704
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A10",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.34117
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A11",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.28927
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A12",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.331653
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A13",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.414857
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A14",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.385436
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A15",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.438954
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A16",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.313621
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A17",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 5,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.426636
+      },
+      "sem_teto": {
+        "documento": 5,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A18",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.382662
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A19",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.183383
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A20",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.399239
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A21",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.394803
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A22",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.491206
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A23",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.31236
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A24",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.353088
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A25",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.443375
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A26",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.324338
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A27",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.423238
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A28",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.282734
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A29",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.347791
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A30",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.304733
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A31",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": false,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.567125
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A32",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.4208
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A33",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": false,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.413663
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A34",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.468294
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A35",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.378057
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A36",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 4,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.516147
+      },
+      "sem_teto": {
+        "documento": 3,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A37",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.372054
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A38",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": false,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": null
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A39",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.44993
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A40",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": false,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": null
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A41",
+      "conjunto": "ajuste",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.472555
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R01",
+      "conjunto": "reservado",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": 5,
+        "trechos": 5,
+        "menor_distancia": 0.445983
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": 5,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R02",
+      "conjunto": "reservado",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": 1,
+        "trechos": 5,
+        "menor_distancia": 0.328429
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": 1,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R03",
+      "conjunto": "reservado",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.342373
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R04",
+      "conjunto": "reservado",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": 1,
+        "trechos": 5,
+        "menor_distancia": 0.376262
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": 1,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R05",
+      "conjunto": "reservado",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": 1,
+        "trechos": 5,
+        "menor_distancia": 0.319576
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": 1,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R06",
+      "conjunto": "reservado",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": 1,
+        "trechos": 5,
+        "menor_distancia": 0.392306
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": 1,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R07",
+      "conjunto": "reservado",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": 1,
+        "trechos": 5,
+        "menor_distancia": 0.450343
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": 1,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R08",
+      "conjunto": "reservado",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": 1,
+        "trechos": 5,
+        "menor_distancia": 0.307747
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": 1,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R09",
+      "conjunto": "reservado",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": 1,
+        "trechos": 5,
+        "menor_distancia": 0.388426
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": 1,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R10",
+      "conjunto": "reservado",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": 1,
+        "trechos": 5,
+        "menor_distancia": 0.409436
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": 1,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R11",
+      "conjunto": "reservado",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": 1,
+        "trechos": 5,
+        "menor_distancia": 0.333514
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": 1,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R12",
+      "conjunto": "reservado",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": 2,
+        "trechos": 5,
+        "menor_distancia": 0.396579
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": 2,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R13",
+      "conjunto": "reservado",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": 4,
+        "trechos": 5,
+        "menor_distancia": 0.407852
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": 4,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R14",
+      "conjunto": "reservado",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": 1,
+        "trechos": 5,
+        "menor_distancia": 0.337568
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": 1,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R15",
+      "conjunto": "reservado",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": 1,
+        "trechos": 5,
+        "menor_distancia": 0.228751
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": 1,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R16",
+      "conjunto": "reservado",
+      "tem_documento_esperado": false,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.411114
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R17",
+      "conjunto": "reservado",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.366324
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R24",
+      "conjunto": "reservado",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": 1,
+        "trechos": 5,
+        "menor_distancia": 0.472754
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": 1,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R29",
+      "conjunto": "reservado",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.517181
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R31",
+      "conjunto": "reservado",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": 3,
+        "trechos": 5,
+        "menor_distancia": 0.38076
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": 3,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R32",
+      "conjunto": "reservado",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.390134
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R33",
+      "conjunto": "reservado",
+      "tem_documento_esperado": false,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.361972
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R35",
+      "conjunto": "reservado",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 5,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.629157
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R36",
+      "conjunto": "reservado",
+      "tem_documento_esperado": false,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.543093
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R38",
+      "conjunto": "reservado",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": 1,
+        "trechos": 5,
+        "menor_distancia": 0.434727
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": 1,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R40",
+      "conjunto": "reservado",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 3,
+        "secao": 3,
+        "trechos": 5,
+        "menor_distancia": 0.399686
+      },
+      "sem_teto": {
+        "documento": 3,
+        "secao": 3,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R41",
+      "conjunto": "reservado",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 3,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.32267
+      },
+      "sem_teto": {
+        "documento": 3,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R42",
+      "conjunto": "reservado",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": 2,
+        "trechos": 5,
+        "menor_distancia": 0.438891
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": 2,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R43",
+      "conjunto": "reservado",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.441819
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R44",
+      "conjunto": "reservado",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.438356
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R45",
+      "conjunto": "reservado",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.413619
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R46",
+      "conjunto": "reservado",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": 1,
+        "trechos": 5,
+        "menor_distancia": 0.420152
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": 1,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R47",
+      "conjunto": "reservado",
+      "tem_documento_esperado": false,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": null
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R48",
+      "conjunto": "reservado",
+      "tem_documento_esperado": false,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.591516
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R49",
+      "conjunto": "reservado",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.433499
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R50",
+      "conjunto": "reservado",
+      "tem_documento_esperado": false,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.681114
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R51",
+      "conjunto": "reservado",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": 1,
+        "trechos": 5,
+        "menor_distancia": 0.484568
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": 1,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R52",
+      "conjunto": "reservado",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.478176
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R53",
+      "conjunto": "reservado",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 4,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.386168
+      },
+      "sem_teto": {
+        "documento": 4,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R18",
+      "conjunto": "reservado-gasto",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 4,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.428746
+      },
+      "sem_teto": {
+        "documento": 4,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R19",
+      "conjunto": "reservado-gasto",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 4,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.404818
+      },
+      "sem_teto": {
+        "documento": 4,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R20",
+      "conjunto": "reservado-gasto",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": 1,
+        "trechos": 5,
+        "menor_distancia": 0.390775
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": 1,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R21",
+      "conjunto": "reservado-gasto",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 3,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.486025
+      },
+      "sem_teto": {
+        "documento": 3,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R22",
+      "conjunto": "reservado-gasto",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 5,
+        "secao": 5,
+        "trechos": 5,
+        "menor_distancia": 0.455501
+      },
+      "sem_teto": {
+        "documento": 5,
+        "secao": 5,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R23",
+      "conjunto": "reservado-gasto",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.343062
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R25",
+      "conjunto": "reservado-gasto",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": 1,
+        "trechos": 5,
+        "menor_distancia": 0.449343
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": 1,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R26",
+      "conjunto": "reservado-gasto",
+      "tem_documento_esperado": false,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 0,
+        "menor_distancia": null
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R27",
+      "conjunto": "reservado-gasto",
+      "tem_documento_esperado": false,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.598669
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R28",
+      "conjunto": "reservado-gasto",
+      "tem_documento_esperado": false,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.560553
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R30",
+      "conjunto": "reservado-gasto",
+      "tem_documento_esperado": false,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 0,
+        "menor_distancia": null
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R34",
+      "conjunto": "reservado-gasto",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.503776
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R37",
+      "conjunto": "reservado-gasto",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.465783
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "R39",
+      "conjunto": "reservado-gasto",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": 3,
+        "trechos": 5,
+        "menor_distancia": 0.398243
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": 3,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A1",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.380214
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A2",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 4,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.335844
+      },
+      "sem_teto": {
+        "documento": 4,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A4",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.431717
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A5",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.404399
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A6",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.329471
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A7",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.218615
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A8",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.300664
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A9",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.353572
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A10",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.428429
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A11",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.392484
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A13",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.501731
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A14",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 5,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.460749
+      },
+      "sem_teto": {
+        "documento": 3,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A15",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.458257
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A16",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 3,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.544476
+      },
+      "sem_teto": {
+        "documento": 4,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A17",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.345901
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A19",
+      "conjunto": "area",
+      "tem_documento_esperado": false,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.335208
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "A23",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.481254
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "B2",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.441007
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "B4",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.409399
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "B6",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.382316
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "B7",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.383491
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "B8",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.405044
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "B9",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.42708
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "B10",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 5,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.476537
+      },
+      "sem_teto": {
+        "documento": 5,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "B11",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 4,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.363159
+      },
+      "sem_teto": {
+        "documento": 4,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "B12",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 3,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.389487
+      },
+      "sem_teto": {
+        "documento": 3,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "B13",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.405155
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "B14",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 3,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.341002
+      },
+      "sem_teto": {
+        "documento": 3,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "B15",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.440066
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "B16",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.315617
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "B17",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.348669
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "B18",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.461489
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "B19",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.350092
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "B20",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.381705
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "B21",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.443018
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "C2",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.462576
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "C4",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.315707
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "C5",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.232045
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "C7",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.253729
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "C8",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.441483
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "C9",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.424382
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "C10",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.447274
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "C11",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.371602
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "C12",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.445142
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "C14",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 4,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.405841
+      },
+      "sem_teto": {
+        "documento": 4,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "C15",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.534754
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "C16",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 3,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.294507
+      },
+      "sem_teto": {
+        "documento": 3,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "C17",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.403582
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "C18",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.331667
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "C19",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.440763
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "C20",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.470526
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "C21",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.413322
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "C22",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.442563
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "D3",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.353439
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "D5",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 4,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.325311
+      },
+      "sem_teto": {
+        "documento": 4,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "D6",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.431073
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "D7",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.448341
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "D8",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.381075
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "D11",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 3,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.431111
+      },
+      "sem_teto": {
+        "documento": 3,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "D12",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.405306
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "D14",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 5,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.409774
+      },
+      "sem_teto": {
+        "documento": 5,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "D15",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 4,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.482104
+      },
+      "sem_teto": {
+        "documento": 4,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "D16",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.400399
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "D17",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.341739
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "D18",
+      "conjunto": "area",
+      "tem_documento_esperado": false,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.578103
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "D19",
+      "conjunto": "area",
+      "tem_documento_esperado": false,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.451156
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "D20",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.45321
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "D22",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.328167
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "E3",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.229486
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "E5",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.392527
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "E6",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 3,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.283138
+      },
+      "sem_teto": {
+        "documento": 3,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "E7",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.477878
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "E8",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.356581
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "E9",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.472166
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "E10",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.37254
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "E12",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.53689
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "E14",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 4,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.439534
+      },
+      "sem_teto": {
+        "documento": 4,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "E16",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.384041
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "E17",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.506393
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "E18",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.483656
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "E19",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.393343
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "E20",
+      "conjunto": "area",
+      "tem_documento_esperado": false,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.516445
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "E21",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.389897
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "E22",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.470908
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "E23",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.407621
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "F1",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.373167
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "F4",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.28926
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "F5",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.362369
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "F6",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.485192
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "F8",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.392309
+      },
+      "sem_teto": {
+        "documento": 3,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "F9",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.442494
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "F10",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.458082
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "F11",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.359816
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "F12",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.346002
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "F13",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.473506
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "F15",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.321974
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "F16",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.346606
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "F17",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.389187
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "F18",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.321891
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "F19",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.366324
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "F20",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.353643
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "F21",
+      "conjunto": "area",
+      "tem_documento_esperado": false,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.401572
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "F22",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.523047
+      },
+      "sem_teto": {
+        "documento": 4,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "F23",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.431754
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "F24",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.377261
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "G2",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.329248
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "G3",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 5,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.294083
+      },
+      "sem_teto": {
+        "documento": 5,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "G4",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.40493
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "G5",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.353891
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "G6",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.493395
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "G8",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 4,
+        "menor_distancia": 0.670715
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "G11",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 3,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.530197
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "G14",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.370953
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "G15",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 3,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.459162
+      },
+      "sem_teto": {
+        "documento": 3,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "G16",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.258565
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "G17",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 5,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": null
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "G18",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.355092
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "G20",
+      "conjunto": "area",
+      "tem_documento_esperado": false,
+      "teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.72183
+      },
+      "sem_teto": {
+        "documento": null,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "G22",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.364873
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "G23",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.457945
+      },
+      "sem_teto": {
+        "documento": 1,
+        "secao": null,
+        "trechos": 5
+      }
+    },
+    {
+      "id": "G24",
+      "conjunto": "area",
+      "tem_documento_esperado": true,
+      "teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5,
+        "menor_distancia": 0.411481
+      },
+      "sem_teto": {
+        "documento": 2,
+        "secao": null,
+        "trechos": 5
+      }
+    }
+  ]
+}

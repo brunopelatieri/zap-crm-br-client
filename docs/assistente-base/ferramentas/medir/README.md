@@ -78,3 +78,5 @@ Três scripts à parte do placar de prompt. Resultados e modo de usar em [`../..
 | `observar-stream.mjs` | Mostra quando cada pedaço de uma resposta HTTP chega e diz se ela veio aos poucos ou de uma vez | Uma URL com stream |
 
 O conjunto reservado guarda os casos gastos no bloco `aposentados` de `avaliacao/reservado.json`: `montar.mjs` e o placar leem só `casos`; `linha-de-base.mjs` lê os dois, em grupos separados.
+
+A linha de base medida na busca real em 2026-12-24 está em `avaliacao/linha-de-base-2026-12-24.json` (posição do documento e da seção esperados, caso a caso, com e sem o teto de distância). Depois de uma mudança na recuperação, rode `--real` de novo e compare caso a caso com esse arquivo. A saída completa de `--real` traz o texto dos trechos e fica fora do repositório.

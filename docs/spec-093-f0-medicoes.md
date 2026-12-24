@@ -13,16 +13,16 @@
 | #   | Entrega                          | Resultado                                                                                                                                                                                                 |
 | --- | -------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1   | Ratificação de E-1 a E-22        | **Feita.** As 22 decisões foram ratificadas pelo mantenedor em 2026-12-24. A E-2 ganhou um refinamento (§1)                                                                                               |
-| 2   | PD-2, estado em produção         | **Medido.** O Assistente está ligado para clientes em cinco planos, mas a base de conhecimento está vazia e o prompt do console está em branco (§2)                                                       |
-| 3   | Linha de base da recuperação     | **Não medida na busca real.** A base não está carregada no `vn`, então não há o que buscar. Ficaram prontos o script, a contagem de casos e de fatias e uma referência provisória só por palavras (§3)    |
+| 2   | PD-2, estado em produção         | **Medido.** O Assistente estava ligado para clientes em cinco planos, com a base vazia e o prompt do console em branco (§2). **A base foi carregada no mesmo dia** (46 documentos, 950 fatias, §2.5); o prompt continua em branco |
+| 3   | Linha de base da recuperação     | **Medida na busca real.** Acerto em 5 por documento: 83,1% no conjunto inteiro e 81,8% no reservado; por seção, 63,6% no reservado. A distância não separa trecho certo de errado. Acerto em 20 não sai pelo endpoint (§3)                    |
 | 4   | Stream real do OpenRouter        | **Capturado.** 14 capturas reais (7 cenários, com o modelo de produção e com o Haiku 5.5), em `docs/spec-093-f0-fixtures/`. O uso vem sem pedir e o fim vem em dois eventos (§4)                                                                                                   |
 | 5   | Ramo de teste com `assistant-ui` | **Medido.** O build com webpack passa sem ajuste; cerca de 150 KB comprimidos, só para quem abre o Assistente; o CLI do registro não sobrescreve `src/components/ui/`, mas reescreve o `package.json` (§5) |
 | 6   | PD-9, stream atrás do Traefik    | **Medido em ambiente local e lido em produção.** A compressão do Next não segura o stream, e o roteador do ZAP no Traefik não tem compressão nem buffering. O teste de ponta a ponta fica para a F1, com roteiro pronto (§6) |
 | 7   | Os 14 casos gastos               | **Trocados** por R40 a R53 em `avaliacao/reservado.json`, por decisão do mantenedor (§7)                                                                                                                  |
 
-**A F0 não está fechada.** Falta uma medição, e ela depende do mantenedor: a linha de base da recuperação, que precisa da base carregada em produção e de uma chave de plataforma. A lista completa está no §9.
+**A F0 está entregue.** Cada medição pedida tem número ou, onde não deu, o motivo. Ficam para a F1 duas coisas que dependem de código: o acerto em 20 na busca real (§3.5) e o teste de ponta a ponta do stream atrás do Traefik (§6.2). A lista completa está no §9.
 
-**O achado que pede decisão antes de qualquer fase:** o Assistente está no ar para clientes sem base de conhecimento e sem prompt (§2.4).
+**O que segue pedindo ação do mantenedor:** o Assistente está no ar com a base carregada, mas **sem o prompt do proprietário**, e duas chaves coladas na conversa precisam ser revogadas (§2.5 e §9).
 
 ---
 
@@ -108,20 +108,37 @@ O modelo em produção não é o Claude Haiku 5.5 que a SPEC 091 registrou como 
 | Documentos | **0**   | 46                                            |
 | Fatias     | **0**   | 950 (§3.2)                                    |
 
-**A base não está carregada.** As duas tabelas estão vazias.
+**A base não estava carregada** quando esta leitura foi feita: as duas tabelas estavam vazias. Foi carregada no mesmo dia (§2.5).
 
 ### 2.4 O que isso significa
 
-O Assistente está no ar para clientes sem nenhum guia e sem o prompt do proprietário. Em cada pergunta a busca não devolve trecho algum, e o modelo responde só com o roteiro fixo do código (`compose.ts`). Na melhor hipótese ele encaminha ao suporte quase tudo; na pior, responde de memória sobre um produto que não conhece. Nos dois casos a pergunta gasta a quota do cliente.
+Esta seção descreve o estado lido de manhã, antes da carga do §2.5. O Assistente estava no ar para clientes sem nenhum guia e sem o prompt do proprietário. Em cada pergunta a busca não devolve trecho algum, e o modelo responde só com o roteiro fixo do código (`compose.ts`). Na melhor hipótese ele encaminha ao suporte quase tudo; na pior, responde de memória sobre um produto que não conhece. Nos dois casos a pergunta gasta a quota do cliente.
 
 Não foi lido quantas conversas já aconteceram: as tabelas de conversa e de uso ficaram fora da autorização desta leitura.
 
-Há duas saídas, e a escolha é do mantenedor:
+Havia duas saídas, e o mantenedor escolheu a primeira (a base foi carregada; o prompt segue por colar):
 
 1. **Carregar a base e colar o prompt agora** (roteiro no [`README.md`](./assistente-base/README.md) da base, com `ferramentas/carregar-base.mjs`). É também o que destrava a linha de base (§3.4).
 2. **Desligar o Assistente no console** até a base estar carregada.
 
 A SPEC previa este caso na PD-2: se o Assistente estivesse ligado, a F0 também fecharia o que a SPEC 091 deixou, que é a base carregada e a avaliação com o modelo de produção. As duas coisas continuam abertas (§9).
+
+### 2.5 Carga da base (feita em 2026-12-24, depois da leitura acima)
+
+O mantenedor escolheu carregar a base e forneceu uma chave de plataforma para isso. A carga foi feita pela API de plataforma, com `ferramentas/carregar-base.mjs`, que só cria e atualiza e nunca apaga.
+
+| Passo                                                                            | Resultado                                                                                                                         |
+| -------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Correção F4B-1 em produção (exigida pelo roteiro antes de usar chave de escrita) | **Confirmada**: `PATCH /assistant` com `{"__proto__":{}}` respondeu 400 "Unknown field '__proto__'". Nada foi alterado pela sonda |
+| Simulação                                                                        | 46 a criar, 0 a atualizar, 0 com falha                                                                                            |
+| Carga (`--aplicar`)                                                              | 46 criados, 0 com falha                                                                                                           |
+| Indexação, lida pela API                                                         | **46 documentos em "pronto", 950 fatias, 0 erros**. É o mesmo número de fatias medido no repositório (§3.2)                       |
+
+Três coisas que a carga **não** resolve e que seguem com o mantenedor:
+
+1. **O prompt do console continua vazio.** A carga não mexe nele. O texto medido está em `docs/assistente-base/prompt/prompt-sistema.txt`.
+2. **"Não deixar os provedores guardarem os prompts" está desligado** em produção (`denyDataCollection: false`, lido pela API). O `README.md` da base recomenda ligado.
+3. **A chave de plataforma usada tem mais escopo do que a carga pedia** (passou numa rota que exige `platform:assistant:config`) e foi colada na conversa. Precisa ser revogada em `/admin/settings`.
 
 ---
 
@@ -178,17 +195,54 @@ Os 14 casos novos do reservado (§7) são mais difíceis para a busca por palavr
 
 ### 3.4 Busca real
 
-**Não medida.** A medição parou onde a tarefa mandava parar: a base não está carregada em produção (§2.3). Com zero documentos, o endpoint de busca responde `knowledge_empty` para qualquer pergunta, e o script aborta nesse caso para não gravar uma linha de base falsa.
+**Medida em 2026-12-24**, depois da carga da base (§2.5): 46 documentos, 950 fatias, pelo `POST /api/platform/v1/assistant/knowledge/search` de produção, plano `professional`, 5 trechos por consulta. Foram 430 consultas, sem nenhum erro: os 215 casos com o teto de distância de produção (0,55) e os mesmos 215 sem teto (`max_distance: 2`). O resultado caso a caso está em [`avaliacao/linha-de-base-2026-12-24.json`](./assistente-base/avaliacao/linha-de-base-2026-12-24.json), para comparar depois de cada mudança.
 
-Por isso não existem ainda, para a busca do produto: acerto em 5, posição recíproca média, medição por seção nem a distribuição de distância (que serve para recalibrar o teto de 0,55, R-3 do §5.10).
+**Por documento, com o teto de produção** (o que o Assistente usa hoje):
 
-O que falta, nesta ordem:
+| Conjunto     | Casos | Acerto em 1 | Acerto em 3  | Acerto em 5      | Posição recíproca média |
+| ------------ | ----- | ----------- | ------------ | ---------------- | ----------------------- |
+| Ajuste       | 37    | 21 (56,8%)  | 30 (81,1%)   | 32 (86,5%)       | 0,701                   |
+| Reservado    | 33    | 19 (57,6%)  | 25 (75,8%)   | 27 (81,8%)       | 0,670                   |
+| Aposentados  | 10    | 4 (40,0%)   | 5 (50,0%)    | 8 (80,0%)        | 0,503                   |
+| Por área     | 115   | 42 (36,5%)  | 84 (73,0%)   | 95 (82,6%)       | 0,558                   |
+| **Todos**    | 195   | 86 (44,1%)  | 144 (73,8%)  | **162 (83,1%)**  | **0,601**               |
 
-1. **Carregar os 46 documentos no `vn`** (decisão e ação do mantenedor, §2.4). Conferir depois que são 46 documentos indexados e cerca de 950 fatias.
-2. **Uma chave de plataforma** com o escopo `platform:assistant:read`, definida no ambiente de um terminal (`ZAPCRM_URL` e `ZAPCRM_PLATFORM_KEY`). O script não lê `.env*`.
-3. Rodar o comando do §3.6. Leva cerca de 16 minutos e gasta 430 embeddings.
+**Por seção** (só os conjuntos que têm a seção esperada):
 
-O script está pronto e foi exercitado até a chamada de rede: lê os 215 casos, monta a consulta com a função do produto (`buildRetrievalQuery`, as três últimas mensagens da pessoa) e compara o resultado com o documento e a seção esperados.
+| Conjunto     | Casos | Acerto em 1 | Acerto em 3 | Acerto em 5     | Posição recíproca média |
+| ------------ | ----- | ----------- | ----------- | --------------- | ----------------------- |
+| Reservado    | 33    | 15 (45,5%)  | 19 (57,6%)  | **21 (63,6%)**  | 0,519                   |
+| Aposentados  | 10    | 2 (20,0%)   | 3 (30,0%)   | 4 (40,0%)       | 0,253                   |
+| Todos        | 43    | 17 (39,5%)  | 22 (51,2%)  | 25 (58,1%)      | 0,457                   |
+
+**Sem o teto de distância:** acerto em 5 por documento de 164 em 195 (84,1%), posição recíproca média de 0,614. No reservado nada muda (27 de 33 por documento, 21 de 33 por seção).
+
+**Distância dos trechos devolvidos** (só os que têm distância; os que entram apenas pela busca por palavras não têm):
+
+| Rodada    | Trechos                  | Quantos | Mínimo | p25   | Mediana | p75   | p90   | Máximo |
+| --------- | ------------------------ | ------- | ------ | ----- | ------- | ----- | ----- | ------ |
+| Com teto  | Do documento esperado    | 367     | 0,183  | 0,398 | 0,449   | 0,500 | 0,529 | 0,671  |
+| Com teto  | De outros documentos     | 558     | 0,219  | 0,417 | 0,463   | 0,505 | 0,537 | 0,722  |
+| Sem teto  | Do documento esperado    | 374     | 0,183  | 0,399 | 0,450   | 0,501 | 0,537 | 0,680  |
+| Sem teto  | De outros documentos     | 626     | 0,219  | 0,427 | 0,476   | 0,528 | 0,591 | 0,744  |
+
+**O que os números dizem**
+
+1. **A busca real acerta mais que a busca só por palavras.** Acerto em 5 por documento: 83,1% contra 70,8% da simulada (§3.3). A parte semântica fecha 12 dos 20 pontos que separavam o acerto em 5 do acerto em 20 na simulada. No primeiro trecho certo de cada caso, 144 vieram pelas duas buscas juntas, 10 só pela de palavras e 8 só pela semântica.
+2. **Em um caso a cada seis o documento certo não chega ao prompt** (33 de 195). Esse é o espaço que as técnicas R-1 a R-7 disputam.
+3. **A distância não separa o trecho certo do errado.** As duas distribuições quase coincidem: mediana de 0,449 para o documento esperado e 0,463 para os outros. Recalibrar o teto (R-3) tem pouco a ganhar: qualquer valor que corte os errados corta os certos junto.
+4. **O teto de 0,55 quase não filtra e quase não custa.** Tirá-lo recupera 2 casos (A05 e F22), 1 ponto. Ele só vale para a parte semântica: com o teto ligado, 35 trechos com distância acima de 0,55 entraram assim mesmo, pela busca por palavras.
+5. **"Nada recuperado" não serve de sinal de pergunta fora do escopo.** Nos 20 casos sem documento esperado (cumprimento, fora do escopo, pedido de pessoa, segurança), a busca devolveu 5 trechos em 18. Só "oi" e "obrigada!!" voltaram vazios. Quem decide não responder é o modelo, não a busca. Há algum sinal na distância do primeiro trecho (mediana de 0,54 nesses casos contra 0,41 nos demais), mas com sobreposição grande: "fora do escopo" chega a 0,34.
+6. **Acertar o documento não é acertar a seção.** No reservado, 27 de 33 acertam o documento e 21 acertam a seção. Em 6 casos o documento certo veio, mas por outro trecho dele.
+
+**Limites desta medida**
+
+- **O rótulo é um documento só, e a base repete assunto.** Os arquivos `faq-*` e os guias vizinhos tratam dos mesmos temas. No R44, por exemplo, o esperado era o guia de planos e cotas e veio "Equipe, papéis e convites", que também fala de convite. A medida conta como erro; se a resposta sai certa, só o placar com juiz diz. O número do reservado tende a ficar abaixo do real.
+- **Reservado tem 33 casos com documento.** Cada caso vale 3 pontos percentuais, que é exatamente o limiar do critério de entrada do §5.10. Uma técnica "entra" ou "não entra" por um único caso. Vale julgar também pelo conjunto inteiro (195 casos, 83,1%) e pelo resultado caso a caso.
+- **Acerto em 20 continua sem medida real** (§3.5).
+- É a busca de um dia, num plano (`professional`), com os embeddings configurados em produção (OpenAI). Não mede resposta, só recuperação.
+
+**Linha de base a bater (§5.10):** no reservado, **27 de 33 (81,8%)** em acerto em 5 por documento e 21 de 33 (63,6%) por seção; no conjunto inteiro, 162 de 195 (83,1%) e posição recíproca média de 0,601.
 
 ### 3.5 Limite encontrado: o endpoint devolve só 5 trechos
 
@@ -199,7 +253,7 @@ Isso importa porque o critério do §5.10 para avaliar R-6 e R-7 é justamente a
 1. **Parâmetro opcional `k` no endpoint de teste**, de 1 a 20, com padrão 5. É uma mudança pequena em `src/` e na documentação da API de plataforma, e deixa a medição reproduzível por qualquer chave de leitura. É a recomendada.
 2. **Consulta direta à RPC** `match_platform_kb_hybrid`, rodada pelo mantenedor. Não muda código, mas exige a chave de serviço e calcular o embedding por fora.
 
-Até lá, a única medida de acerto em 20 é a da busca simulada (§3.3).
+Até lá, a única medida de acerto em 20 é a da busca simulada (§3.3): 90,8%, contra 83,1% de acerto em 5 na busca real. Se o acerto em 20 real ficar perto disso, a diferença não chega aos 10 pontos que o critério pede para avaliar R-6 e R-7. É um indício, não uma medida.
 
 ### 3.6 Como reproduzir
 
@@ -535,15 +589,15 @@ Uma oitava correção veio da PD-2 e também foi aplicada: a linha do §3.1 que 
 
 ---
 
-## 9. O que falta para fechar a F0
+## 9. O que ficou pendente depois da F0
 
-Em ordem de dependência. Os itens 1 a 4 são do mantenedor; sem eles a F1 pode começar, mas sem linha de base nenhuma mudança de recuperação (F4) pode ser julgada.
+Os itens 1 a 4 fecharam nesta fase; o que sobra deles está na própria linha. Os demais são da F1 em diante.
 
 | #   | O que falta                                                                                                   | Quem          | Destrava                                                    |
 | --- | ------------------------------------------------------------------------------------------------------------- | ------------- | ----------------------------------------------------------- |
-| 1   | **Decidir o que fazer com o Assistente no ar sem base** (§2.4): carregar a base e o prompt agora, ou desligar | Mantenedor    | Deixa de gastar a quota do cliente com respostas sem guia   |
-| 2   | Carregar os 46 documentos e colar o prompt no console (`README.md` da base, `carregar-base.mjs`)              | Mantenedor    | Linha de base (§3.4) e avaliação com o modelo de produção   |
-| 3   | Chave de plataforma com `platform:assistant:read` no ambiente de um terminal; rodar o comando do §3.6          | Mantenedor, depois o agente | Acerto em 5, posição recíproca e distância na busca real |
+| 1   | ~~Decidir o que fazer com o Assistente no ar sem base~~ **Decidido em 2026-12-24: carregar** (§2.5)            | —             | —                                                           |
+| 2   | ~~Carregar os 46 documentos~~ **Feito** (§2.5). **Falta: colar o prompt no console** (`prompt/prompt-sistema.txt`), ligar "não deixar os provedores guardarem os prompts" e **revogar a chave de plataforma** usada na carga | Mantenedor    | Avaliação com o modelo de produção (item 8)                 |
+| 3   | ~~Linha de base na busca real~~ **Medida em 2026-12-24** (§3.4)                                                | —             | —                                                           |
 | 4   | ~~Captura do stream do OpenRouter~~ **Feita em 2026-12-24** (§4). Falta só apagar no painel do OpenRouter a chave usada | Mantenedor | —                                                           |
 | 5   | Acerto em 20 na busca real: escolher entre o parâmetro `k` no endpoint de teste e a consulta direta (§3.5)     | F1            | Critério de R-6 e R-7 do §5.10                              |
 | 6   | Teste de ponta a ponta do stream atrás do Traefik (roteiro no §6.2)                                           | F1            | Fecha a PD-9                                                |

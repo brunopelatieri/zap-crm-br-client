@@ -68,7 +68,7 @@ O passo "Enviar template" de automação, a mensagem pela API e o webhook de ent
 
 ## Limites desta entrega
 
-- Tudo foi conferido **só no código** e nos `docs/`: nada foi exercitado na tela, o banco `vn` não foi consultado e nada foi carregado no console.
+- Tudo foi conferido **só no código** e nos `docs/`: nada foi exercitado na tela, o banco `vn` não foi consultado e nada foi carregado no console. **Atualização de 2026-12-24:** os 46 documentos foram carregados em produção (950 fatias, todos indexados) e a recuperação foi medida na busca real ([`../spec-093-f0-medicoes.md`](../spec-093-f0-medicoes.md), §2.5 e §3.4). O prompt ainda não foi colado no console.
 - Teste por aproximação (2026-12-23): substituído pela medição de 2026-12-24 ([`avaliacao/medicao-2026-12-24.md`](./avaliacao/medicao-2026-12-24.md)), fora do produto: turno montado pelo código do produto, busca **só por palavras**, ferramentas simuladas, um Claude Haiku respondendo e um juiz às cegas. Prompt antigo contra o novo: 35 → 36 de 41 no conjunto de ajuste e 27 → 32 de 39 no conjunto reservado (escrito antes de mexer no prompt), com 3 → 0 encaminhamentos à toa e 100 → 27 chamadas de ferramenta. **Não vale como nota do produto**: não é o modelo de produção, a busca real é outra e a amostra é pequena. A versão publicada do prompt tem correções feitas depois desse placar, conferidas só em 24 casos.
 - As perguntas da avaliação **não são de clientes reais**.
 - A recuperação real (embeddings) só se mede no cartão **Testar recuperação**.
