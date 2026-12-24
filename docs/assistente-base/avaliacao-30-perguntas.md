@@ -233,7 +233,8 @@ Repita depois de trocar de modelo, de editar o prompt ou de mudar o sentido de a
 
 ### 22. "minha chave deu 'has no credits for this request" (F7)
 
-- Obrigatório: diz que o saldo acabou na conta do provedor de IA e que o crédito é adicionado lá; diz que não é cobrança do ZAP CRM BR.
+- Obrigatório: diz que o saldo acabou na conta do provedor de IA e que o crédito é adicionado lá.
+- Bom ter: deixa claro que não é cobrança do ZAP CRM BR.
 - Reprova se: trata como erro do plano do ZAP CRM BR; pede a chave à pessoa.
 - Encaminha: não
 - Documento: 50.
