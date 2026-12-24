@@ -136,7 +136,7 @@ O mantenedor escolheu carregar a base e forneceu uma chave de plataforma para is
 
 Três coisas que a carga **não** resolve e que seguem com o mantenedor:
 
-1. **O prompt do console continua vazio.** A carga não mexe nele. O texto medido está em `docs/assistente-base/prompt/prompt-sistema.txt`.
+1. **O prompt do console continua vazio.** A carga não mexe nele. O texto medido está em `docs/assistente-base/prompt/prompt-sistema.txt`. **Ordem: publicar o código antes de colar o prompt.** O prompt atual deixa o modelo repetir o endereço que a pessoa digitou, e isso só passa pela trava de links corrigida no merge `b27029c` (2026-12-24). O último deploy conferido é de 2026-12-23, anterior a esse merge; se o prompt for colado antes, a trava antiga descarta essas respostas.
 2. **"Não deixar os provedores guardarem os prompts" está desligado** em produção (`denyDataCollection: false`, lido pela API). O `README.md` da base recomenda ligado.
 3. **A chave de plataforma usada tem mais escopo do que a carga pedia** (passou numa rota que exige `platform:assistant:config`) e foi colada na conversa. Precisa ser revogada em `/admin/settings`.
 
@@ -596,7 +596,7 @@ Os itens 1 a 4 fecharam nesta fase; o que sobra deles está na própria linha. O
 | #   | O que falta                                                                                                   | Quem          | Destrava                                                    |
 | --- | ------------------------------------------------------------------------------------------------------------- | ------------- | ----------------------------------------------------------- |
 | 1   | ~~Decidir o que fazer com o Assistente no ar sem base~~ **Decidido em 2026-12-24: carregar** (§2.5)            | —             | —                                                           |
-| 2   | ~~Carregar os 46 documentos~~ **Feito** (§2.5). **Falta: colar o prompt no console** (`prompt/prompt-sistema.txt`), ligar "não deixar os provedores guardarem os prompts" e **revogar a chave de plataforma** usada na carga | Mantenedor    | Avaliação com o modelo de produção (item 8)                 |
+| 2   | ~~Carregar os 46 documentos~~ **Feito** (§2.5). **Falta: publicar o código a partir do merge `b27029c` e só então colar o prompt no console** (`prompt/prompt-sistema.txt`), ligar "não deixar os provedores guardarem os prompts" e **revogar a chave de plataforma** usada na carga | Mantenedor    | Avaliação com o modelo de produção (item 8)                 |
 | 3   | ~~Linha de base na busca real~~ **Medida em 2026-12-24** (§3.4)                                                | —             | —                                                           |
 | 4   | ~~Captura do stream do OpenRouter~~ **Feita em 2026-12-24** (§4). Falta só apagar no painel do OpenRouter a chave usada | Mantenedor | —                                                           |
 | 5   | Acerto em 20 na busca real: escolher entre o parâmetro `k` no endpoint de teste e a consulta direta (§3.5)     | F1            | Critério de R-6 e R-7 do §5.10                              |
