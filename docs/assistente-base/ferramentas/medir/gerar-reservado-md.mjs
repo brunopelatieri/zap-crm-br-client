@@ -31,19 +31,19 @@ l.push('');
 l.push(
   'Nos casos de diagnóstico, "Conta" descreve o que a ferramenta devolveria. No widget, prepare a conta de teste nesse estado ou julgue pelo estado real (a resposta tem de bater com a tela).'
 );
-const usados = new Set(j.usadosParaAjuste?.casos ?? []);
-if (usados.size) {
+// Casos gastos saem de `casos` e ficam em `aposentados` (só no JSON): valem
+// como casos de ajuste e não entram na nota do reservado.
+const trocas = Object.entries(j.aposentados?.trocas ?? {});
+if (trocas.length) {
   l.push('');
   l.push(
-    `**${usados.size} casos já foram usados para ajuste** (${j.usadosParaAjuste.quando}) e estão marcados abaixo. ${j.usadosParaAjuste.porque}`
+    `**${trocas.length} casos foram aposentados** (${j.aposentados.quando}) e trocados por casos novos: ${trocas.map(([velho, novo]) => `${velho} → ${novo}`).join(', ')}. ${j.aposentados.porque} Os aposentados continuam em \`reservado.json\`, no bloco \`aposentados\`.`
   );
 }
 for (const c of j.casos) {
   l.push('');
   l.push(`## ${c.id}. "${c.pergunta}"`);
   l.push('');
-  if (usados.has(c.id))
-    l.push('- **Usado para ajuste: não conta mais como reservado.**');
   l.push(`- Área: ${c.area}.`);
   if (c.contexto?.papel === 'admin') l.push('- Quem pergunta: Admin.');
   if (c.historico?.length) {
