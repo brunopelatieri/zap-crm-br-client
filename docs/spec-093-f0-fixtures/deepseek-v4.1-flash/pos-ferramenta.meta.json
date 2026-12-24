@@ -1,0 +1,98 @@
+{
+  "capturado_em": "2026-12-24T12:30:59.357Z",
+  "requisicao": {
+    "model": "deepseek/deepseek-v4.1-flash",
+    "max_tokens": 400,
+    "provider": {
+      "data_collection": "deny"
+    },
+    "reasoning": {
+      "enabled": false
+    },
+    "stream": true,
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are the help assistant of a CRM product. Answer in Brazilian Portuguese, plain text, at most three short lines."
+      },
+      {
+        "role": "user",
+        "content": "Use the search_knowledge tool to look up \"template rejeitado\" before answering. Do not write anything before calling it."
+      },
+      {
+        "role": "assistant",
+        "content": null,
+        "tool_calls": [
+          {
+            "id": "call-f21d9832-cc93-4761-9fc5-490890964ea4",
+            "type": "function",
+            "function": {
+              "name": "search_knowledge",
+              "arguments": "{\"query\":\"template rejeitado\"}"
+            }
+          }
+        ]
+      },
+      {
+        "role": "tool",
+        "tool_call_id": "call-f21d9832-cc93-4761-9fc5-490890964ea4",
+        "content": "<knowledge_excerpt title=\"Templates\">Template rejeitado: clique em \"Reenviar\", ajuste o texto e use \"Salvar e reenviar\".</knowledge_excerpt>"
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "search_knowledge",
+          "description": "Search the product guides. Returns excerpts.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string",
+                "description": "What to look for"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    ],
+    "tool_choice": "auto",
+    "usage": {
+      "include": true
+    }
+  },
+  "status": 200,
+  "cabecalhos": {
+    "content-type": "text/event-stream",
+    "cache-control": "no-cache",
+    "transfer-encoding": "chunked"
+  },
+  "total_ms": 904,
+  "pedacos": [
+    {
+      "ms": 791,
+      "bytes": 288
+    },
+    {
+      "ms": 904,
+      "bytes": 301
+    },
+    {
+      "ms": 904,
+      "bytes": 1364
+    },
+    {
+      "ms": 904,
+      "bytes": 3
+    },
+    {
+      "ms": 904,
+      "bytes": 14
+    }
+  ]
+}

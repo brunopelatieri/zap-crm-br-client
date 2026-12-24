@@ -1,0 +1,87 @@
+{
+  "capturado_em": "2026-12-24T12:31:04.094Z",
+  "requisicao": {
+    "model": "anthropic/claude-haiku-5.5",
+    "max_tokens": 400,
+    "provider": {
+      "data_collection": "deny"
+    },
+    "reasoning": {
+      "enabled": false
+    },
+    "stream": true,
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are the help assistant of a CRM product. Answer in Brazilian Portuguese, plain text, at most three short lines."
+      },
+      {
+        "role": "user",
+        "content": "First write one short sentence saying you will check the guides. Then, in the same turn, call search_knowledge with the query \"disparo agendado não saiu\"."
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "search_knowledge",
+          "description": "Search the product guides. Returns excerpts.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string",
+                "description": "What to look for"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    ],
+    "tool_choice": "auto",
+    "usage": {
+      "include": true
+    }
+  },
+  "status": 200,
+  "cabecalhos": {
+    "content-type": "text/event-stream",
+    "cache-control": "no-cache",
+    "transfer-encoding": "chunked"
+  },
+  "total_ms": 806,
+  "pedacos": [
+    {
+      "ms": 527,
+      "bytes": 295
+    },
+    {
+      "ms": 623,
+      "bytes": 301
+    },
+    {
+      "ms": 623,
+      "bytes": 614
+    },
+    {
+      "ms": 689,
+      "bytes": 784
+    },
+    {
+      "ms": 806,
+      "bytes": 372
+    },
+    {
+      "ms": 806,
+      "bytes": 1800
+    },
+    {
+      "ms": 806,
+      "bytes": 14
+    }
+  ]
+}

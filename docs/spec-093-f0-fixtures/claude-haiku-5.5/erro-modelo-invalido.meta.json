@@ -1,0 +1,36 @@
+{
+  "capturado_em": "2026-12-24T12:31:04.842Z",
+  "requisicao": {
+    "model": "zapcrm/modelo-que-nao-existe",
+    "max_tokens": 400,
+    "provider": {
+      "data_collection": "deny"
+    },
+    "reasoning": {
+      "enabled": false
+    },
+    "stream": true,
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are the help assistant of a CRM product. Answer in Brazilian Portuguese, plain text, at most three short lines."
+      },
+      {
+        "role": "user",
+        "content": "oi"
+      }
+    ]
+  },
+  "status": 400,
+  "cabecalhos": {
+    "content-type": "application/json",
+    "transfer-encoding": "chunked"
+  },
+  "total_ms": 62,
+  "pedacos": [
+    {
+      "ms": 62,
+      "bytes": 132
+    }
+  ]
+}

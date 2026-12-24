@@ -1,0 +1,24 @@
+data: {"id":"gen-1798115463-7h0OvempqXiN2gLQgTMb","object":"chat.completion.chunk","created":1798115463,"model":"anthropic/claude-haiku-5.5","provider":"Claude Platform on AWS","choices":[{"index":0,"delta":{"content":"V","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798115463-7h0OvempqXiN2gLQgTMb","object":"chat.completion.chunk","created":1798115463,"model":"anthropic/claude-haiku-5.5","provider":"Claude Platform on AWS","choices":[{"index":0,"delta":{"content":"ou cons","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798115463-7h0OvempqXiN2gLQgTMb","object":"chat.completion.chunk","created":1798115463,"model":"anthropic/claude-haiku-5.5","provider":"Claude Platform on AWS","choices":[{"index":0,"delta":{"content":"ultar os","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798115463-7h0OvempqXiN2gLQgTMb","object":"chat.completion.chunk","created":1798115463,"model":"anthropic/claude-haiku-5.5","provider":"Claude Platform on AWS","choices":[{"index":0,"delta":{"content":" guias do produto.","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798115463-7h0OvempqXiN2gLQgTMb","object":"chat.completion.chunk","created":1798115463,"model":"anthropic/claude-haiku-5.5","provider":"Claude Platform on AWS","choices":[{"index":0,"delta":{"content":null,"role":"assistant","tool_calls":[{"index":0,"id":"toolu_011vrq86qSF3vdaToKthnQgn","type":"function","function":{"name":"search_knowledge","arguments":""}}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798115463-7h0OvempqXiN2gLQgTMb","object":"chat.completion.chunk","created":1798115463,"model":"anthropic/claude-haiku-5.5","provider":"Claude Platform on AWS","choices":[{"index":0,"delta":{"content":null,"role":"assistant","tool_calls":[{"index":0,"function":{"arguments":""}}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798115463-7h0OvempqXiN2gLQgTMb","object":"chat.completion.chunk","created":1798115463,"model":"anthropic/claude-haiku-5.5","provider":"Claude Platform on AWS","choices":[{"index":0,"delta":{"content":null,"role":"assistant","tool_calls":[{"index":0,"function":{"arguments":"{\"query\": \"disparo"}}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798115463-7h0OvempqXiN2gLQgTMb","object":"chat.completion.chunk","created":1798115463,"model":"anthropic/claude-haiku-5.5","provider":"Claude Platform on AWS","choices":[{"index":0,"delta":{"content":null,"role":"assistant","tool_calls":[{"index":0,"function":{"arguments":" agendado não saiu"}}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798115463-7h0OvempqXiN2gLQgTMb","object":"chat.completion.chunk","created":1798115463,"model":"anthropic/claude-haiku-5.5","provider":"Claude Platform on AWS","choices":[{"index":0,"delta":{"content":null,"role":"assistant","tool_calls":[{"index":0,"function":{"arguments":"\"}"}}]},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798115463-7h0OvempqXiN2gLQgTMb","object":"chat.completion.chunk","created":1798115463,"model":"anthropic/claude-haiku-5.5","provider":"Claude Platform on AWS","choices":[{"index":0,"delta":{"content":"","role":"assistant"},"finish_reason":"tool_calls","native_finish_reason":"tool_use"}]}
+
+data: {"id":"gen-1798115463-7h0OvempqXiN2gLQgTMb","object":"chat.completion.chunk","created":1798115463,"model":"anthropic/claude-haiku-5.5","provider":"Claude Platform on AWS","service_tier":"default","choices":[{"index":0,"delta":{"content":"","role":"assistant"},"finish_reason":"tool_calls","native_finish_reason":"tool_use"}],"usage":{"prompt_tokens":479,"completion_tokens":73,"total_tokens":552,"cost":0.0000844,"is_byok":false,"prompt_tokens_details":{"cached_tokens":0,"cache_write_tokens":0,"audio_tokens":0,"video_tokens":0},"cost_details":{"upstream_inference_cost":0.0000844,"upstream_inference_prompt_cost":0.0000479,"upstream_inference_completions_cost":0.0000365},"completion_tokens_details":{"reasoning_tokens":0,"image_tokens":0,"audio_tokens":0}}}
+
+data: [DONE]
+

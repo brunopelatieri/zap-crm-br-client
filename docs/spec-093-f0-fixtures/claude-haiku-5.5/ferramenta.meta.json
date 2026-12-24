@@ -1,0 +1,79 @@
+{
+  "capturado_em": "2026-12-24T12:31:03.287Z",
+  "requisicao": {
+    "model": "anthropic/claude-haiku-5.5",
+    "max_tokens": 400,
+    "provider": {
+      "data_collection": "deny"
+    },
+    "reasoning": {
+      "enabled": false
+    },
+    "stream": true,
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are the help assistant of a CRM product. Answer in Brazilian Portuguese, plain text, at most three short lines."
+      },
+      {
+        "role": "user",
+        "content": "Use the search_knowledge tool to look up \"template rejeitado\" before answering. Do not write anything before calling it."
+      }
+    ],
+    "tools": [
+      {
+        "type": "function",
+        "function": {
+          "name": "search_knowledge",
+          "description": "Search the product guides. Returns excerpts.",
+          "parameters": {
+            "type": "object",
+            "properties": {
+              "query": {
+                "type": "string",
+                "description": "What to look for"
+              }
+            },
+            "required": [
+              "query"
+            ],
+            "additionalProperties": false
+          }
+        }
+      }
+    ],
+    "tool_choice": "auto",
+    "usage": {
+      "include": true
+    }
+  },
+  "status": 200,
+  "cabecalhos": {
+    "content-type": "text/event-stream",
+    "cache-control": "no-cache",
+    "transfer-encoding": "chunked"
+  },
+  "total_ms": 725,
+  "pedacos": [
+    {
+      "ms": 634,
+      "bytes": 784
+    },
+    {
+      "ms": 657,
+      "bytes": 377
+    },
+    {
+      "ms": 725,
+      "bytes": 711
+    },
+    {
+      "ms": 725,
+      "bytes": 308
+    },
+    {
+      "ms": 725,
+      "bytes": 782
+    }
+  ]
+}

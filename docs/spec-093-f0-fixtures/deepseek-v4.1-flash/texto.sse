@@ -1,0 +1,40 @@
+data: {"id":"gen-1798115454-KkOO7hhP9UO2H7WbR5wz","object":"chat.completion.chunk","created":1798115454,"model":"deepseek/deepseek-v4.1-flash","provider":"InferenceNet","choices":[{"index":0,"delta":{"content":"Ab","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798115454-KkOO7hhP9UO2H7WbR5wz","object":"chat.completion.chunk","created":1798115454,"model":"deepseek/deepseek-v4.1-flash","provider":"InferenceNet","choices":[{"index":0,"delta":{"content":"ra o menu","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798115454-KkOO7hhP9UO2H7WbR5wz","object":"chat.completion.chunk","created":1798115454,"model":"deepseek/deepseek-v4.1-flash","provider":"InferenceNet","choices":[{"index":0,"delta":{"content":" Equipe, clique","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798115454-KkOO7hhP9UO2H7WbR5wz","object":"chat.completion.chunk","created":1798115454,"model":"deepseek/deepseek-v4.1-flash","provider":"InferenceNet","choices":[{"index":0,"delta":{"content":" em Con","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798115454-KkOO7hhP9UO2H7WbR5wz","object":"chat.completion.chunk","created":1798115454,"model":"deepseek/deepseek-v4.1-flash","provider":"InferenceNet","choices":[{"index":0,"delta":{"content":"vidar memb","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798115454-KkOO7hhP9UO2H7WbR5wz","object":"chat.completion.chunk","created":1798115454,"model":"deepseek/deepseek-v4.1-flash","provider":"InferenceNet","choices":[{"index":0,"delta":{"content":"ro e informe","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798115454-KkOO7hhP9UO2H7WbR5wz","object":"chat.completion.chunk","created":1798115454,"model":"deepseek/deepseek-v4.1-flash","provider":"InferenceNet","choices":[{"index":0,"delta":{"content":" o e-mail do","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798115454-KkOO7hhP9UO2H7WbR5wz","object":"chat.completion.chunk","created":1798115454,"model":"deepseek/deepseek-v4.1-flash","provider":"InferenceNet","choices":[{"index":0,"delta":{"content":" colega.\n","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798115454-KkOO7hhP9UO2H7WbR5wz","object":"chat.completion.chunk","created":1798115454,"model":"deepseek/deepseek-v4.1-flash","provider":"InferenceNet","choices":[{"index":0,"delta":{"content":"Ele rece","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798115454-KkOO7hhP9UO2H7WbR5wz","object":"chat.completion.chunk","created":1798115454,"model":"deepseek/deepseek-v4.1-flash","provider":"InferenceNet","choices":[{"index":0,"delta":{"content":"berá um link","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798115454-KkOO7hhP9UO2H7WbR5wz","object":"chat.completion.chunk","created":1798115454,"model":"deepseek/deepseek-v4.1-flash","provider":"InferenceNet","choices":[{"index":0,"delta":{"content":" para ace","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798115454-KkOO7hhP9UO2H7WbR5wz","object":"chat.completion.chunk","created":1798115454,"model":"deepseek/deepseek-v4.1-flash","provider":"InferenceNet","choices":[{"index":0,"delta":{"content":"itar o conv","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798115454-KkOO7hhP9UO2H7WbR5wz","object":"chat.completion.chunk","created":1798115454,"model":"deepseek/deepseek-v4.1-flash","provider":"InferenceNet","choices":[{"index":0,"delta":{"content":"ite.\nPr","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798115454-KkOO7hhP9UO2H7WbR5wz","object":"chat.completion.chunk","created":1798115454,"model":"deepseek/deepseek-v4.1-flash","provider":"InferenceNet","choices":[{"index":0,"delta":{"content":"onto:","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798115454-KkOO7hhP9UO2H7WbR5wz","object":"chat.completion.chunk","created":1798115454,"model":"deepseek/deepseek-v4.1-flash","provider":"InferenceNet","choices":[{"index":0,"delta":{"content":" aparecerá na lista","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798115454-KkOO7hhP9UO2H7WbR5wz","object":"chat.completion.chunk","created":1798115454,"model":"deepseek/deepseek-v4.1-flash","provider":"InferenceNet","choices":[{"index":0,"delta":{"content":" assim que ace","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798115454-KkOO7hhP9UO2H7WbR5wz","object":"chat.completion.chunk","created":1798115454,"model":"deepseek/deepseek-v4.1-flash","provider":"InferenceNet","choices":[{"index":0,"delta":{"content":"itar.","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798115454-KkOO7hhP9UO2H7WbR5wz","object":"chat.completion.chunk","created":1798115454,"model":"deepseek/deepseek-v4.1-flash","provider":"InferenceNet","system_fingerprint":"inference.net","choices":[{"index":0,"delta":{"content":"","role":"assistant"},"finish_reason":"stop","native_finish_reason":"stop"}]}
+
+data: {"id":"gen-1798115454-KkOO7hhP9UO2H7WbR5wz","object":"chat.completion.chunk","created":1798115454,"model":"deepseek/deepseek-v4.1-flash","provider":"InferenceNet","system_fingerprint":"inference.net","service_tier":null,"choices":[{"index":0,"delta":{"content":"","role":"assistant"},"finish_reason":"stop","native_finish_reason":"stop"}],"usage":{"prompt_tokens":41,"completion_tokens":50,"total_tokens":91,"cost":0.000034223,"is_byok":false,"prompt_tokens_details":{"cached_tokens":0,"cache_write_tokens":0,"audio_tokens":0,"video_tokens":0},"cost_details":{"upstream_inference_cost":0.000034223,"upstream_inference_prompt_cost":0.000004223,"upstream_inference_completions_cost":0.00003},"completion_tokens_details":{"reasoning_tokens":0,"image_tokens":0,"audio_tokens":0}}}
+
+data: [DONE]
+

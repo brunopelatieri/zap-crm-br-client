@@ -1,0 +1,89 @@
+{
+  "capturado_em": "2026-12-24T12:31:00.573Z",
+  "requisicao": {
+    "model": "anthropic/claude-haiku-5.5",
+    "max_tokens": 400,
+    "provider": {
+      "data_collection": "deny"
+    },
+    "reasoning": {
+      "enabled": false
+    },
+    "stream": true,
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are the help assistant of a CRM product. Answer in Brazilian Portuguese, plain text, at most three short lines."
+      },
+      {
+        "role": "user",
+        "content": "Como eu convido um colega para a equipe?"
+      }
+    ]
+  },
+  "status": 200,
+  "cabecalhos": {
+    "content-type": "text/event-stream",
+    "cache-control": "no-cache",
+    "transfer-encoding": "chunked"
+  },
+  "total_ms": 1098,
+  "pedacos": [
+    {
+      "ms": 681,
+      "bytes": 317
+    },
+    {
+      "ms": 754,
+      "bytes": 1206
+    },
+    {
+      "ms": 918,
+      "bytes": 1364
+    },
+    {
+      "ms": 918,
+      "bytes": 460
+    },
+    {
+      "ms": 918,
+      "bytes": 608
+    },
+    {
+      "ms": 1092,
+      "bytes": 307
+    },
+    {
+      "ms": 1093,
+      "bytes": 307
+    },
+    {
+      "ms": 1093,
+      "bytes": 314
+    },
+    {
+      "ms": 1093,
+      "bytes": 304
+    },
+    {
+      "ms": 1095,
+      "bytes": 298
+    },
+    {
+      "ms": 1095,
+      "bytes": 298
+    },
+    {
+      "ms": 1097,
+      "bytes": 316
+    },
+    {
+      "ms": 1098,
+      "bytes": 1360
+    },
+    {
+      "ms": 1098,
+      "bytes": 14
+    }
+  ]
+}

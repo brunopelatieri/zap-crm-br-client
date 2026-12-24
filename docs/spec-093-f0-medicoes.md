@@ -15,12 +15,12 @@
 | 1   | Ratificação de E-1 a E-22        | **Feita.** As 22 decisões foram ratificadas pelo mantenedor em 2026-12-24. A E-2 ganhou um refinamento (§1)                                                                                               |
 | 2   | PD-2, estado em produção         | **Medido.** O Assistente está ligado para clientes em cinco planos, mas a base de conhecimento está vazia e o prompt do console está em branco (§2)                                                       |
 | 3   | Linha de base da recuperação     | **Não medida na busca real.** A base não está carregada no `vn`, então não há o que buscar. Ficaram prontos o script, a contagem de casos e de fatias e uma referência provisória só por palavras (§3)    |
-| 4   | Stream real do OpenRouter        | **Não capturado.** Falta a chave do OpenRouter no terminal. O script está pronto e o comando está no §4                                                                                                   |
+| 4   | Stream real do OpenRouter        | **Capturado.** 14 capturas reais (7 cenários, com o modelo de produção e com o Haiku 5.5), em `docs/spec-093-f0-fixtures/`. O uso vem sem pedir e o fim vem em dois eventos (§4)                                                                                                   |
 | 5   | Ramo de teste com `assistant-ui` | **Medido.** O build com webpack passa sem ajuste; cerca de 150 KB comprimidos, só para quem abre o Assistente; o CLI do registro não sobrescreve `src/components/ui/`, mas reescreve o `package.json` (§5) |
 | 6   | PD-9, stream atrás do Traefik    | **Medido em ambiente local e lido em produção.** A compressão do Next não segura o stream, e o roteador do ZAP no Traefik não tem compressão nem buffering. O teste de ponta a ponta fica para a F1, com roteiro pronto (§6) |
 | 7   | Os 14 casos gastos               | **Trocados** por R40 a R53 em `avaliacao/reservado.json`, por decisão do mantenedor (§7)                                                                                                                  |
 
-**A F0 não está fechada.** Faltam duas medições, e as duas dependem do mantenedor: a linha de base (precisa da base carregada em produção e de uma chave de plataforma) e a captura do stream (precisa da chave do OpenRouter). A lista completa está no §9.
+**A F0 não está fechada.** Falta uma medição, e ela depende do mantenedor: a linha de base da recuperação, que precisa da base carregada em produção e de uma chave de plataforma. A lista completa está no §9.
 
 **O achado que pede decisão antes de qualquer fase:** o Assistente está no ar para clientes sem base de conhecimento e sem prompt (§2.4).
 
@@ -218,38 +218,63 @@ O modo `--real` faz uma chamada a cada 2,2 s (o balde da chave é de 30 por minu
 
 ## 4. Captura real do stream do OpenRouter
 
-**Não capturado.** A captura depende de uma chave do OpenRouter fornecida pelo mantenedor, que escolheu defini-la num terminal do aplicativo. Até o fechamento deste documento a variável `OPENROUTER_API_KEY` não estava definida na aba aberta para isso: o script parou em "Defina OPENROUTER_API_KEY no ambiente." **Nenhuma chamada foi feita ao OpenRouter e nenhuma fixture existe.** Nada foi escrito a partir de documentação no lugar.
+**Capturado em 2026-12-24**, com uma chave fornecida pelo mantenedor para esta captura. Ela foi usada só como variável de ambiente do comando e não foi gravada em arquivo. Foram 14 chamadas: os sete cenários com o modelo que está em produção (`deepseek/deepseek-v4.1-flash`, §2.2) e os mesmos sete com `anthropic/claude-haiku-5.5`. As fixtures estão em [`docs/spec-093-f0-fixtures/`](./spec-093-f0-fixtures/), uma pasta por modelo.
 
-### 4.1 O que o script captura
+### 4.1 O que foi capturado
 
 `capturar-stream-openrouter.mjs` envia a mesma requisição do adaptador do produto (`src/lib/ai/providers/openrouter.ts`: mesmos cabeçalhos, `max_tokens`, `provider.data_collection = deny`, `reasoning.enabled = false`, `tool_choice = auto`), só com `stream: true` a mais. Para cada cenário grava o corpo cru da resposta (`.sse`) e um `.meta.json` com o corpo enviado (sem a chave), o status, os cabeçalhos úteis e o instante de chegada de cada pedaço.
 
-| Cenário                | Pergunta que responde                                                                 |
-| ---------------------- | ------------------------------------------------------------------------------------- |
-| `texto`                | Como chega uma resposta só de texto, e se o uso vem sem ser pedido                    |
-| `texto-usage-include`  | O uso com `usage: { include: true }` (forma do OpenRouter)                            |
-| `texto-stream-options` | O uso com `stream_options: { include_usage: true }` (forma da OpenAI)                 |
-| `ferramenta`           | Como os `tool_calls` chegam em pedaços                                                |
-| `texto-e-ferramenta`   | Texto e chamada de ferramenta no mesmo passo (o caso do evento `reset` do §5.2)       |
-| `pos-ferramenta`       | A resposta final depois do resultado da ferramenta                                    |
-| `erro-modelo-invalido` | O erro que chega antes de o stream começar                                            |
+| Cenário                | Pergunta que responde                                                  | DeepSeek V4.1 Flash        | Claude Haiku 5.5           |
+| ---------------------- | ---------------------------------------------------------------------- | -------------------------- | -------------------------- |
+| `texto`                | Como chega uma resposta só de texto, e se o uso vem sem ser pedido     | 19 eventos, 1,3 s          | 23 eventos, 1,1 s          |
+| `texto-usage-include`  | O uso com `usage: { include: true }` (forma do OpenRouter)             | 7 eventos, 1,0 s           | 21 eventos, 1,0 s          |
+| `texto-stream-options` | O uso com `stream_options: { include_usage: true }` (forma da OpenAI)  | 26 eventos, 0,9 s          | 18 eventos, 1,0 s          |
+| `ferramenta`           | Como os `tool_calls` chegam em pedaços                                 | 4 eventos, 0,9 s           | 7 eventos, 0,7 s           |
+| `texto-e-ferramenta`   | Texto e chamada de ferramenta no mesmo passo                           | 8 eventos, 0,8 s           | 11 eventos, 0,8 s          |
+| `pos-ferramenta`       | A resposta final depois do resultado da ferramenta                     | 5 eventos, 0,9 s           | 10 eventos, 0,7 s          |
+| `erro-modelo-invalido` | O erro que chega antes de o stream começar                             | HTTP 400, sem stream       | HTTP 400, sem stream       |
 
-São sete chamadas curtas (até 400 tokens de saída cada), com perguntas genéricas sobre o produto e nenhum dado de conta.
+O primeiro pedaço chegou entre 0,5 e 0,9 s em todas as chamadas. São respostas curtas (até 92 tokens): nelas o stream quase não muda a espera. O ganho aparece em resposta longa.
 
-### 4.2 Como rodar
+### 4.2 O que as capturas mostram
 
-Num terminal, a partir de `docs/assistente-base/ferramentas/medir/`, com a chave já no ambiente (`$env:OPENROUTER_API_KEY = '...'`, digitada pelo mantenedor, nunca em arquivo nem em conversa):
+1. **Formato.** `Content-Type: text/event-stream`, linhas `data: {json}` separadas por uma linha em branco, fim de linha LF, e `data: [DONE]` no fim. Cada evento é um `chat.completion.chunk` com `choices[0].delta`.
+2. **Um evento não é um pedaço de rede.** No `texto` do DeepSeek chegaram 19 eventos em 16 pedaços de rede; no do Haiku, 23 eventos em 14. O analisador tem de juntar por linha, nunca tratar um pedaço lido como um evento.
+3. **O uso vem sempre, sem pedir.** No cenário `texto`, que não manda `usage` nem `stream_options`, o último evento antes do `[DONE]` trouxe `usage` com `prompt_tokens`, `completion_tokens`, `total_tokens` e `cost`, nos dois modelos. As duas formas de pedir não mudaram nada. A F1 não precisa mandar nenhuma delas.
+4. **O fim vem duas vezes.** Os dois últimos eventos trazem `finish_reason`: o penúltimo sem uso; o último com o mesmo `finish_reason`, `delta.content` vazio e o `usage`. O evento de uso vem com `choices` preenchido, diferente do formato da OpenAI, em que ele vem com `choices` vazio. Quem encerrar o passo no primeiro `finish_reason` perde o uso.
+5. **Chamada de ferramenta.** O primeiro evento traz `index`, `id`, `type` e `function.name`, com `arguments` vazio. Os seguintes trazem só `index` e pedaços de `arguments`, que precisam ser concatenados antes de virar JSON. O DeepSeek mandou o argumento inteiro em um evento; o Haiku, em três pedaços e mais um vazio. Os ids têm formatos diferentes (`call-<uuid>` e `toolu_...`).
+6. **`finish_reason` é o campo confiável.** Vale `stop` ou `tool_calls` nos dois modelos. O `native_finish_reason` muda por fornecedor (`stop` e `end_turn`; `tool_calls` e `tool_use`) e não deve ser lido.
+7. **Texto e ferramenta no mesmo passo acontecem**, nos dois modelos: saiu uma frase ("Vou verificar os guias do produto.") e, em seguida, a chamada. É o caso do evento `reset` do §5.2 da SPEC, agora confirmado com captura real.
+8. **O mesmo modelo, provedores diferentes.** As seis chamadas do DeepSeek foram atendidas por três provedores (campo `provider`). O tamanho dos pedaços de texto muda muito (de 7 a 26 eventos para respostas parecidas), e `system_fingerprint` aparece só em parte dos eventos. O analisador não pode depender de campo opcional nem do tamanho do pedaço.
+9. **Erro antes do stream não é stream.** Veio HTTP 400 com `Content-Type: application/json` e o corpo `{"error":{"message":"…","code":400},"user_id":"…"}`. A F1 confere o status e o tipo do conteúdo antes de ler a resposta como stream.
+
+### 4.3 O que não foi capturado
+
+Nenhum destes casos tem fixture real. O tratamento deles na F1 precisa ser marcado como vindo só da documentação, até aparecer uma captura.
+
+- **Erro no meio do stream** (o provedor falha depois de começar a responder). Não dá para provocar de propósito. A documentação do OpenRouter descreve um evento com `error` no topo e `finish_reason: "error"`.
+- **Linhas de comentário** (`: …`), que a documentação diz poderem aparecer enquanto a resposta demora. Nenhuma apareceu nestas 14 chamadas.
+- Resposta cortada pelo limite de tokens (`finish_reason: "length"`).
+- Duas chamadas de ferramenta no mesmo passo (`index` 0 e 1).
+- Raciocínio ligado (o adaptador o desliga).
+
+### 4.4 Cuidados com as fixtures
+
+- Os `.sse` são o corpo cru da resposta, com **uma única troca**: o corpo de erro trazia o `user_id` da conta do OpenRouter, substituído por zeros do mesmo tamanho. O script passou a fazer essa troca sozinho.
+- Foram lidos antes do commit: não trazem chave, cabeçalho de autorização nem dado de conta do produto. Trazem os ids de geração (`gen-…`) e o nome do provedor.
+- A pasta entrou no `.prettierignore`, como as fixtures da SPEC 089.
+- A chave usada foi colada na conversa pelo mantenedor. **Ela precisa ser apagada no painel do OpenRouter.**
+
+### 4.5 Como repetir
+
+Num terminal, a partir de `docs/assistente-base/ferramentas/medir/`, com `OPENROUTER_API_KEY` no ambiente (nunca em arquivo):
 
 ```bash
-# com o modelo que está em produção (§2.2)
 node capturar-stream-openrouter.mjs --modelo deepseek/deepseek-v4.1-flash --saida ../../../spec-093-f0-fixtures/deepseek-v4.1-flash
-# com o modelo padrão da SPEC 091, para comparar o formato entre modelos
 node capturar-stream-openrouter.mjs --saida ../../../spec-093-f0-fixtures/claude-haiku-5.5
 ```
 
-Rodar com os dois modelos tem motivo: o OpenRouter repassa o stream do fornecedor de cada modelo, e detalhes como o ponto em que o uso aparece e a forma dos pedaços de `tool_calls` podem variar. O analisador da F1 tem de aceitar os dois.
-
-Antes de commitar: ler os `.sse` (não devem trazer nada além do stream) e acrescentar `docs/spec-093-f0-fixtures` ao `.prettierignore`, como as fixtures da SPEC 089.
+São sete chamadas curtas por modelo, com perguntas genéricas sobre o produto e nenhum dado de conta. As 14 desta captura custaram menos de um centavo de dólar.
 
 ---
 
@@ -519,7 +544,7 @@ Em ordem de dependência. Os itens 1 a 4 são do mantenedor; sem eles a F1 pode 
 | 1   | **Decidir o que fazer com o Assistente no ar sem base** (§2.4): carregar a base e o prompt agora, ou desligar | Mantenedor    | Deixa de gastar a quota do cliente com respostas sem guia   |
 | 2   | Carregar os 46 documentos e colar o prompt no console (`README.md` da base, `carregar-base.mjs`)              | Mantenedor    | Linha de base (§3.4) e avaliação com o modelo de produção   |
 | 3   | Chave de plataforma com `platform:assistant:read` no ambiente de um terminal; rodar o comando do §3.6          | Mantenedor, depois o agente | Acerto em 5, posição recíproca e distância na busca real |
-| 4   | `OPENROUTER_API_KEY` no ambiente de um terminal; rodar os dois comandos do §4.2                                | Mantenedor, depois o agente | Fixtures reais para o analisador de stream da F1        |
+| 4   | ~~Captura do stream do OpenRouter~~ **Feita em 2026-12-24** (§4). Falta só apagar no painel do OpenRouter a chave usada | Mantenedor | —                                                           |
 | 5   | Acerto em 20 na busca real: escolher entre o parâmetro `k` no endpoint de teste e a consulta direta (§3.5)     | F1            | Critério de R-6 e R-7 do §5.10                              |
 | 6   | Teste de ponta a ponta do stream atrás do Traefik (roteiro no §6.2)                                           | F1            | Fecha a PD-9                                                |
 | 7   | Exceção de `Cache-Control` para a rota de stream em `next.config.ts`, ou ajuste do texto do §5.2 (§6.1)        | F1            | O `no-transform` chegar ao cliente                          |

@@ -14,6 +14,7 @@ docs/**/*.md
 # Payload real de provedor capturado (SPEC 089): não se reformata
 docs/spec-089-f0-fixtures
 docs/spec-089-f4-fixtures
+docs/spec-093-f0-fixtures
 
 # build do servidor MCP (SPEC 090 F1)
 mcp-server/dist

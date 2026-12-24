@@ -1,0 +1,60 @@
+{
+  "capturado_em": "2026-12-24T12:30:55.870Z",
+  "requisicao": {
+    "model": "deepseek/deepseek-v4.1-flash",
+    "max_tokens": 400,
+    "provider": {
+      "data_collection": "deny"
+    },
+    "reasoning": {
+      "enabled": false
+    },
+    "stream": true,
+    "messages": [
+      {
+        "role": "system",
+        "content": "You are the help assistant of a CRM product. Answer in Brazilian Portuguese, plain text, at most three short lines."
+      },
+      {
+        "role": "user",
+        "content": "Como eu convido um colega para a equipe?"
+      }
+    ],
+    "usage": {
+      "include": true
+    }
+  },
+  "status": 200,
+  "cabecalhos": {
+    "content-type": "text/event-stream",
+    "cache-control": "no-cache",
+    "transfer-encoding": "chunked"
+  },
+  "total_ms": 1008,
+  "pedacos": [
+    {
+      "ms": 724,
+      "bytes": 282
+    },
+    {
+      "ms": 990,
+      "bytes": 869
+    },
+    {
+      "ms": 1008,
+      "bytes": 480
+    },
+    {
+      "ms": 1008,
+      "bytes": 284
+    },
+    {
+      "ms": 1008,
+      "bytes": 740
+    },
+    {
+      "ms": 1008,
+      "bytes": 14
+    }
+  ]
+}

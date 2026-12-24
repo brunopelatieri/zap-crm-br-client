@@ -1,0 +1,16 @@
+data: {"id":"gen-1798115455-Xr8gl7TxNrvdtz07XCve","object":"chat.completion.chunk","created":1798115455,"model":"deepseek/deepseek-v4.1-flash","provider":"Relace","choices":[{"index":0,"delta":{"content":"Ab","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798115455-Xr8gl7TxNrvdtz07XCve","object":"chat.completion.chunk","created":1798115455,"model":"deepseek/deepseek-v4.1-flash","provider":"Relace","choices":[{"index":0,"delta":{"content":"ra Config","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798115455-Xr8gl7TxNrvdtz07XCve","object":"chat.completion.chunk","created":1798115455,"model":"deepseek/deepseek-v4.1-flash","provider":"Relace","choices":[{"index":0,"delta":{"content":"urações >","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798115455-Xr8gl7TxNrvdtz07XCve","object":"chat.completion.chunk","created":1798115455,"model":"deepseek/deepseek-v4.1-flash","provider":"Relace","choices":[{"index":0,"delta":{"content":" Equipe >","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798115455-Xr8gl7TxNrvdtz07XCve","object":"chat.completion.chunk","created":1798115455,"model":"deepseek/deepseek-v4.1-flash","provider":"Relace","choices":[{"index":0,"delta":{"content":" Convidar membro, informe o e-mail do colega e o nível de permissão.  \nEle receberá um convite para aceitar e entrar na equipe.  \nSe não aparecer, verifique se você tem perfil de administrador.","role":"assistant"},"finish_reason":null,"native_finish_reason":null}]}
+
+data: {"id":"gen-1798115455-Xr8gl7TxNrvdtz07XCve","object":"chat.completion.chunk","created":1798115455,"model":"deepseek/deepseek-v4.1-flash","provider":"Relace","choices":[{"index":0,"delta":{"content":"","role":"assistant"},"finish_reason":"stop","native_finish_reason":"stop"}]}
+
+data: {"id":"gen-1798115455-Xr8gl7TxNrvdtz07XCve","object":"chat.completion.chunk","created":1798115455,"model":"deepseek/deepseek-v4.1-flash","provider":"Relace","service_tier":null,"choices":[{"index":0,"delta":{"content":"","role":"assistant"},"finish_reason":"stop","native_finish_reason":"stop"}],"usage":{"prompt_tokens":41,"completion_tokens":65,"total_tokens":106,"cost":0.00001915,"is_byok":false,"prompt_tokens_details":{"cached_tokens":0,"cache_write_tokens":0,"audio_tokens":0,"video_tokens":0},"cost_details":{"upstream_inference_cost":0.00001915,"upstream_inference_prompt_cost":0.00000615,"upstream_inference_completions_cost":0.000013},"completion_tokens_details":{"reasoning_tokens":0,"image_tokens":0,"audio_tokens":0}}}
+
+data: [DONE]
+

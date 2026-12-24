@@ -137,8 +137,24 @@ function chamadasDeFerramenta(bruto) {
   return { texto, toolCalls: [...porIndice.values()] };
 }
 
+/**
+ * O corpo de erro do OpenRouter traz o `user_id` da conta dona da chave. É a
+ * única troca feita no corpo cru: zeros no lugar, com o mesmo tamanho.
+ */
+function semIdDeConta(bruto) {
+  return Buffer.from(
+    bruto
+      .toString('latin1')
+      .replace(
+        /"user_id":"user_([A-Za-z0-9]+)"/g,
+        (_, id) => `"user_id":"user_${'0'.repeat(id.length)}"`
+      ),
+    'latin1'
+  );
+}
+
 function gravar(nome, corpo, r) {
-  writeFileSync(path.join(SAIDA, `${nome}.sse`), r.bruto);
+  writeFileSync(path.join(SAIDA, `${nome}.sse`), semIdDeConta(r.bruto));
   writeFileSync(
     path.join(SAIDA, `${nome}.meta.json`),
     `${JSON.stringify(
