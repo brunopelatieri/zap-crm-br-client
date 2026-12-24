@@ -81,7 +81,7 @@ Depois de ler a planilha, o resumo lista as linhas recusadas, com o número da l
 
 ## O que acontece com contato que já existe
 
-Na importação, telefone que já está na conta não é criado de novo. A única atualização é o nome: se o contato está sem nome e a planilha traz um, ele é preenchido e aparece no resultado como contato sem nome que recebeu o nome. Os demais são contados em "ignorado(s)". Nome já preenchido, e-mail, empresa e etiquetas continuam como estavam. Não há opção de sobrescrever. Para mudar dados de contatos existentes, edite um a um, ou exclua e importe de novo (excluir apaga também as conversas, então pense bem). A comparação é pelo número completo, só com dígitos: variações com e sem o nono dígito contam como números diferentes.
+Na importação, telefone que já está na conta não é criado de novo. A única atualização é o nome: se o contato está sem nome e a planilha traz um, ele é preenchido e aparece no resultado como contato sem nome que recebeu o nome. Contato cujo nome é só o próprio número de telefone (comum em quem chegou por mensagem ou integração sem nome) também conta como sem nome. Os demais são contados em "ignorado(s)". Nome já preenchido, e-mail, empresa e etiquetas continuam como estavam. Não há opção de sobrescrever. Para mudar dados de contatos existentes, edite um a um, ou exclua e importe de novo (excluir apaga também as conversas, então pense bem). A comparação é pelo número completo, só com dígitos: variações com e sem o nono dígito contam como números diferentes.
 
 ## Etiquetas na importação
 

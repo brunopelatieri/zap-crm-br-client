@@ -471,6 +471,7 @@
         "updated": "{actor} edited the contact {label}",
         "deleted": "{actor} deleted the contact {label}",
         "imported": "{actor} imported {count, plural, =1 {# contact} other {# contacts}}",
+        "fields_filled": "{actor} filled in missing details for {count, plural, =1 {# contact} other {# contacts}}",
         "exported": "{actor} exported {count, plural, =1 {# contact} other {# contacts}}",
         "opted_out": "A contact opted out of marketing",
         "opted_in": "A contact opted back in",

@@ -102,7 +102,7 @@ const templateVariables = z
     })
   )
   .describe(
-    'Template placeholder → value, the same for every recipient: { "1": { "type": "field", "value": "name" } }. "static" is literal text, "field" a contact field, "custom_field" a custom field id. For "field"/"custom_field", "fallback" is the text used when the contact has that field empty; without it the contact does not receive the message.'
+    'Template placeholder → value, the same for every recipient: { "1": { "type": "field", "value": "name" } }. "static" is literal text, "field" a contact field, "custom_field" a custom field id. For "field"/"custom_field", "fallback" is the text used when the contact has that field empty (a name that is just the contact\'s own phone number counts as empty); without it the contact does not receive the message.'
   );
 
 const draftFields = {

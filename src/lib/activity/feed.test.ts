@@ -205,6 +205,17 @@ describe('activityValues', () => {
     ).toMatchObject({ count: 500 });
   });
 
+  it('contact.fields_filled (gatilho da 127) carrega o contador e leva à lista', () => {
+    const row = makeRow({
+      action: 'contact.fields_filled',
+      resource_type: 'contact',
+      resource_id: null,
+      metadata: { count: 1000, fields: ['name'] },
+    });
+    expect(activityValues(row)).toMatchObject({ count: 1000 });
+    expect(activityHref(row)).toBe('/contacts');
+  });
+
   it('contador ausente ou de tipo errado vira 0, nunca NaN', () => {
     expect(
       activityValues(

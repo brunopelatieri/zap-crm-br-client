@@ -34,6 +34,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { ArrowLeft, ArrowRight, Eye, ImageIcon, Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useMediaSrc } from '@/lib/storage/use-media-src';
+import { contactFieldValue } from '@/lib/whatsapp/broadcast-variables';
 import { TestSendDialog } from '@/components/broadcasts/test-send-dialog';
 
 type VariableType = 'static' | 'field' | 'custom_field';
@@ -262,14 +263,8 @@ function VariantForm({
         if (mapping.type === 'static' && mapping.value) {
           replacement = mapping.value;
         } else if (mapping.type === 'field' && mapping.value) {
-          const fieldMap: Record<string, string | undefined> = {
-            name: contact.name,
-            phone: contact.phone,
-            email: contact.email,
-            company: contact.company,
-          };
           replacement = filledOr(
-            fieldMap[mapping.value],
+            contactFieldValue(contact, mapping.value),
             mapping.fallback,
             placeholder
           );

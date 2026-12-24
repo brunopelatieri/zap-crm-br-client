@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest';
 
+import type { ContactFill } from '@/lib/contacts/fill-missing-fields';
+
 import { resolveAudienceContacts, upsertImportedContacts } from './resolve';
 import { createSupabaseMock, opArgs, type QueryOp } from './supabase-mock';
 
@@ -12,6 +14,16 @@ function contact(
   extra: Record<string, unknown> = {}
 ) {
   return { id, phone, account_id: ACCOUNT, user_id: USER, ...extra };
+}
+
+/** Handler da RPC `fill_contact_fields` que guarda o que foi pedido. */
+function recordFills(fills: ContactFill[]) {
+  return (_fn: string, args: Record<string, unknown>) => {
+    expect(args.p_account_id).toBe(ACCOUNT);
+    const rows = args.p_rows as ContactFill[];
+    fills.push(...rows);
+    return { data: rows.length };
+  };
 }
 
 /** `range(from, to)` da cadeia, ou null se não paginou. */
@@ -245,7 +257,7 @@ describe('resolveAudienceContacts — type "staged"', () => {
   });
 
   it('preenche email/company e vincula tags também nas linhas já casadas por id (D-2/F3)', async () => {
-    const upserts: Record<string, unknown>[] = [];
+    const fills: ContactFill[] = [];
     const mock = createSupabaseMock((table, ops) => {
       if (table === 'broadcast_audience_staging') {
         const range = rangeOf(ops);
@@ -264,17 +276,12 @@ describe('resolveAudienceContacts — type "staged"', () => {
         };
       }
       if (table === 'contacts') {
-        const upsertArgs = opArgs(ops, 'upsert');
-        if (upsertArgs) {
-          upserts.push(...(upsertArgs[0] as Record<string, unknown>[]));
-          return { data: null };
-        }
         return { data: [contact('c-1', '+5511999990001', { email: null })] };
       }
       if (table === 'tags') return { data: [{ id: 'tag-vip', name: 'vip' }] };
       if (table === 'contact_tags') return { data: null };
       return undefined;
-    });
+    }, recordFills(fills));
 
     const result = await resolveAudienceContacts(mock.db, {
       accountId: ACCOUNT,
@@ -286,7 +293,13 @@ describe('resolveAudienceContacts — type "staged"', () => {
     // próprio objeto devolvido já reflete o e-mail novo (achado de
     // revisão: `fillMissingContactFields` mutava só o banco antes).
     expect(result[0].email).toBe('a@example.com');
-    expect(upserts[0]).toMatchObject({ id: 'c-1', email: 'a@example.com' });
+    expect(fills).toEqual([
+      {
+        id: 'c-1',
+        patch: { name: 'A', email: 'a@example.com' },
+        previous: { name: null, email: null },
+      },
+    ]);
   });
 
   it('só lê linhas selecionadas e válidas', async () => {
@@ -466,14 +479,9 @@ describe('upsertImportedContacts', () => {
   // SPEC 057 F2 — D-2: campo já preenchido nunca é sobrescrito, nem por
   // vazio nem por um valor diferente (R-2).
   it('contato existente com email preenchido não é sobrescrito por vazio nem por valor diferente', async () => {
-    const upserts: Record<string, unknown>[] = [];
+    const fills: ContactFill[] = [];
     const mock = createSupabaseMock((table, ops) => {
       if (table !== 'contacts') return undefined;
-      const upsertArgs = opArgs(ops, 'upsert');
-      if (upsertArgs) {
-        upserts.push(...(upsertArgs[0] as Record<string, unknown>[]));
-        return { data: null };
-      }
       // c-1 já tem email curado; c-2 tem company vazia.
       return {
         data: [
@@ -484,7 +492,7 @@ describe('upsertImportedContacts', () => {
           contact('c-2', '+5511999990002', { email: null, company: 'Old Co' }),
         ],
       };
-    });
+    }, recordFills(fills));
 
     const result = await upsertImportedContacts(mock.db, {
       accountId: ACCOUNT,
@@ -503,21 +511,15 @@ describe('upsertImportedContacts', () => {
     });
 
     expect(result.contacts).toHaveLength(2);
-    // c-1: só company (estava vazia) é preenchida; email não muda. As
-    // colunas NOT NULL (account_id/user_id/phone) acompanham o upsert.
-    const c1Upsert = upserts.find((u) => u.id === 'c-1');
-    expect(c1Upsert).toMatchObject({
-      id: 'c-1',
-      account_id: ACCOUNT,
-      user_id: USER,
-      phone: '+5511999990001',
-      company: 'New Co',
-    });
-    expect(c1Upsert).not.toHaveProperty('email');
-    // c-2: só email (estava vazio) é preenchido; company não muda.
-    const c2Upsert = upserts.find((u) => u.id === 'c-2');
-    expect(c2Upsert).toMatchObject({ id: 'c-2', email: 'new@example.com' });
-    expect(c2Upsert).not.toHaveProperty('company');
+    // Só o que estava vazio, com o valor lido para a gravação conferir.
+    expect(fills).toEqual([
+      { id: 'c-1', patch: { company: 'New Co' }, previous: { company: null } },
+      {
+        id: 'c-2',
+        patch: { email: 'new@example.com' },
+        previous: { email: null },
+      },
+    ]);
 
     // Achado de revisão pós-057: o preenchimento também precisa refletir
     // no objeto devolvido, não só no banco — é o que `resolveVariables`
@@ -531,21 +533,18 @@ describe('upsertImportedContacts', () => {
   });
 
   it('preenche o nome de quem está sem nome e nunca troca um nome existente', async () => {
-    const upserts: Record<string, unknown>[] = [];
+    const fills: ContactFill[] = [];
     const mock = createSupabaseMock((table, ops) => {
       if (table !== 'contacts') return undefined;
-      const upsertArgs = opArgs(ops, 'upsert');
-      if (upsertArgs) {
-        upserts.push(...(upsertArgs[0] as Record<string, unknown>[]));
-        return { data: null };
-      }
       return {
         data: [
           contact('c-1', '+5511999990001', { name: undefined }),
           contact('c-2', '+5511999990002', { name: 'Curado' }),
+          // Criado pela API/webhook: o nome é o próprio telefone.
+          contact('c-3', '5511999990003', { name: '5511999990003' }),
         ],
       };
-    });
+    }, recordFills(fills));
 
     const result = await upsertImportedContacts(mock.db, {
       accountId: ACCOUNT,
@@ -553,14 +552,24 @@ describe('upsertImportedContacts', () => {
       rows: [
         { phone: '+5511999990001', name: 'Maria' },
         { phone: '+5511999990002', name: 'Planilha' },
+        { phone: '+5511999990003', name: 'Bia' },
       ],
     });
 
-    expect(upserts).toEqual([
-      expect.objectContaining({ id: 'c-1', name: 'Maria' }),
+    expect(fills).toEqual([
+      { id: 'c-1', patch: { name: 'Maria' }, previous: { name: null } },
+      {
+        id: 'c-3',
+        patch: { name: 'Bia' },
+        previous: { name: '5511999990003' },
+      },
     ]);
     // Em memória também: é o que personaliza o disparo deste ciclo.
-    expect(result.contacts.map((c) => c.name)).toEqual(['Maria', 'Curado']);
+    expect(result.contacts.map((c) => c.name)).toEqual([
+      'Maria',
+      'Curado',
+      'Bia',
+    ]);
   });
 
   // SPEC 057 F3 — D-1: admin+ cria etiquetas ausentes e vincula; agent

@@ -336,6 +336,7 @@ Gatilhos previstos na v1 — e **só estes**:
 | -------------- | ------------------------------ | ---------------------- | ----------------------------------------------------------------------------------------------- |
 | `contacts`     | `AFTER INSERT`                 | `contact.created`      | **Pula quando `created_via IN ('import','audience','api','inbound')`** — ver abaixo              |
 | `contacts`     | `AFTER UPDATE`                 | `contact.updated`      | Só quando `name`/`phone`/`email`/`company` mudaram; `metadata` guarda o de→para desses campos    |
+| `contacts`     | `AFTER UPDATE` (lote)          | `contact.fields_filled` | Migração 127: dois ou mais contatos preenchidos (campo antes vazio) num só comando viram 1 linha com `{count, fields}` |
 | `contacts`     | `AFTER DELETE`                 | `contact.deleted`      | `resource_label` = nome do contato apagado (é a única cópia que sobra)                           |
 | `deals`        | `AFTER UPDATE OF stage_id`     | `deal.stage_changed`   | Só quando `OLD.stage_id IS DISTINCT FROM NEW.stage_id`; `metadata` = `{from, to}` com os nomes   |
 | `deals`        | `AFTER INSERT` / `AFTER DELETE`| `deal.created/deleted` | —                                                                                                 |

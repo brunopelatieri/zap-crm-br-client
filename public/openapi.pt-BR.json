@@ -5172,7 +5172,7 @@
           "value": { "type": "string" },
           "fallback": {
             "type": "string",
-            "description": "Texto usado quando o contato está com o campo vazio (`field` / `custom_field`). Sem ele, esse destinatário falha e nada é enviado a ele."
+            "description": "Texto usado quando o contato está com o campo vazio (`field` / `custom_field`). Um `name` que é só o telefone do próprio contato conta como vazio. Sem ele, esse destinatário falha e nada é enviado a ele."
           }
         }
       },

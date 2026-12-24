@@ -471,6 +471,7 @@
         "updated": "{actor} editou o contato {label}",
         "deleted": "{actor} excluiu o contato {label}",
         "imported": "{actor} importou {count, plural, =1 {# contato} other {# contatos}}",
+        "fields_filled": "{actor} preencheu dados que faltavam em {count, plural, =1 {# contato} other {# contatos}}",
         "exported": "{actor} exportou {count, plural, =1 {# contato} other {# contatos}}",
         "opted_out": "Um contato pediu para sair da lista",
         "opted_in": "Um contato voltou a aceitar mensagens",

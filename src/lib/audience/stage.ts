@@ -162,6 +162,7 @@ interface StagingInsertRow {
 
 interface CrossReferencedContact {
   id: string;
+  phone: string;
   name: string | null;
   email: string | null;
   company: string | null;
@@ -199,11 +200,8 @@ async function crossReferenceContacts(
         500
       );
     }
-    for (const row of (data ?? []) as (CrossReferencedContact & {
-      phone: string;
-    })[]) {
-      const { phone, ...contact } = row;
-      const key = normalizeKey(phone);
+    for (const contact of (data ?? []) as CrossReferencedContact[]) {
+      const key = normalizeKey(contact.phone);
       if (key) byKey.set(key, contact);
     }
   }

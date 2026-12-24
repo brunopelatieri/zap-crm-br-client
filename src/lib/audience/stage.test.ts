@@ -301,6 +301,8 @@ describe('stageAudience — csv', () => {
           data: [
             { id: 'c-1', phone: '+5511999990001', name: null },
             { id: 'c-2', phone: '+5511999990002', name: 'Curado' },
+            // Criado pela API/webhook: o nome é o próprio telefone.
+            { id: 'c-3', phone: '5511999990003', name: '5511999990003' },
           ],
         };
       }
@@ -319,12 +321,13 @@ describe('stageAudience — csv', () => {
         rows: [
           { phone: '+5511999990001', name: 'Alice', sourceRow: 2 },
           { phone: '+5511999990002', name: 'Outro', sourceRow: 3 },
+          { phone: '+5511999990003', name: 'Bia', sourceRow: 4 },
         ],
         invalidRows: [],
       },
     });
 
-    expect(result.summary.willUpdate).toBe(1);
+    expect(result.summary.willUpdate).toBe(2);
   });
 
   it('projeta tagsToCreate quando canCreateTags e tagsSkipped quando não', async () => {

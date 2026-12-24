@@ -9,6 +9,7 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { isBlankContactName } from '@/lib/contacts/contact-name';
 import type { Contact } from '@/types';
 
 import { extractVariableIndices } from './template-validators';
@@ -33,6 +34,30 @@ export type VariableMapping = { fallback?: string } & (
 export type CustomValueIndex = Map<string, Map<string, string>>;
 
 /**
+ * O valor de um campo nativo do contato, para o envio e para a prévia do
+ * wizard. Nome que é só o telefone do contato vale como vazio.
+ */
+export function contactFieldValue(
+  contact: Contact,
+  field: string
+): string | undefined {
+  switch (field) {
+    case 'name':
+      return isBlankContactName(contact.name, contact.phone)
+        ? undefined
+        : contact.name;
+    case 'phone':
+      return contact.phone;
+    case 'email':
+      return contact.email;
+    case 'company':
+      return contact.company;
+    default:
+      return undefined;
+  }
+}
+
+/**
  * Resolve os placeholders para UM contato. Estáticos e campos nativos
  * resolvem de forma síncrona; campos personalizados leem do índice
  * pré-montado, para o laço de envio não fazer N+1.
@@ -55,18 +80,10 @@ export function resolveVariables(
     const v = variables[key];
     if (v.type === 'static') return v.value;
 
-    let resolved: string | undefined;
-    if (v.type === 'field') {
-      const fieldMap: Record<string, string | undefined> = {
-        name: contact.name,
-        phone: contact.phone,
-        email: contact.email,
-        company: contact.company,
-      };
-      resolved = fieldMap[v.value];
-    } else {
-      resolved = customValues?.get(v.value);
-    }
+    const resolved =
+      v.type === 'field'
+        ? contactFieldValue(contact, v.value)
+        : customValues?.get(v.value);
 
     if (resolved?.trim()) return resolved;
     // Vai como digitado (sem trim): um espaço à esquerda pode ser

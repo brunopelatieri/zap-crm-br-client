@@ -138,17 +138,14 @@ describe('Activity — sintaxe ICU e cobertura do catálogo', () => {
     it(`${locale}: o plural de importação resolve os dois ramos`, () => {
       const actions = activity.actions as Block;
       const contact = actions.contact as Record<string, string>;
-      const one = new IntlMessageFormat(contact.imported, locale).format({
-        ...SAMPLE,
-        count: 1,
-      });
-      const many = new IntlMessageFormat(contact.imported, locale).format({
-        ...SAMPLE,
-        count: 500,
-      });
-      expect(String(one)).toContain('1');
-      expect(String(many)).toContain('500');
-      expect(one).not.toBe(many);
+      for (const message of [contact.imported, contact.fields_filled]) {
+        const format = new IntlMessageFormat(message, locale);
+        const one = format.format({ ...SAMPLE, count: 1 });
+        const many = format.format({ ...SAMPLE, count: 500 });
+        expect(String(one)).toContain('1');
+        expect(String(many)).toContain('500');
+        expect(one).not.toBe(many);
+      }
     });
   }
 
