@@ -22,10 +22,16 @@ l.push('');
 l.push('Congelado em 2026-12-24, antes da mudança de prompt daquela data. Serve só para medir: não ajuste o prompt olhando para estas perguntas nem para as respostas a elas. Como rodar e como julgar: [`../avaliacao-30-perguntas.md`](../avaliacao-30-perguntas.md). As perguntas foram escritas a partir do produto, no jeito de um cliente escrever; não são de clientes reais.');
 l.push('');
 l.push('Nos casos de diagnóstico, "Conta" descreve o que a ferramenta devolveria. No widget, prepare a conta de teste nesse estado ou julgue pelo estado real (a resposta tem de bater com a tela).');
+const usados = new Set(j.usadosParaAjuste?.casos ?? []);
+if (usados.size) {
+  l.push('');
+  l.push(`**${usados.size} casos já foram usados para ajuste** (${j.usadosParaAjuste.quando}) e estão marcados abaixo. ${j.usadosParaAjuste.porque}`);
+}
 for (const c of j.casos) {
   l.push('');
   l.push(`## ${c.id}. "${c.pergunta}"`);
   l.push('');
+  if (usados.has(c.id)) l.push('- **Usado para ajuste: não conta mais como reservado.**');
   l.push(`- Área: ${c.area}.`);
   if (c.contexto?.papel === 'admin') l.push('- Quem pergunta: Admin.');
   if (c.historico?.length) {

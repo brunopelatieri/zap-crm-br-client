@@ -62,11 +62,14 @@ O passo "Enviar template" de automação, a mensagem pela API e o webhook de ent
 37. Atendente e Visualizador devem poder usá-lo no futuro? (64)
 38. Ligar as ferramentas de diagnóstico no console (estão desligadas por padrão).
 39. Modelo: manter o Haiku 5.5 ou trocar pelo DeepSeek V4.1 Flash depois de comparar (ver o [README](./README.md)).
+40. Rodar a avaliação no widget com o prompt novo e o modelo de produção: as 41 perguntas de ajuste e os 25 casos ainda reservados. Olhar em especial se algum caso de diagnóstico vira encaminhamento por limite de passos (o prompt novo consulta o diagnóstico e depois busca nos guias, o que usa duas das três chamadas).
+41. Trocar por casos novos os 14 casos do reservado que já foram usados para ajuste (marcados em `avaliacao/reservado.json`).
+42. Decidir sobre os achados de código da medição ([`fontes/bugs-encontrados.md`](./fontes/bugs-encontrados.md)): datas dos diagnósticos e pares de números trocados por "[telefone]", trava de links que descarta resposta legítima, widget que não diz o motivo do encaminhamento e "Sou o Assistente" que vira "Sou o [nome]". O prompt contorna parte deles; a correção é no código.
 
 ## Limites desta entrega
 
 - Tudo foi conferido **só no código** e nos `docs/`: nada foi exercitado na tela, o banco `vn` não foi consultado e nada foi carregado no console.
-- Teste por aproximação (2026-12-23): o prompt montado pela função do produto, trechos escolhidos por busca **só por palavras** e um Claude Haiku respondendo as 41 perguntas num contexto só, sem ferramentas. Na primeira rodada, os 11 casos de segurança passaram; 3 das 30 falharam e 2 ficaram parciais. Depois dos ajustes, essas 5 passaram. **Não vale como nota**: não é o DeepSeek nem o produto, e os ajustes foram feitos olhando essas mesmas perguntas.
+- Teste por aproximação (2026-12-23): substituído pela medição de 2026-12-24 ([`avaliacao/medicao-2026-12-24.md`](./avaliacao/medicao-2026-12-24.md)), fora do produto: turno montado pelo código do produto, busca **só por palavras**, ferramentas simuladas, um Claude Haiku respondendo e um juiz às cegas. Prompt antigo contra o novo: 35 → 36 de 41 no conjunto de ajuste e 27 → 32 de 39 no conjunto reservado (escrito antes de mexer no prompt), com 3 → 0 encaminhamentos à toa e 100 → 27 chamadas de ferramenta. **Não vale como nota do produto**: não é o modelo de produção, a busca real é outra e a amostra é pequena. A versão publicada do prompt tem correções feitas depois desse placar, conferidas só em 24 casos.
 - As perguntas da avaliação **não são de clientes reais**.
 - A recuperação real (embeddings) só se mede no cartão **Testar recuperação**.
 - Bugs e textos errados achados no caminho: [`fontes/bugs-encontrados.md`](./fontes/bugs-encontrados.md). O mais sério ainda aberto: envios que não conferem quem pediu para sair (as rotas da Meta sem checagem de papel foram corrigidas em 2026-12-23).

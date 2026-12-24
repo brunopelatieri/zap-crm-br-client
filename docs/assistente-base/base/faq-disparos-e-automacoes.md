@@ -62,6 +62,12 @@ Não dá. Depois que a campanha está em "Enviando", não existe botão para pau
 
 O código 131026 aparece como "Mensagem não foi entregue": o número não tem WhatsApp ou não pode receber mensagens da empresa, por exemplo por usar um aplicativo muito antigo ou não ter aceitado os termos. O contato é marcado como "Número morto" e fica fora dos próximos envios. Confira se o número está certo, com DDD e nono dígito. Se foi engano, use "Marcar como válido de novo" no cadastro do contato.
 
+## O que quer dizer erro 131049 no disparo?
+
+O código 131049 aparece como "Mensagem bloqueada para preservar a integridade do sistema": o filtro antispam da Meta segurou o envio para aquele contato. A decisão é da Meta, não do ZAP CRM BR. Aguarde 24 horas antes de tentar de novo e reduza o volume dos disparos. Ajuda também parar campanhas para contatos frios, enviar só a quem aceitou receber e revisar a lista e o texto do template. O código 131048, parecido, é limite de spam: muitos destinatários bloquearam o número ou o limite diário foi excedido.
+
+Outras formas de perguntar: parte do disparo não chegou com erro 131049; a Meta não entregou a mensagem.
+
 ## Deu erro de pagamento no disparo, o que é?
 
 O erro de pagamento no disparo é o código 131042, "Problema de pagamento": a conta do WhatsApp Business na Meta está sem forma de pagamento válida ou com pendência. A Meta cobra pelas mensagens de template. Regularize no Gerenciador de Negócios da Meta, aguarde a atualização e crie um novo disparo. Esse pagamento é feito à Meta e é separado da assinatura do ZAP CRM BR.

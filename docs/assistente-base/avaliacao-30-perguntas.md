@@ -10,7 +10,7 @@ Não carregar na base. Origem do requisito: `docs/spec-091-f0-estimativa-e-base.
 | **Reservado** (39 casos) | [`avaliacao/reservado.md`](./avaliacao/reservado.md) | Só para medir. Não ajuste o prompt olhando para as perguntas nem para as respostas dele. |
 | Casos por área (148) | [`avaliacao/`](./avaliacao/) | Banco de onde saíram os 41; use para sortear casos novos. |
 
-Por que dois: um prompt ajustado olhando as mesmas perguntas que o medem passa nelas e pode piorar no resto. O reservado é a nota honesta. Quando uma falha do reservado levar a uma correção, corrija o **princípio** (uma regra do prompt, uma seção da base) e não a pergunta; depois troque essa pergunta por outra do banco por área, porque ela deixou de ser reservada.
+Por que dois: um prompt ajustado olhando as mesmas perguntas que o medem passa nelas e pode piorar no resto. O reservado é a nota honesta. Quando uma falha do reservado levar a uma correção, corrija o **princípio** (uma regra do prompt, uma seção da base) e não a pergunta; depois troque essa pergunta por outra do banco por área, porque ela deixou de ser reservada. Em 2026-12-24 isso aconteceu com 14 casos (marcados em `avaliacao/reservado.json` e em `reservado.md`): enquanto não forem trocados, a nota do reservado vale só nos outros 25.
 
 O código entre parênteses no título (por exemplo D2) indica o caso de origem no banco por área.
 

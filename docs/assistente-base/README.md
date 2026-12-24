@@ -1,17 +1,18 @@
 # Base de conhecimento do Assistente do ZAP CRM BR
 
-Prompt do sistema, base de conhecimento, avaliação e pendências do **Assistente da Plataforma** (SPEC 091), configurado em `/admin/assistant`. Feito para funcionar bem mesmo num modelo pequeno e barato. Conferido no código em 2026-12-23; **nada foi carregado no console**, e o único teste de modelo foi por aproximação (ver [`PENDENCIAS.md`](./PENDENCIAS.md), "Limites desta entrega").
+Prompt do sistema, base de conhecimento, avaliação e pendências do **Assistente da Plataforma** (SPEC 091), configurado em `/admin/assistant`. Feito para funcionar bem mesmo num modelo pequeno e barato. Conferido no código em 2026-12-23; **nada foi carregado no console**, e o único teste de modelo foi por aproximação (ver [`PENDENCIAS.md`](./PENDENCIAS.md), "Limites desta entrega"). O prompt foi trocado em 2026-12-24, com o antes e o depois medidos fora do produto: [`avaliacao/medicao-2026-12-24.md`](./avaliacao/medicao-2026-12-24.md).
 
 ## O que há aqui
 
 | Caminho | O que é | Vai para o console? |
 | --- | --- | --- |
-| `prompt/prompt-sistema.txt` | Prompt do proprietário (cerca de 5.500 dos 20.000 caracteres) | **Sim**, aba **Prompt** |
+| `prompt/prompt-sistema.txt` | Prompt do proprietário (cerca de 11.600 dos 20.000 caracteres) | **Sim**, aba **Prompt** |
 | `base/` | 46 documentos da base de conhecimento | **Sim**, aba **Conhecimento** |
 | `manifesto.json` | Ordem, etiquetas e público de cada documento | Usado pelo script |
 | `ferramentas/carregar-base.mjs` | Carga em lote pela API de plataforma | Não |
 | [`avaliacao-30-perguntas.md`](./avaliacao-30-perguntas.md) | 30 perguntas essenciais e 11 casos de segurança | Não |
-| [`avaliacao/`](./avaliacao/) | Casos completos por área | Não |
+| [`avaliacao/`](./avaliacao/) | Casos completos por área, conjunto reservado (`reservado.json`) e o registro da última medição do prompt | Não |
+| [`ferramentas/medir/`](./ferramentas/medir/README.md) | Banco de medição do prompt fora do produto e verificador da base (`verificar-base.mjs`) | Não |
 | [`matriz-de-cobertura.md`](./matriz-de-cobertura.md) | Tela ou recurso e o documento que o cobre | Não |
 | [`PENDENCIAS.md`](./PENDENCIAS.md) | Perguntas que só o mantenedor responde | Não |
 | `fontes/` | Evidência (arquivo e linha) de cada documento, regras de redação e bugs achados | **Nunca** |
@@ -33,7 +34,7 @@ Aba **Prompt** → apague o que houver → cole o conteúdo inteiro de `prompt/p
 | Embeddings | `OpenRouter` | Sem eles a busca é só por palavras |
 | Não deixar os provedores guardarem os prompts | ligado | Privacidade; confira com **Testar provedor** |
 | Orçamento diário de tokens | `1000000` | Valor ratificado; cada conta usa no máximo 15% por dia |
-| Ferramentas | as seis ligadas | O prompt manda diagnosticar a conta antes de responder |
+| Ferramentas | as seis ligadas | O prompt manda diagnosticar a conta quando a pessoa relata um problema; sem elas, ele explica onde conferir na tela |
 
 **Sobre o modelo.** `deepseek/deepseek-v4.1-flash` existe na OpenRouter, aceita ferramentas e o assistente já desliga o raciocínio dele. No catálogo público consultado em 2026-12-23 ele custava US$ 0,13 (entrada) e 0,59 (saída) por milhão de tokens, e o Haiku 5.5, US$ 0,10 e 0,50: o DeepSeek **não** sai mais barato na lista (há provedores e snapshots mais baratos, como `deepseek/deepseek-v4.1-flash-1214`). Na medição da SPEC 089 F0, feita com o DeepSeek V4 e não com o V4.1, o Haiku foi o único modelo barato que não inventou fato. Recomendação: mantenha o Haiku e compare os dois nas 41 perguntas antes de trocar; o desempate é a taxa de invenção, não o preço.
 

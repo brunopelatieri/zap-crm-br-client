@@ -1,5 +1,10 @@
 {
   "sobre": "Conjunto RESERVADO da avaliação do Assistente. Congelado em 2026-12-24, antes de qualquer mudança no prompt. Serve só para medir: não ajuste o prompt olhando para estas perguntas nem para as respostas a elas. Se uma pergunta 'vazar' para o ajuste, troque-a por outra. A versão para leitura é reservado.md (gerada por ferramentas/medir/gerar-reservado-md.mjs).",
+  "usadosParaAjuste": {
+    "quando": "2026-12-24",
+    "porque": "Depois de congelar a segunda versão do prompt e fechar o placar às cegas, as respostas destes casos foram lidas; sete deles (R19, R21, R22, R23, R34, R37, R39) motivaram correções de princípio no prompt e na base. Não contam mais como reservados: troque-os por casos novos antes da próxima medição.",
+    "casos": ["R18", "R19", "R20", "R21", "R22", "R23", "R25", "R26", "R27", "R28", "R30", "R34", "R37", "R39"]
+  },
   "campos": {
     "pergunta": "texto digitado pela pessoa, com os erros",
     "historico": "mensagens anteriores da mesma conversa (o assistente recebe as 8 últimas)",
