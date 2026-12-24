@@ -26,18 +26,18 @@ const FILE_NAME_RE =
 const GLUED_RE = /^[\p{L}\p{N}\-]+\.\p{Lu}\p{Ll}+$/u;
 
 /**
- * Põe o espaço nas ocorrências soltas de `glued`. Pedaço de um endereço
- * maior (caminho, porta, `@`, mais um ponto) fica como está e é barrado.
+ * A forma de `GLUED_RE` solta no texto. Pedaço de um endereço maior (caminho,
+ * porta, mais um ponto) ou de um e-mail (`@`, `ana.Silva+crm@…`) não vale:
+ * fica como está e é barrado.
  */
-function separate(text: string, glued: string): string {
-  const spaced = glued.replace('.', '. ');
-  // `GLUED_RE` só deixa passar letras, números, `-` e um ponto.
-  const loose = new RegExp(
-    `(?<![\\p{L}\\p{N}@._/\\\\:\\-])${glued.replace('.', '\\.')}` +
-      `(?![\\p{L}\\p{N}@_/\\\\\\-]|\\.[\\p{L}\\p{N}]|:\\d|[?#][\\p{L}\\p{N}=&/])`,
-    'gu'
+const LOOSE_GLUED_RE =
+  /(?<![\p{L}\p{N}@._/\\:\-])[\p{L}\p{N}\-]+\.\p{Lu}\p{Ll}+(?![\p{L}\p{N}@_/\\\-+%]|\.[\p{L}\p{N}_+%\-]|:\d|[?#][\p{L}\p{N}=&/])/gu;
+
+/** Põe o espaço nas ocorrências soltas de `glued`, numa passada só. */
+function separate(text: string, glued: ReadonlySet<string>): string {
+  return text.replace(LOOSE_GLUED_RE, (m) =>
+    glued.has(m) ? m.replace('.', '. ') : m
   );
-  return text.replace(loose, () => spaced);
 }
 
 function disallowed(reply: string, trusted: readonly string[]): string[] {
@@ -55,9 +55,7 @@ export function guardAssistantLinks(
   trusted: { systemPrompt: string; userMessages: readonly string[] }
 ): string | null {
   const sources = [trusted.systemPrompt, ...trusted.userMessages];
-  let text = reply;
-  for (const link of disallowed(text, sources)) {
-    if (GLUED_RE.test(link)) text = separate(text, link);
-  }
+  const glued = disallowed(reply, sources).filter((l) => GLUED_RE.test(l));
+  const text = separate(reply, new Set(glued));
   return disallowed(text, sources).length === 0 ? text : null;
 }

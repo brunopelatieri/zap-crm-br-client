@@ -98,8 +98,26 @@ describe('datas não são telefone', () => {
     'ligue 20261222',
     'ligue 11 2012-10-15',
     'ligue 3219-2026-12-22',
+    'ligue (11) 2012-10-15',
+    'ligue +55 (11) 2012-10-15',
+    'ligue 11  2012-10-15',
+    'ligue 11 - 2012-10-15',
+    'ligue +55-11 - 2012-10-15',
+    'ligue 5511 - 2012-10-15',
+    'em 2026-12-22 10:00:00.987654321',
   ])('só data de verdade passa: %s', (text) => {
     expect(maskAssistantText(text)).toContain('[telefone]');
+  });
+
+  it.each([
+    '1. 2026-12-22: falha',
+    '10. 2026-12-22: falha',
+    'de 2026-12-22 - 2026-12-23',
+    'às 13:05 - 2026-12-22',
+    'erro 131049 (2026-12-22)',
+    'erro 131049 - 2026-12-22',
+  ])('data ao lado de outro número curto continua: %s', (text) => {
+    expect(maskAssistantText(text)).toBe(text);
   });
 
   it('a data dentro de um e-mail não deixa o começo dele aparecer', () => {
@@ -117,6 +135,9 @@ describe('código de erro seguido de quantidade', () => {
     'código da Meta 131049 - 120 mensagens',
     'Erros: 131049 (38 casos) e 131026 (41 casos)',
     'error 80007 (1200 sends)',
+    'erro 132000 38 vezes',
+    'erro 131049 1200 vezes',
+    'erro 132001 - 2026-12-22',
   ])('fica como está: %s', (text) => {
     expect(maskAssistantText(text)).toBe(text);
   });
@@ -133,6 +154,10 @@ describe('código de erro seguido de quantidade', () => {
     'erro 11 98765-4321',
     'código 13 3219-4567',
     'erro 133219-4567',
+    'erro 133219 4567',
+    'código: 133219.4567',
+    'code #133219  4567',
+    'erro 133219 - 4567',
     '(11) 98765-4321',
     '+55 (11) 98765-4321',
     '987654 (32 casos)',
