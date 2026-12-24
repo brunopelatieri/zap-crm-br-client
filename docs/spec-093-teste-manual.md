@@ -6,6 +6,8 @@ Nada aqui muda o que o cliente vê: o widget atual não pede stream, e toda chav
 
 ## 1. Ordem para publicar
 
+**Situação no `vn` em 2026-12-24:** passos 1 a 3 feitos (`verify-128` com 0 falhas, advisor sem novidade). Falta do passo 4 em diante.
+
 1. **Aplicar a migração 128 no `vn`, antes do código.** O código novo lê a coluna `features` da configuração. Sem ela a leitura falha, e o Assistente some para todo mundo (404) até a migração entrar.
 2. Rodar `scripts/verify-128-platform-assistant-evolution.sql` no SQL Editor. Ele termina de propósito com o erro `SPEC093_128_TESTE_REVERTIDO`, que traz o relatório e desfaz tudo. Esperado: 0 falhas.
 3. Rodar `get_advisors` (security). As tabelas novas `platform_assistant_feedback` e `platform_assistant_reviews` aparecem como "RLS ligada sem policy". É o esperado, igual às outras tabelas do Assistente.
