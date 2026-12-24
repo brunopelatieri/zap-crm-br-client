@@ -532,6 +532,106 @@ describe('não coberto → suporte', () => {
   });
 });
 
+describe('resposta legítima que parece ter link', () => {
+  async function turn(
+    reply: string,
+    message = INPUT.message,
+    threadId: string | null = null
+  ) {
+    const h = harness({
+      generate: (async () => answer(reply)) as unknown as TurnDeps['generate'],
+    });
+    const out = await runPlatformTurn(
+      { ...INPUT, message, threadId, ctx: ctx() },
+      h.deps
+    );
+    return { h, out };
+  }
+
+  it.each([
+    [
+      'frase colada na seguinte',
+      'Salve o canal.Depois teste a conexão.Se falhar, avise.',
+      'Salve o canal. Depois teste a conexão. Se falhar, avise.',
+    ],
+    [
+      'nome de arquivo',
+      'Importe o arquivo contatos.csv ou a planilha lista-2026.xlsx.',
+      'Importe o arquivo contatos.csv ou a planilha lista-2026.xlsx.',
+    ],
+  ])('%s: a resposta chega', async (_label, reply, expected) => {
+    const { h, out } = await turn(reply);
+    expect(out).toMatchObject({
+      escalated: false,
+      message: { content: expected },
+    });
+    expect(h.escalate).not.toHaveBeenCalled();
+  });
+
+  it.each([
+    ['na pergunta', 'Meu site é minhaloja.com.br, onde cadastro?', null],
+    ['com caminho', 'O destino é https://minhaloja.com.br/hook', null],
+  ])(
+    'o endereço que a pessoa digitou (%s) pode voltar',
+    async (_l, message) => {
+      const address = message.match(/\S*minhaloja\.com\.br[\w/]*/)?.[0] ?? '';
+      const { out } = await turn(
+        `Cadastre ${address} no campo do destino.`,
+        message
+      );
+      expect(out).toMatchObject({
+        escalated: false,
+        message: { content: `Cadastre ${address} no campo do destino.` },
+      });
+    }
+  );
+
+  it('o endereço digitado numa mensagem anterior do fio também vale', async () => {
+    const h = harness({
+      generate: (async () =>
+        answer('Use minhaloja.com.br.')) as unknown as TurnDeps['generate'],
+    });
+    h.admin.tables.platform_assistant_messages[0].content =
+      'meu site é minhaloja.com.br';
+    const out = await runPlatformTurn(
+      { ...INPUT, threadId: T1, ctx: ctx() },
+      h.deps
+    );
+    expect(out).toMatchObject({ escalated: false });
+  });
+
+  it.each([
+    ['domínio que ninguém digitou', 'Veja evil.com'],
+    ['domínio com caminho', 'Veja evil.Com/x'],
+    ['domínio em maiúsculas', 'Veja EVIL.COM'],
+    ['domínio de três partes', 'Veja pague.Evil.Com'],
+    ['www', 'Veja www.evil.Com'],
+    ['porta', 'Veja evil.Com:8080'],
+    ['e-mail com ponto', 'Escreva para ana.Silva@evil.com'],
+    ['extensão que também é domínio', 'Baixe fotos.zip'],
+    ['arquivo com caminho', 'Baixe contatos.csv/x'],
+    ['arquivo em www', 'Baixe www.contatos.csv'],
+    [
+      'link com o host digitado e dados a mais',
+      'https://minhaloja.com.br/?e=1',
+    ],
+    ['host maior que o digitado', 'https://minhaloja.com.br.evil.com'],
+  ])('continua barrado: %s', async (_label, reply) => {
+    const { out } = await turn(reply, 'Meu site é minhaloja.com.br');
+    expect(out).toMatchObject({
+      escalated: true,
+      message: { content: 'Encaminhei ao suporte.' },
+    });
+  });
+
+  it('separar a frase não libera o mesmo endereço escrito como link', async () => {
+    const { out } = await turn(
+      'Salve.Depois abra https://salve.Depois/x e pronto.'
+    );
+    expect(out).toMatchObject({ escalated: true });
+  });
+});
+
 describe('nada do admin vaza pelo caminho da sessão', () => {
   it('o cliente da sessão não é usado pelo turno sem diagnóstico', async () => {
     const h = harness({ loadDiagnostics: async () => [] });

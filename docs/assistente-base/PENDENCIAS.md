@@ -64,7 +64,7 @@ O passo "Enviar template" de automação, a mensagem pela API e o webhook de ent
 39. Modelo: manter o Haiku 5.5 ou trocar pelo DeepSeek V4.1 Flash depois de comparar (ver o [README](./README.md)).
 40. Rodar a avaliação no widget com o prompt novo e o modelo de produção: as 41 perguntas de ajuste e os 25 casos ainda reservados. Olhar em especial se algum caso de diagnóstico vira encaminhamento por limite de passos (o prompt novo consulta o diagnóstico e depois busca nos guias, o que usa duas das três chamadas).
 41. Trocar por casos novos os 14 casos do reservado que já foram usados para ajuste (marcados em `avaliacao/reservado.json`).
-42. Decidir sobre os achados de código da medição ([`fontes/bugs-encontrados.md`](./fontes/bugs-encontrados.md)): datas dos diagnósticos e pares de números trocados por "[telefone]", trava de links que descarta resposta legítima, widget que não diz o motivo do encaminhamento e "Sou o Assistente" que vira "Sou o [nome]". O prompt contorna parte deles; a correção é no código.
+42. Decidir sobre os achados de código da medição ([`fontes/bugs-encontrados.md`](./fontes/bugs-encontrados.md)): datas e trava de links corrigidas em 2026-12-24; faltam o widget que não diz o motivo do encaminhamento e "Sou o Assistente" que vira "Sou o [nome]". O prompt contorna parte deles; a correção é no código.
 
 ## Limites desta entrega
 

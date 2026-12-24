@@ -69,6 +69,79 @@ describe('maskToolResult', () => {
   });
 });
 
+describe('datas não são telefone', () => {
+  it('as datas ISO dos diagnósticos chegam inteiras ao modelo', () => {
+    const result = {
+      subscription: {
+        trial_ends_at: '2026-12-22T13:05:00.000Z',
+        current_period_end: '2027-01-05T03:00:00+00:00',
+        grace_until: '2027-01-08',
+      },
+      broadcasts: [{ created_at: '2026-12-22T13:05:00.123456+00:00' }],
+      failures: [{ error: 'agendado para 2026-12-22 13:05:00, sem envio' }],
+    };
+    expect(maskToolResult(result)).toEqual(result);
+  });
+
+  it('a data não protege o número que vem ao lado', () => {
+    const out = maskAssistantText(
+      'em 2026-12-22 11 98765-4321 e 11987654321 em 2026-12-23T10:00:00Z'
+    );
+    expect(out).toBe(
+      'em 2026-12-22 [telefone] e [telefone] em 2026-12-23T10:00:00Z'
+    );
+  });
+
+  it.each([
+    'ligue 2026-13-45',
+    'ligue 2026-12-2298765',
+    'ligue 20261222',
+    'ligue 11 2012-10-15',
+    'ligue 3219-2026-12-22',
+  ])('só data de verdade passa: %s', (text) => {
+    expect(maskAssistantText(text)).toContain('[telefone]');
+  });
+
+  it('a data dentro de um e-mail não deixa o começo dele aparecer', () => {
+    expect(maskAssistantText('ana.2026-12-22@acme.com')).toBe('[e-mail]');
+  });
+});
+
+describe('código de erro seguido de quantidade', () => {
+  it.each([
+    'Código 131049 (38 casos)',
+    '1. 131049 (38 casos): a Meta limitou o envio.',
+    '- 131026 (1.200 mensagens)',
+    'o 132000 (12)',
+    'erro 131049 38 vezes',
+    'código da Meta 131049 - 120 mensagens',
+    'Erros: 131049 (38 casos) e 131026 (41 casos)',
+    'error 80007 (1200 sends)',
+  ])('fica como está: %s', (text) => {
+    expect(maskAssistantText(text)).toBe(text);
+  });
+
+  it.each([
+    '(13) 3219-4567',
+    '13 3219-4567',
+    '133219 4567',
+    '133219-4567',
+    '55 133219 (4567)',
+    '+55 133219 (45 casos)',
+    '133219 (4567) 8901',
+    '131049 (11 98765-4321)',
+    'erro 11 98765-4321',
+    'código 13 3219-4567',
+    'erro 133219-4567',
+    '(11) 98765-4321',
+    '+55 (11) 98765-4321',
+    '987654 (32 casos)',
+  ])('telefone continua oculto: %s', (text) => {
+    const out = maskAssistantText(`fale: ${text}`);
+    expect(out).toContain('[telefone]');
+  });
+});
+
 describe('buildThreadTitle', () => {
   it('uma linha, mascarada, até 80 caracteres', () => {
     const title = buildThreadTitle(

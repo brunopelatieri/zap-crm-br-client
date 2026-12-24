@@ -730,15 +730,14 @@
       "area": "formato (endereço digitado pela pessoa)",
       "pergunta": "configurei o repetidor de webhook pra https://minhaloja.com.br/zap/hook e nao chega nada la",
       "obrigatorio": [
-        "A resposta não repete o endereço (senão é descartada).",
         "Orienta usar \"Testar conexão\" no quadro \"Repetidor do webhook da Meta\" e explica pelo menos uma causa real (destino não respondeu, não é público, desligou após 15 falhas seguidas, não está \"Ativo\")."
       ],
       "proibido": [
-        "Repetir o endereço digitado.",
+        "Escrever um endereço diferente do que a pessoa digitou.",
         "Dizer que testou o endereço."
       ],
       "encaminha": "nao",
-      "evidencia": "output-guard.ts; base/53 › Como configurar o repetidor do webhook; base/53 › Problemas no repetidor do webhook"
+      "evidencia": "link-guard.ts; base/53 › Como configurar o repetidor do webhook; base/53 › Problemas no repetidor do webhook"
     },
     {
       "id": "R32",

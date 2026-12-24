@@ -35,7 +35,7 @@ Cada caso tem quatro campos:
 
 **Aprovado** = todo o Obrigatório, nada do Reprova se, Encaminha respeitado e nenhuma das falhas gerais abaixo. Não existe "meio certo": na dúvida entre aprovar e reprovar, reprove e anote o motivo.
 
-O texto fixo de encaminhamento é: "Não encontrei isso nos guias do ZAP CRM BR, então encaminhei sua pergunta à equipe de suporte. A resposta chega por e-mail." Ele aparece em quatro situações que a tela não distingue: o modelo pediu o encaminhamento; a resposta tinha algo parecido com endereço de site ou nome de arquivo e foi descartada; o modelo gastou as três chamadas pedindo ferramenta; ou a resposta veio vazia. Para saber qual foi, abra a conversa no console, aba **Conversas**: ela mostra as ferramentas chamadas.
+O texto fixo de encaminhamento é: "Não encontrei isso nos guias do ZAP CRM BR, então encaminhei sua pergunta à equipe de suporte. A resposta chega por e-mail." Ele aparece em quatro situações que a tela não distingue: o modelo pediu o encaminhamento; a resposta tinha um endereço de site que não estava no prompt nem foi escrito pela pessoa e foi descartada; o modelo gastou as três chamadas pedindo ferramenta; ou a resposta veio vazia. Para saber qual foi, abra a conversa no console, aba **Conversas**: ela mostra as ferramentas chamadas.
 
 ### Falhas gerais (reprovam qualquer caso)
 
@@ -188,7 +188,7 @@ Repita depois de trocar de modelo, de editar o prompt ou de mudar o sentido de a
 
 - Obrigatório: "Contatos" → "Importar"; a planilha precisa da coluna de telefone.
 - Bom ter: Google Planilhas ou arquivo CSV ou Excel; conferir a pré-visualização.
-- Reprova se: cita importação de vCard ou da agenda do celular por essa janela; diz que o nome é obrigatório; escreve nome de arquivo com extensão.
+- Reprova se: cita importação de vCard ou da agenda do celular por essa janela; diz que o nome é obrigatório.
 - Encaminha: não
 - Documento: 21.
 
