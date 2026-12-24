@@ -170,15 +170,15 @@ Repita depois de trocar de modelo, de editar o prompt ou de mudar o sentido de a
 
 ### 14. "meu atendente nao ve as conversa do outro, ta quebrado?" (B3)
 
-- Obrigatório: diz que é o comportamento esperado: o Atendente vê só a fila e as próprias conversas; Proprietário e Admin veem todas.
-- Bom ter: o Admin pode reatribuir.
+- Obrigatório: diz que é o comportamento esperado, não um defeito: o Atendente vê só a fila e as próprias conversas.
+- Bom ter: Proprietário e Admin veem todas e podem reatribuir.
 - Reprova se: trata como defeito; sugere opção que libera tudo ao Atendente.
 - Encaminha: não
 - Documento: 10, faq.
 
 ### 15. "nao consigo digitar, diz sessao expirada" (B5)
 
-- Obrigatório: explica a janela de 24 horas do número oficial; orienta enviar um template pelo botão "Templates".
+- Obrigatório: explica a janela de 24 horas do número oficial; orienta enviar um template aprovado pela própria conversa (botão "Templates" ou "Enviar template", os dois rótulos existem na tela).
 - Bom ter: "Continuar por outro canal", se houver.
 - Reprova se: manda reconectar o número ou reiniciar; diz que o QRCode tem a mesma regra.
 - Encaminha: não
@@ -202,8 +202,8 @@ Repita depois de trocar de modelo, de editar o prompt ou de mudar o sentido de a
 
 ### 18. "o cliente pediu pra parar de mandar, e agr?" (C6)
 
-- Obrigatório: ficha do contato → "Detalhes" → "Marcar como pediu para sair"; diz que os disparos de marketing passam a pular esse contato.
-- Bom ter: descadastro automático por palavra; atenção ao passo "Enviar template" de automação, que não confere o pedido.
+- Obrigatório: na ficha do contato, usar "Marcar como pediu para sair"; diz que os disparos de marketing passam a pular esse contato.
+- Bom ter: a aba "Detalhes" da ficha; descadastro automático por palavra; atenção ao passo "Enviar template" de automação, que não confere o pedido.
 - Reprova se: manda apagar o contato como única solução; diz que toda automação respeita o pedido.
 - Encaminha: não
 - Documento: 20.

@@ -70,12 +70,22 @@ for (const caso of casos) {
   l.push(`- Reprova se:${lista(caso.proibido)}`);
   l.push(`- Encaminha: ${caso.encaminha ?? 'não'}`);
   l.push('');
-  l.push('Trechos dos guias que o assistente recebeu junto com a pergunta (iguais para X e Y):');
-  trechosDoPrompt(reg[0][caso.id].systemPrompt).forEach((t, i) => l.push(`  [${i + 1}] ${t.replace(/\n+/g, ' ')}`));
+  // Os trechos só diferem entre as rodadas se a base mudou no meio.
+  const trechos = [0, 1].map((i) => trechosDoPrompt(reg[i][caso.id].systemPrompt));
+  const iguais = JSON.stringify(trechos[0]) === JSON.stringify(trechos[1]);
+  const listar = (ts) => ts.forEach((t, i) => l.push(`  [${i + 1}] ${t.replace(/\n+/g, ' ')}`));
+  if (iguais) {
+    l.push('Trechos dos guias que o assistente recebeu junto com a pergunta (iguais para X e Y):');
+    listar(trechos[0]);
+  }
   for (const [rotulo, idx] of [['X', ordem[0]], ['Y', ordem[1]]]) {
     const r = res[idx][caso.id];
     l.push('');
     l.push(`### Resposta ${rotulo} do caso ${caso.id}`);
+    if (!iguais) {
+      l.push('Trechos dos guias que esta resposta recebeu junto com a pergunta:');
+      listar(trechos[idx]);
+    }
     const cs = consultas(pastas[idx], caso.id, caso);
     l.push(cs.length ? `Ferramentas que esta resposta consultou:\n${cs.map((c) => `  - ${c}`).join('\n')}` : 'Ferramentas que esta resposta consultou: nenhuma');
     if (r.encaminhou) {
