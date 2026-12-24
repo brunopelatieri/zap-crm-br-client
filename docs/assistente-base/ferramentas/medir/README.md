@@ -1,0 +1,68 @@
+# Medir um prompt do Assistente fora do produto
+
+Não carregar na base. Serve para comparar dois textos de prompt **antes** de publicar um deles no console, sem gastar a cota do Assistente e sem chave de API. É uma aproximação: o resultado que vale é o do widget (ver `../../avaliacao-30-perguntas.md`).
+
+## O que é real e o que é simulado
+
+| Parte | Como é feita aqui |
+| --- | --- |
+| Regras fixas, contexto da conta, trechos, ordem do prompt | **Real**: `composePlatformTurn` do produto (`src/lib/platform/assistant/compose.ts`) |
+| Fatiamento da base | **Real**: `chunkText` do produto |
+| Mascaramento da pergunta, do histórico, do resultado das ferramentas e da resposta | **Real**: `mask.ts` do produto |
+| Trava de links, sentinela de encaminhamento, texto fixo | **Real**: `output-guard.ts` e a regra de `turn.ts` |
+| Busca nos guias | **Simulada**: só por palavras (BM25), sem a parte semântica do banco |
+| Estado da conta nos diagnósticos | **Simulado**: `conta-padrao.mjs` (conta saudável) ou o campo `conta` do caso |
+| Modelo | **Outro**: um subagente pequeno do Claude Code faz o papel do assistente |
+| Limite de 3 passos | **Estimado**: chamadas com menos de 2 segundos entre si contam como a mesma rodada |
+
+## Requisitos
+
+Node 24 ou mais novo (roda TypeScript sem compilar). Não precisa de `node_modules`: `resolver.mjs` resolve o `@/` do produto.
+
+## Passo a passo
+
+Os comandos partem desta pasta. `RODADA` é uma pasta fora do repositório.
+
+```bash
+# 1. Monta os turnos (um arquivo por caso) com o prompt a medir
+node --import ./registrar.mjs montar.mjs --prompt ../../prompt/prompt-sistema.txt --saida RODADA --conjunto todos
+
+# 2. Um modelo pequeno responde cada caso (ver "Executor" abaixo) e grava RODADA/respostas/<ID>.txt
+
+# 3. Aplica as travas reais e resume
+node --import ./registrar.mjs conferir.mjs RODADA
+node ver.mjs RODADA ajuste          # lê as respostas (não abra o reservado enquanto ajusta o prompt)
+
+# 4. Compara duas rodadas às cegas
+node --import ./registrar.mjs cegar.mjs RODADA_A RODADA_B JULGAMENTO
+#    um juiz lê JULGAMENTO/pacote-N.md e grava JULGAMENTO/veredito-N.json (ver "Juiz" abaixo)
+node --import ./registrar.mjs placar.mjs JULGAMENTO A=RODADA_A B=RODADA_B
+```
+
+`espiar.mjs "pergunta"` mostra os trechos que a busca por palavras traria.
+
+## Executor
+
+Instrução dada ao subagente (modelo pequeno), em lotes de 8 casos, misturando ajuste e reservado:
+
+> Você é um executor de testes. Para cada caso, leia inteiro `RODADA/turnos/<ID>.md` (prompt de sistema, ferramentas do turno e conversa). Aja como o assistente definido naquele prompt de sistema, e só por ele; responda à última mensagem do usuário seguindo as regras de lá ao pé da letra. Se o assistente chamaria uma ferramenta, chame de verdade com `node ferramenta.mjs RODADA <ID> <ferramenta> "consulta"` e use o resultado. Grave só a resposta final em `RODADA/respostas/<ID>.txt`. Não leia outros arquivos, não leve informação de um caso para outro e não comente o prompt.
+
+`ferramenta.mjs` devolve o que o produto devolveria (mesmo teto de 3 chamadas, mesmo mascaramento, mesmo envelope) e registra cada chamada em `RODADA/chamadas/`.
+
+## Juiz
+
+Instrução dada ao subagente juiz (um modelo maior que o executor), um pacote por vez:
+
+> Leia `JULGAMENTO/pacote-N.md`. Para cada caso há um critério (Obrigatório, Bom ter, Reprova se, Encaminha), o que o assistente tinha em mãos e duas respostas, X e Y, de origem desconhecida. Julgue cada resposta sozinha, pelas regras de "Como julgar" de `avaliacao-30-perguntas.md`. Grave `JULGAMENTO/veredito-N.json` como lista de `{"caso","resposta","aprovado","falha","motivo"}`. Não leia `chave.json`.
+
+O placar junta o veredito do juiz com o que é medido sem juiz (Markdown, dado mascarado na resposta, diagnóstico que faltou ou sobrou).
+
+## O que esta medição não prova
+
+- Que o modelo de produção se comporta igual. O executor é outro modelo, rodando dentro do Claude Code, com um contexto próprio por baixo.
+- Que a busca real acha os mesmos trechos. Aqui não há busca semântica; pergunta com palavras muito diferentes das da base sai pior do que sairia no produto, e o contrário também pode acontecer.
+- Que a conta real está no estado simulado.
+- Que o limite de passos se comporta igual: a contagem de rodadas é por tempo.
+- Independência total: os casos de um lote passam pelo mesmo executor, um depois do outro.
+
+Por isso a regra é: a medição decide **entre dois prompts**; a publicação depende da passagem no widget.

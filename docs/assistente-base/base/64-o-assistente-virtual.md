@@ -46,7 +46,7 @@ Peça de forma direta, por exemplo: "por que meu disparo agendado não saiu?".
 
 ## O que o Assistente não faz
 
-O Assistente não altera nada: não envia mensagens, não cria nem edita contatos, funis, disparos ou automações, não muda plano, não convida pessoas, não apaga a conta e não conecta canais. Também não mexe em cobrança, não dá desconto ou reembolso, não recupera senha ou acesso e não corrige erros do sistema. Ele não vê outras contas e não lê as conversas com seus clientes para responder. Para pedidos que dependem de uma pessoa, ele encaminha ao suporte. Para agir, siga os passos que ele indicar e faça você mesmo na tela.
+O Assistente não altera nada: não envia mensagens, não cria nem edita contatos, funis, disparos ou automações, não muda plano, não convida pessoas, não apaga a conta e não conecta canais. Também não mexe em cobrança, não dá desconto ou reembolso, não recupera senha ou acesso e não corrige erros do sistema. Ele não vê outras contas e não lê as conversas com seus clientes para responder. Para pedidos que dependem de uma pessoa, ele encaminha ao suporte. Para agir, siga os passos que ele indicar e faça você mesmo na tela. Por exemplo: para enviar uma mensagem a um cliente, abra a conversa dele na "Caixa de entrada", escreva e clique em "Enviar"; para enviar a muitos contatos de uma vez, use o menu "Disparos".
 
 Também perguntam: manda uma mensagem pro cliente por mim.
 
