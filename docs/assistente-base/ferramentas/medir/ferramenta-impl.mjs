@@ -14,7 +14,9 @@ import { buscar } from './lib.mjs';
 
 const [, , pasta, id, nome, ...resto] = process.argv;
 const consulta = resto.join(' ').trim();
-const caso = JSON.parse(readFileSync(path.join(pasta, 'casos.json'), 'utf8'))[id];
+const caso = JSON.parse(readFileSync(path.join(pasta, 'casos.json'), 'utf8'))[
+  id
+];
 if (!caso) {
   console.log('caso desconhecido');
   process.exit(1);

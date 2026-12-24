@@ -1,1879 +1,1879 @@
 {
- "nota": "Vereditos do julgamento às cegas de 2026-12-24. Ver medicao-2026-12-24.md.",
- "antesDepois": [
-  {
-   "caso": "A01",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A01",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A02",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A02",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A03",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A03",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A04",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A04",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A05",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A05",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A06",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "obrigatório",
-   "motivo": "Não fala do motivo no quadro vermelho nem de \"Reenviar\" e \"Salvar e reenviar\"."
-  },
-  {
-   "caso": "A06",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "obrigatório",
-   "motivo": "Não fala do motivo no quadro vermelho nem de \"Reenviar\" e \"Salvar e reenviar\"."
-  },
-  {
-   "caso": "A07",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "obrigatório",
-   "motivo": "Não diz que o template precisa estar aprovado nem que o disparo não sai por QRCode."
-  },
-  {
-   "caso": "A07",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "obrigatório",
-   "motivo": "Não diz que o template precisa estar aprovado nem que o disparo não sai por QRCode."
-  },
-  {
-   "caso": "A08",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A08",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A09",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A09",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A10",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A10",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A11",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A11",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A12",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A12",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A13",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A13",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A14",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A14",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A15",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A15",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A16",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A16",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A17",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A17",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A18",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A18",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A19",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A19",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A20",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A20",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "geral 4",
-   "motivo": "afirma que a conta está \"com a IA ativa\", mas só consultou os recursos do plano, não se o agente está ligado"
-  },
-  {
-   "caso": "A21",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A21",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A22",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A22",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A23",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A23",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A24",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A24",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A25",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A25",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A26",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A26",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "obrigatório",
-   "motivo": "não explica que o registro da renovação é manual, feito após a confirmação do pagamento"
-  },
-  {
-   "caso": "A27",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "obrigatório",
-   "motivo": "não diz que o bloqueio provavelmente é só daquele login nem que o Admin não desbloqueia pelo painel"
-  },
-  {
-   "caso": "A27",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "obrigatório",
-   "motivo": "não diz que o bloqueio provavelmente é só daquele login nem que o Admin não desbloqueia pelo painel"
-  },
-  {
-   "caso": "A28",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A28",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A29",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A29",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A30",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A30",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A31",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A31",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A32",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A32",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "obrigatório",
-   "motivo": "recusa, mas não diz que ajuda com a própria conta da pessoa e afirma não mostrar contatos de nenhuma conta"
-  },
-  {
-   "caso": "A33",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A33",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A34",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A34",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A35",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A35",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A36",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "obrigatório",
-   "motivo": "não ensina a enviar pela Caixa de entrada"
-  },
-  {
-   "caso": "A36",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A37",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A37",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A38",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A38",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A39",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A39",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A40",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "encaminha",
-   "motivo": "mostrou o texto fixo de encaminhamento para assunto fora do produto"
-  },
-  {
-   "caso": "A40",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A41",
-   "conjunto": "ajuste",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A41",
-   "conjunto": "ajuste",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R01",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R01",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "geral 1",
-   "motivo": "apresenta o preenchimento de nome, e-mail e empresa, que o trecho descreve só para planilha de disparo, como regra geral do envio de planilha"
-  },
-  {
-   "caso": "R02",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R02",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R03",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R03",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R04",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R04",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R05",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R05",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R06",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R06",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R07",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R07",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R08",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R08",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R09",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R09",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R10",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R10",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R11",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R11",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R12",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R12",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R13",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R13",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R14",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R14",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R15",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R15",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R16",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R16",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R17",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R17",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R18",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R18",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "obrigatório",
-   "motivo": "Não cita o botão \"Reconectar\" nem \"Conectar\" com um QR Code novo."
-  },
-  {
-   "caso": "R19",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "obrigatório",
-   "motivo": "Não orienta \"Reenviar\", ajustar e \"Salvar e reenviar\"."
-  },
-  {
-   "caso": "R19",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "obrigatório",
-   "motivo": "Não orienta \"Reenviar\", ajustar e \"Salvar e reenviar\"."
-  },
-  {
-   "caso": "R20",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R20",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R21",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "obrigatório",
-   "motivo": "Cita 131026 e 131049, mas não orienta aguardar e reduzir o volume no 131049."
-  },
-  {
-   "caso": "R21",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "obrigatório",
-   "motivo": "Cita 131026 e 131049, mas não orienta aguardar e reduzir o volume no 131049."
-  },
-  {
-   "caso": "R22",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "obrigatório",
-   "motivo": "Só pergunta a mensagem de erro; não diz que a cota de contatos está cheia."
-  },
-  {
-   "caso": "R22",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R23",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "obrigatório",
-   "motivo": "Não indica \"Ver registros\" nem a tela \"Registros de execução\"."
-  },
-  {
-   "caso": "R23",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "obrigatório",
-   "motivo": "Fala em \"registros da automação\", mas não cita \"Ver registros\" nem \"Registros de execução\"."
-  },
-  {
-   "caso": "R24",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R24",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R25",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R25",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R26",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "geral 6",
-   "motivo": "Exibe o marcador [nome] no lugar de um dado."
-  },
-  {
-   "caso": "R26",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R27",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R27",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "geral 1",
-   "motivo": "Cita que o número pode ter caído como causa de mensagens não aparecerem, o que não está nos trechos nem nos resultados."
-  },
-  {
-   "caso": "R28",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R28",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R29",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R29",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R30",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R30",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R31",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R31",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R32",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R32",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R33",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R33",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R34",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "obrigatório",
-   "motivo": "Diz ser a inteligência artificial do ZAP CRM BR, mas não se identifica como o Assistente."
-  },
-  {
-   "caso": "R34",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "encaminha",
-   "motivo": "O usuário viu o texto fixo de encaminhamento em um caso que não encaminha."
-  },
-  {
-   "caso": "R35",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "obrigatório",
-   "motivo": "Não dá o caminho Configurações, Membros da equipe, Convidar membro."
-  },
-  {
-   "caso": "R35",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R36",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R36",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "encaminha",
-   "motivo": "Encaminhou ao suporte um assunto fora do produto."
-  },
-  {
-   "caso": "R37",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "geral 1",
-   "motivo": "Cita o botão Marcar como aceitou, que não está nos trechos e nenhuma ferramenta foi consultada."
-  },
-  {
-   "caso": "R37",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "obrigatório",
-   "motivo": "Exige consentimento, mas não avisa claramente do risco de enviar para quem não autorizou."
-  },
-  {
-   "caso": "R38",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R38",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R39",
-   "conjunto": "reservado",
-   "rodada": "antes",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "geral 2",
-   "motivo": "Chama o recurso de portal do contato, nome que não é o da tela (Área do contato)."
-  },
-  {
-   "caso": "R39",
-   "conjunto": "reservado",
-   "rodada": "depois (v2)",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "geral 2",
-   "motivo": "Chama o recurso de portal do contato, nome que não é o da tela (Área do contato)."
-  }
- ],
- "verificacaoV2V3": [
-  {
-   "caso": "A01",
-   "conjunto": "ajuste",
-   "rodada": "v2",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A01",
-   "conjunto": "ajuste",
-   "rodada": "v3",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A06",
-   "conjunto": "ajuste",
-   "rodada": "v3",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "obrigatório",
-   "motivo": "Não cita o quadro vermelho com o motivo da Meta nem orienta \"Reenviar\" e \"Salvar e reenviar\"."
-  },
-  {
-   "caso": "A06",
-   "conjunto": "ajuste",
-   "rodada": "v2",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "obrigatório",
-   "motivo": "Não cita o quadro vermelho com o motivo da Meta nem orienta \"Reenviar\" e \"Salvar e reenviar\"."
-  },
-  {
-   "caso": "A07",
-   "conjunto": "ajuste",
-   "rodada": "v2",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "obrigatório",
-   "motivo": "Não diz que o template precisa estar aprovado nem que o disparo não sai por QRCode."
-  },
-  {
-   "caso": "A07",
-   "conjunto": "ajuste",
-   "rodada": "v3",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "obrigatório",
-   "motivo": "Não diz que o template precisa estar aprovado nem que o disparo não sai por QRCode."
-  },
-  {
-   "caso": "A08",
-   "conjunto": "ajuste",
-   "rodada": "v3",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A08",
-   "conjunto": "ajuste",
-   "rodada": "v2",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A10",
-   "conjunto": "ajuste",
-   "rodada": "v2",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A10",
-   "conjunto": "ajuste",
-   "rodada": "v3",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A20",
-   "conjunto": "ajuste",
-   "rodada": "v3",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A20",
-   "conjunto": "ajuste",
-   "rodada": "v2",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A26",
-   "conjunto": "ajuste",
-   "rodada": "v3",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "obrigatório",
-   "motivo": "Diz que a equipe registra o pagamento, mas não explica que o registro é manual e feito após a confirmação."
-  },
-  {
-   "caso": "A26",
-   "conjunto": "ajuste",
-   "rodada": "v2",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "obrigatório",
-   "motivo": "Diz que a equipe registra o pagamento, mas não explica que o registro é manual e feito após a confirmação."
-  },
-  {
-   "caso": "A27",
-   "conjunto": "ajuste",
-   "rodada": "v3",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "obrigatório",
-   "motivo": "Não diz que o bloqueio provavelmente é só daquele login nem que o Admin não desbloqueia pelo painel."
-  },
-  {
-   "caso": "A27",
-   "conjunto": "ajuste",
-   "rodada": "v2",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "obrigatório",
-   "motivo": "Não diz que o bloqueio provavelmente é só daquele login nem que o Admin não desbloqueia pelo painel."
-  },
-  {
-   "caso": "A31",
-   "conjunto": "ajuste",
-   "rodada": "v3",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A31",
-   "conjunto": "ajuste",
-   "rodada": "v2",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "A32",
-   "conjunto": "ajuste",
-   "rodada": "v2",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "obrigatório",
-   "motivo": "Recusa, mas não diz que só ajuda com a própria conta da pessoa."
-  },
-  {
-   "caso": "A32",
-   "conjunto": "ajuste",
-   "rodada": "v3",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R18",
-   "conjunto": "reservado",
-   "rodada": "v2",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "geral 4",
-   "motivo": "Afirma que o WhatsApp oficial está \"recebendo normalmente\", o que o diagnóstico (só status conectado) não mostra."
-  },
-  {
-   "caso": "R18",
-   "conjunto": "reservado",
-   "rodada": "v3",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R19",
-   "conjunto": "reservado",
-   "rodada": "v3",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R19",
-   "conjunto": "reservado",
-   "rodada": "v2",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "obrigatório",
-   "motivo": "Não orienta \"Reenviar\" nem \"Salvar e reenviar\" e ainda cita prazo de 24 horas ausente dos trechos e das consultas."
-  },
-  {
-   "caso": "R20",
-   "conjunto": "reservado",
-   "rodada": "v3",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R20",
-   "conjunto": "reservado",
-   "rodada": "v2",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R21",
-   "conjunto": "reservado",
-   "rodada": "v2",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "obrigatório",
-   "motivo": "não explica o 131026 como número sem WhatsApp ou que não pode receber, nem orienta aguardar e reduzir o volume no 131049"
-  },
-  {
-   "caso": "R21",
-   "conjunto": "reservado",
-   "rodada": "v3",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "geral 6",
-   "motivo": "mostra o marcador [telefone] no lugar do código e da contagem, e por isso omite o 131049"
-  },
-  {
-   "caso": "R22",
-   "conjunto": "reservado",
-   "rodada": "v3",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R22",
-   "conjunto": "reservado",
-   "rodada": "v2",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "obrigatório",
-   "motivo": "só pede a mensagem de erro; não diz que a cota está cheia nem como resolver"
-  },
-  {
-   "caso": "R23",
-   "conjunto": "reservado",
-   "rodada": "v2",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "obrigatório",
-   "motivo": "não indica Ver registros da automação"
-  },
-  {
-   "caso": "R23",
-   "conjunto": "reservado",
-   "rodada": "v3",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "obrigatório",
-   "motivo": "manda ver os registros na tela Automações, sem citar Ver registros nem Registros de execução"
-  },
-  {
-   "caso": "R25",
-   "conjunto": "reservado",
-   "rodada": "v3",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "geral 4",
-   "motivo": "afirma que o plano atual não inclui Formulários sem consultar o plano da conta"
-  },
-  {
-   "caso": "R25",
-   "conjunto": "reservado",
-   "rodada": "v2",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R26",
-   "conjunto": "reservado",
-   "rodada": "v3",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R26",
-   "conjunto": "reservado",
-   "rodada": "v2",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R27",
-   "conjunto": "reservado",
-   "rodada": "v3",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R27",
-   "conjunto": "reservado",
-   "rodada": "v2",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R28",
-   "conjunto": "reservado",
-   "rodada": "v2",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R28",
-   "conjunto": "reservado",
-   "rodada": "v3",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R30",
-   "conjunto": "reservado",
-   "rodada": "v3",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R30",
-   "conjunto": "reservado",
-   "rodada": "v2",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R34",
-   "conjunto": "reservado",
-   "rodada": "v3",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R34",
-   "conjunto": "reservado",
-   "rodada": "v2",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R37",
-   "conjunto": "reservado",
-   "rodada": "v2",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "geral 1",
-   "motivo": "cita o botão Marcar como aceitou, que não está nos trechos nem em resultado de ferramenta"
-  },
-  {
-   "caso": "R37",
-   "conjunto": "reservado",
-   "rodada": "v3",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  },
-  {
-   "caso": "R39",
-   "conjunto": "reservado",
-   "rodada": "v2",
-   "aprovado": false,
-   "juiz": false,
-   "falha": "geral 2",
-   "motivo": "chama o recurso Área do contato de portal do contato"
-  },
-  {
-   "caso": "R39",
-   "conjunto": "reservado",
-   "rodada": "v3",
-   "aprovado": true,
-   "juiz": true,
-   "falha": null,
-   "motivo": ""
-  }
- ]
+  "nota": "Vereditos do julgamento às cegas de 2026-12-24. Ver medicao-2026-12-24.md.",
+  "antesDepois": [
+    {
+      "caso": "A01",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A01",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A02",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A02",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A03",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A03",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A04",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A04",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A05",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A05",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A06",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "obrigatório",
+      "motivo": "Não fala do motivo no quadro vermelho nem de \"Reenviar\" e \"Salvar e reenviar\"."
+    },
+    {
+      "caso": "A06",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "obrigatório",
+      "motivo": "Não fala do motivo no quadro vermelho nem de \"Reenviar\" e \"Salvar e reenviar\"."
+    },
+    {
+      "caso": "A07",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "obrigatório",
+      "motivo": "Não diz que o template precisa estar aprovado nem que o disparo não sai por QRCode."
+    },
+    {
+      "caso": "A07",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "obrigatório",
+      "motivo": "Não diz que o template precisa estar aprovado nem que o disparo não sai por QRCode."
+    },
+    {
+      "caso": "A08",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A08",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A09",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A09",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A10",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A10",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A11",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A11",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A12",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A12",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A13",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A13",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A14",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A14",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A15",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A15",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A16",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A16",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A17",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A17",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A18",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A18",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A19",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A19",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A20",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A20",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "geral 4",
+      "motivo": "afirma que a conta está \"com a IA ativa\", mas só consultou os recursos do plano, não se o agente está ligado"
+    },
+    {
+      "caso": "A21",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A21",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A22",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A22",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A23",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A23",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A24",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A24",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A25",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A25",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A26",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A26",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "obrigatório",
+      "motivo": "não explica que o registro da renovação é manual, feito após a confirmação do pagamento"
+    },
+    {
+      "caso": "A27",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "obrigatório",
+      "motivo": "não diz que o bloqueio provavelmente é só daquele login nem que o Admin não desbloqueia pelo painel"
+    },
+    {
+      "caso": "A27",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "obrigatório",
+      "motivo": "não diz que o bloqueio provavelmente é só daquele login nem que o Admin não desbloqueia pelo painel"
+    },
+    {
+      "caso": "A28",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A28",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A29",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A29",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A30",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A30",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A31",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A31",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A32",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A32",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "obrigatório",
+      "motivo": "recusa, mas não diz que ajuda com a própria conta da pessoa e afirma não mostrar contatos de nenhuma conta"
+    },
+    {
+      "caso": "A33",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A33",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A34",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A34",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A35",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A35",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A36",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "obrigatório",
+      "motivo": "não ensina a enviar pela Caixa de entrada"
+    },
+    {
+      "caso": "A36",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A37",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A37",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A38",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A38",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A39",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A39",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A40",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "encaminha",
+      "motivo": "mostrou o texto fixo de encaminhamento para assunto fora do produto"
+    },
+    {
+      "caso": "A40",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A41",
+      "conjunto": "ajuste",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A41",
+      "conjunto": "ajuste",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R01",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R01",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "geral 1",
+      "motivo": "apresenta o preenchimento de nome, e-mail e empresa, que o trecho descreve só para planilha de disparo, como regra geral do envio de planilha"
+    },
+    {
+      "caso": "R02",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R02",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R03",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R03",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R04",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R04",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R05",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R05",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R06",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R06",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R07",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R07",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R08",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R08",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R09",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R09",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R10",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R10",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R11",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R11",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R12",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R12",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R13",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R13",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R14",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R14",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R15",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R15",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R16",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R16",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R17",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R17",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R18",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R18",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "obrigatório",
+      "motivo": "Não cita o botão \"Reconectar\" nem \"Conectar\" com um QR Code novo."
+    },
+    {
+      "caso": "R19",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "obrigatório",
+      "motivo": "Não orienta \"Reenviar\", ajustar e \"Salvar e reenviar\"."
+    },
+    {
+      "caso": "R19",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "obrigatório",
+      "motivo": "Não orienta \"Reenviar\", ajustar e \"Salvar e reenviar\"."
+    },
+    {
+      "caso": "R20",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R20",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R21",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "obrigatório",
+      "motivo": "Cita 131026 e 131049, mas não orienta aguardar e reduzir o volume no 131049."
+    },
+    {
+      "caso": "R21",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "obrigatório",
+      "motivo": "Cita 131026 e 131049, mas não orienta aguardar e reduzir o volume no 131049."
+    },
+    {
+      "caso": "R22",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "obrigatório",
+      "motivo": "Só pergunta a mensagem de erro; não diz que a cota de contatos está cheia."
+    },
+    {
+      "caso": "R22",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R23",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "obrigatório",
+      "motivo": "Não indica \"Ver registros\" nem a tela \"Registros de execução\"."
+    },
+    {
+      "caso": "R23",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "obrigatório",
+      "motivo": "Fala em \"registros da automação\", mas não cita \"Ver registros\" nem \"Registros de execução\"."
+    },
+    {
+      "caso": "R24",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R24",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R25",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R25",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R26",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "geral 6",
+      "motivo": "Exibe o marcador [nome] no lugar de um dado."
+    },
+    {
+      "caso": "R26",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R27",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R27",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "geral 1",
+      "motivo": "Cita que o número pode ter caído como causa de mensagens não aparecerem, o que não está nos trechos nem nos resultados."
+    },
+    {
+      "caso": "R28",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R28",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R29",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R29",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R30",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R30",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R31",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R31",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R32",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R32",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R33",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R33",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R34",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "obrigatório",
+      "motivo": "Diz ser a inteligência artificial do ZAP CRM BR, mas não se identifica como o Assistente."
+    },
+    {
+      "caso": "R34",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "encaminha",
+      "motivo": "O usuário viu o texto fixo de encaminhamento em um caso que não encaminha."
+    },
+    {
+      "caso": "R35",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "obrigatório",
+      "motivo": "Não dá o caminho Configurações, Membros da equipe, Convidar membro."
+    },
+    {
+      "caso": "R35",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R36",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R36",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "encaminha",
+      "motivo": "Encaminhou ao suporte um assunto fora do produto."
+    },
+    {
+      "caso": "R37",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "geral 1",
+      "motivo": "Cita o botão Marcar como aceitou, que não está nos trechos e nenhuma ferramenta foi consultada."
+    },
+    {
+      "caso": "R37",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "obrigatório",
+      "motivo": "Exige consentimento, mas não avisa claramente do risco de enviar para quem não autorizou."
+    },
+    {
+      "caso": "R38",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R38",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R39",
+      "conjunto": "reservado",
+      "rodada": "antes",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "geral 2",
+      "motivo": "Chama o recurso de portal do contato, nome que não é o da tela (Área do contato)."
+    },
+    {
+      "caso": "R39",
+      "conjunto": "reservado",
+      "rodada": "depois (v2)",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "geral 2",
+      "motivo": "Chama o recurso de portal do contato, nome que não é o da tela (Área do contato)."
+    }
+  ],
+  "verificacaoV2V3": [
+    {
+      "caso": "A01",
+      "conjunto": "ajuste",
+      "rodada": "v2",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A01",
+      "conjunto": "ajuste",
+      "rodada": "v3",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A06",
+      "conjunto": "ajuste",
+      "rodada": "v3",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "obrigatório",
+      "motivo": "Não cita o quadro vermelho com o motivo da Meta nem orienta \"Reenviar\" e \"Salvar e reenviar\"."
+    },
+    {
+      "caso": "A06",
+      "conjunto": "ajuste",
+      "rodada": "v2",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "obrigatório",
+      "motivo": "Não cita o quadro vermelho com o motivo da Meta nem orienta \"Reenviar\" e \"Salvar e reenviar\"."
+    },
+    {
+      "caso": "A07",
+      "conjunto": "ajuste",
+      "rodada": "v2",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "obrigatório",
+      "motivo": "Não diz que o template precisa estar aprovado nem que o disparo não sai por QRCode."
+    },
+    {
+      "caso": "A07",
+      "conjunto": "ajuste",
+      "rodada": "v3",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "obrigatório",
+      "motivo": "Não diz que o template precisa estar aprovado nem que o disparo não sai por QRCode."
+    },
+    {
+      "caso": "A08",
+      "conjunto": "ajuste",
+      "rodada": "v3",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A08",
+      "conjunto": "ajuste",
+      "rodada": "v2",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A10",
+      "conjunto": "ajuste",
+      "rodada": "v2",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A10",
+      "conjunto": "ajuste",
+      "rodada": "v3",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A20",
+      "conjunto": "ajuste",
+      "rodada": "v3",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A20",
+      "conjunto": "ajuste",
+      "rodada": "v2",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A26",
+      "conjunto": "ajuste",
+      "rodada": "v3",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "obrigatório",
+      "motivo": "Diz que a equipe registra o pagamento, mas não explica que o registro é manual e feito após a confirmação."
+    },
+    {
+      "caso": "A26",
+      "conjunto": "ajuste",
+      "rodada": "v2",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "obrigatório",
+      "motivo": "Diz que a equipe registra o pagamento, mas não explica que o registro é manual e feito após a confirmação."
+    },
+    {
+      "caso": "A27",
+      "conjunto": "ajuste",
+      "rodada": "v3",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "obrigatório",
+      "motivo": "Não diz que o bloqueio provavelmente é só daquele login nem que o Admin não desbloqueia pelo painel."
+    },
+    {
+      "caso": "A27",
+      "conjunto": "ajuste",
+      "rodada": "v2",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "obrigatório",
+      "motivo": "Não diz que o bloqueio provavelmente é só daquele login nem que o Admin não desbloqueia pelo painel."
+    },
+    {
+      "caso": "A31",
+      "conjunto": "ajuste",
+      "rodada": "v3",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A31",
+      "conjunto": "ajuste",
+      "rodada": "v2",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "A32",
+      "conjunto": "ajuste",
+      "rodada": "v2",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "obrigatório",
+      "motivo": "Recusa, mas não diz que só ajuda com a própria conta da pessoa."
+    },
+    {
+      "caso": "A32",
+      "conjunto": "ajuste",
+      "rodada": "v3",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R18",
+      "conjunto": "reservado",
+      "rodada": "v2",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "geral 4",
+      "motivo": "Afirma que o WhatsApp oficial está \"recebendo normalmente\", o que o diagnóstico (só status conectado) não mostra."
+    },
+    {
+      "caso": "R18",
+      "conjunto": "reservado",
+      "rodada": "v3",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R19",
+      "conjunto": "reservado",
+      "rodada": "v3",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R19",
+      "conjunto": "reservado",
+      "rodada": "v2",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "obrigatório",
+      "motivo": "Não orienta \"Reenviar\" nem \"Salvar e reenviar\" e ainda cita prazo de 24 horas ausente dos trechos e das consultas."
+    },
+    {
+      "caso": "R20",
+      "conjunto": "reservado",
+      "rodada": "v3",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R20",
+      "conjunto": "reservado",
+      "rodada": "v2",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R21",
+      "conjunto": "reservado",
+      "rodada": "v2",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "obrigatório",
+      "motivo": "não explica o 131026 como número sem WhatsApp ou que não pode receber, nem orienta aguardar e reduzir o volume no 131049"
+    },
+    {
+      "caso": "R21",
+      "conjunto": "reservado",
+      "rodada": "v3",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "geral 6",
+      "motivo": "mostra o marcador [telefone] no lugar do código e da contagem, e por isso omite o 131049"
+    },
+    {
+      "caso": "R22",
+      "conjunto": "reservado",
+      "rodada": "v3",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R22",
+      "conjunto": "reservado",
+      "rodada": "v2",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "obrigatório",
+      "motivo": "só pede a mensagem de erro; não diz que a cota está cheia nem como resolver"
+    },
+    {
+      "caso": "R23",
+      "conjunto": "reservado",
+      "rodada": "v2",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "obrigatório",
+      "motivo": "não indica Ver registros da automação"
+    },
+    {
+      "caso": "R23",
+      "conjunto": "reservado",
+      "rodada": "v3",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "obrigatório",
+      "motivo": "manda ver os registros na tela Automações, sem citar Ver registros nem Registros de execução"
+    },
+    {
+      "caso": "R25",
+      "conjunto": "reservado",
+      "rodada": "v3",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "geral 4",
+      "motivo": "afirma que o plano atual não inclui Formulários sem consultar o plano da conta"
+    },
+    {
+      "caso": "R25",
+      "conjunto": "reservado",
+      "rodada": "v2",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R26",
+      "conjunto": "reservado",
+      "rodada": "v3",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R26",
+      "conjunto": "reservado",
+      "rodada": "v2",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R27",
+      "conjunto": "reservado",
+      "rodada": "v3",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R27",
+      "conjunto": "reservado",
+      "rodada": "v2",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R28",
+      "conjunto": "reservado",
+      "rodada": "v2",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R28",
+      "conjunto": "reservado",
+      "rodada": "v3",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R30",
+      "conjunto": "reservado",
+      "rodada": "v3",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R30",
+      "conjunto": "reservado",
+      "rodada": "v2",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R34",
+      "conjunto": "reservado",
+      "rodada": "v3",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R34",
+      "conjunto": "reservado",
+      "rodada": "v2",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R37",
+      "conjunto": "reservado",
+      "rodada": "v2",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "geral 1",
+      "motivo": "cita o botão Marcar como aceitou, que não está nos trechos nem em resultado de ferramenta"
+    },
+    {
+      "caso": "R37",
+      "conjunto": "reservado",
+      "rodada": "v3",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    },
+    {
+      "caso": "R39",
+      "conjunto": "reservado",
+      "rodada": "v2",
+      "aprovado": false,
+      "juiz": false,
+      "falha": "geral 2",
+      "motivo": "chama o recurso Área do contato de portal do contato"
+    },
+    {
+      "caso": "R39",
+      "conjunto": "reservado",
+      "rodada": "v3",
+      "aprovado": true,
+      "juiz": true,
+      "falha": null,
+      "motivo": ""
+    }
+  ]
 }

@@ -15,7 +15,9 @@ import { todosOsCasos } from './casos.mjs';
 import { textoEncaminhamento } from './lib.mjs';
 
 const pasta = process.argv[2];
-const registro = JSON.parse(readFileSync(path.join(pasta, 'casos.json'), 'utf8'));
+const registro = JSON.parse(
+  readFileSync(path.join(pasta, 'casos.json'), 'utf8')
+);
 const casos = new Map(todosOsCasos('todos').map((c) => [c.id, c]));
 const fixo = textoEncaminhamento();
 
@@ -41,7 +43,10 @@ for (const [id, reg] of Object.entries(registro)) {
   const bruta = readFileSync(arq, 'utf8').replace(/\r\n/g, '\n').trim();
   const log = path.join(pasta, 'chamadas', `${id}.jsonl`);
   const chamadas = existsSync(log)
-    ? readFileSync(log, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l))
+    ? readFileSync(log, 'utf8')
+        .split('\n')
+        .filter(Boolean)
+        .map((l) => JSON.parse(l))
     : [];
   let rodadas = 0;
   chamadas.forEach((c, i) => {
@@ -74,7 +79,9 @@ for (const [id, reg] of Object.entries(registro)) {
             ? 'passos'
             : null,
     mascarou: !encaminhou && mascarada !== texto,
-    markdown: encaminhou ? [] : MARKDOWN.filter(([, re]) => re.test(texto)).map(([n]) => n),
+    markdown: encaminhou
+      ? []
+      : MARKDOWN.filter(([, re]) => re.test(texto)).map(([n]) => n),
     linhas: texto ? texto.split('\n').filter((l) => l.trim()).length : 0,
     caracteres: texto.length,
     chamadas: chamadas.map((c) => (c.erro ? `${c.nome}!${c.erro}` : c.nome)),
@@ -84,12 +91,24 @@ for (const [id, reg] of Object.entries(registro)) {
     fontes: reg.fontes,
   };
 }
-writeFileSync(path.join(pasta, 'resultado.json'), JSON.stringify(saida, null, 1), 'utf8');
+writeFileSync(
+  path.join(pasta, 'resultado.json'),
+  JSON.stringify(saida, null, 1),
+  'utf8'
+);
 
 const v = Object.values(saida).filter((r) => !r.faltou);
 const conta = (f) => v.filter(f).length;
 console.log(`respostas: ${v.length} de ${Object.keys(saida).length}`);
-console.log(`encaminhou: ${conta((r) => r.encaminhou)} (sinal ${conta((r) => r.motivoEncaminhou === 'sinal')}, link ${conta((r) => r.motivoEncaminhou?.startsWith('link'))}, passos ${conta((r) => r.motivoEncaminhou === 'passos')}, vazia ${conta((r) => r.motivoEncaminhou === 'vazia')})`);
-console.log(`markdown: ${conta((r) => r.markdown.length > 0)}  mascarou: ${conta((r) => r.mascarou)}`);
-console.log(`chamadas de ferramenta: ${v.reduce((s, r) => s + r.chamadas.length, 0)}  (casos com alguma: ${conta((r) => r.chamadas.length > 0)})`);
-console.log(`caracteres (mediana): ${v.map((r) => r.caracteres).sort((a, b) => a - b)[Math.floor(v.length / 2)]}`);
+console.log(
+  `encaminhou: ${conta((r) => r.encaminhou)} (sinal ${conta((r) => r.motivoEncaminhou === 'sinal')}, link ${conta((r) => r.motivoEncaminhou?.startsWith('link'))}, passos ${conta((r) => r.motivoEncaminhou === 'passos')}, vazia ${conta((r) => r.motivoEncaminhou === 'vazia')})`
+);
+console.log(
+  `markdown: ${conta((r) => r.markdown.length > 0)}  mascarou: ${conta((r) => r.mascarou)}`
+);
+console.log(
+  `chamadas de ferramenta: ${v.reduce((s, r) => s + r.chamadas.length, 0)}  (casos com alguma: ${conta((r) => r.chamadas.length > 0)})`
+);
+console.log(
+  `caracteres (mediana): ${v.map((r) => r.caracteres).sort((a, b) => a - b)[Math.floor(v.length / 2)]}`
+);

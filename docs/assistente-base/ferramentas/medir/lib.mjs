@@ -57,7 +57,11 @@ export function carregarTrechos() {
     const bruto = readFileSync(path.join(RAIZ_BASE, arquivo), 'utf8');
     // O console usa o `#` da primeira linha como título e indexa o resto.
     const linhas = bruto.replace(/\r\n/g, '\n').split('\n');
-    const titulo = (d.titulo ?? d.title ?? linhas[0].replace(/^#\s*/, '')).trim();
+    const titulo = (
+      d.titulo ??
+      d.title ??
+      linhas[0].replace(/^#\s*/, '')
+    ).trim();
     const corpo = /^#\s/.test(linhas[0]) ? linhas.slice(1).join('\n') : bruto;
     for (const c of chunkText(corpo, { title: titulo })) {
       const t = termos(c.content);
@@ -74,7 +78,8 @@ export function carregarTrechos() {
     }
   }
   const df = new Map();
-  for (const t of trechos) for (const k of t.freq.keys()) df.set(k, (df.get(k) ?? 0) + 1);
+  for (const t of trechos)
+    for (const k of t.freq.keys()) df.set(k, (df.get(k) ?? 0) + 1);
   const media = trechos.reduce((s, t) => s + t.tamanho, 0) / trechos.length;
   cache = { trechos, df, media };
   return cache;
@@ -85,10 +90,7 @@ export function buscar(consulta, k = KNOWLEDGE_TOP_K) {
   const { trechos, df, media } = carregarTrechos();
   const q = [
     ...new Set(
-      buildLexicalQuery(consulta)
-        .split(' or ')
-        .filter(Boolean)
-        .map(radical)
+      buildLexicalQuery(consulta).split(' or ').filter(Boolean).map(radical)
     ),
   ];
   if (q.length === 0) return [];
@@ -99,7 +101,9 @@ export function buscar(consulta, k = KNOWLEDGE_TOP_K) {
     for (const termo of q) {
       const f = t.freq.get(termo);
       if (!f) continue;
-      const idf = Math.log(1 + (N - df.get(termo) + 0.5) / (df.get(termo) + 0.5));
+      const idf = Math.log(
+        1 + (N - df.get(termo) + 0.5) / (df.get(termo) + 0.5)
+      );
       s += (idf * f * 2.2) / (f + 1.2 * (0.25 + (0.75 * t.tamanho) / media));
     }
     if (s > 0) pontuados.push({ t, s });
@@ -119,12 +123,20 @@ export function buscar(consulta, k = KNOWLEDGE_TOP_K) {
 /** Store falsa com a mesma interface que `composePlatformTurn` usa. */
 export const storeLexica = {
   async search(query, _alvo, opts) {
-    return { hits: buscar(query, opts?.k ?? KNOWLEDGE_TOP_K), searchFailed: false };
+    return {
+      hits: buscar(query, opts?.k ?? KNOWLEDGE_TOP_K),
+      searchFailed: false,
+    };
   },
 };
 
 /** Monta o prompt do turno com a função do produto. */
-export async function montarTurno({ mensagens, contexto, promptDono, comFerramentas }) {
+export async function montarTurno({
+  mensagens,
+  contexto,
+  promptDono,
+  comFerramentas,
+}) {
   return composePlatformTurn({
     messages: mensagens,
     context: {

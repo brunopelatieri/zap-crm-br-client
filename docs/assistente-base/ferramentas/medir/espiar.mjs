@@ -2,7 +2,8 @@
 //   node --import ./registrar.mjs espiar.mjs [-n 3] [-c 700] "pergunta" ["outra"]
 import { buscar } from './lib.mjs';
 const args = process.argv.slice(2);
-let n = 3, c = 700;
+let n = 3,
+  c = 700;
 while (args[0]?.startsWith('-')) {
   const f = args.shift();
   if (f === '-n') n = Number(args.shift());

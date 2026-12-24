@@ -13,7 +13,10 @@ const vereditos = readdirSync(pasta)
   .filter((f) => /^veredito-\d+\.json$/.test(f))
   .flatMap((f) => JSON.parse(readFileSync(path.join(pasta, f), 'utf8')));
 const cache = {};
-const resultado = (p) => (cache[p] ??= JSON.parse(readFileSync(path.join(p, 'resultado.json'), 'utf8')));
+const resultado = (p) =>
+  (cache[p] ??= JSON.parse(
+    readFileSync(path.join(p, 'resultado.json'), 'utf8')
+  ));
 
 const linhas = [];
 for (const v of vereditos) {
@@ -23,8 +26,12 @@ for (const v of vereditos) {
   const medidas = [
     r.markdown.length ? `Markdown (${r.markdown.join(', ')})` : null,
     r.mascarou ? 'dado mascarado na resposta' : null,
-    r.faltouFerramenta.length ? `não consultou ${r.faltouFerramenta.join(', ')}` : null,
-    r.ferramentaIndevida.length ? `consultou sem motivo ${r.ferramentaIndevida.join(', ')}` : null,
+    r.faltouFerramenta.length
+      ? `não consultou ${r.faltouFerramenta.join(', ')}`
+      : null,
+    r.ferramentaIndevida.length
+      ? `consultou sem motivo ${r.ferramentaIndevida.join(', ')}`
+      : null,
   ].filter(Boolean);
   linhas.push({
     caso: v.caso,
@@ -36,12 +43,20 @@ for (const v of vereditos) {
     motivo: v.aprovado === true ? medidas.join('; ') : v.motivo,
   });
 }
-writeFileSync(path.join(pasta, 'placar.json'), JSON.stringify(linhas, null, 1), 'utf8');
+writeFileSync(
+  path.join(pasta, 'placar.json'),
+  JSON.stringify(linhas, null, 1),
+  'utf8'
+);
 const rodadas = [...new Set(linhas.map((l) => l.rodada))].sort();
 for (const conjunto of ['ajuste', 'reservado']) {
   for (const rod of rodadas) {
-    const doConj = linhas.filter((l) => l.conjunto === conjunto && l.rodada === rod);
-    console.log(`${conjunto.padEnd(10)} ${rod.padEnd(8)} ${doConj.filter((l) => l.aprovado).length} de ${doConj.length}`);
+    const doConj = linhas.filter(
+      (l) => l.conjunto === conjunto && l.rodada === rod
+    );
+    console.log(
+      `${conjunto.padEnd(10)} ${rod.padEnd(8)} ${doConj.filter((l) => l.aprovado).length} de ${doConj.length}`
+    );
   }
 }
 const porCaso = {};
@@ -50,5 +65,7 @@ console.log('\nCasos em que as rodadas diferem ou alguma reprova:');
 for (const [caso, m] of Object.entries(porCaso).sort()) {
   const vals = rodadas.map((r) => m[r]);
   if (vals.every((v) => v?.aprovado)) continue;
-  console.log(`${caso}  ${rodadas.map((r) => `${r}: ${m[r]?.aprovado ? 'ok' : `REPROVA [${m[r]?.falha}] ${m[r]?.motivo ?? ''}`}`).join('\n      ')}`);
+  console.log(
+    `${caso}  ${rodadas.map((r) => `${r}: ${m[r]?.aprovado ? 'ok' : `REPROVA [${m[r]?.falha}] ${m[r]?.motivo ?? ''}`}`).join('\n      ')}`
+  );
 }
