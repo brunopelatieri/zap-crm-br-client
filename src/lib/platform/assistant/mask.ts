@@ -30,20 +30,26 @@ export interface AssistantMaskOptions {
 
 /**
  * `AAAA-MM-DD`, com hora opcional, mês e dia válidos. Não vale quando é o
- * meio de um número maior (dígito e separador antes, dígito depois).
+ * meio de um número maior (dígito e separador antes, dígito depois) nem
+ * depois de um DDD: "(11) 2012-10-15", "11 - 2012-10-15" são telefone. O dia
+ * de outra data ("2026-12-22 - 2026-12-23") e a hora não são DDD.
  */
 const ISO_DATE_RE =
-  /(?<![\d+]|\d[ ().\xa0-])(?:19|20)\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])(?:[T ](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,9})?)?(?:Z|[+-](?:[01]\d|2[0-3])(?::?[0-5]\d)?)?)?(?!\d|-\d)/g;
+  /(?<![\d+]|\d[ ().\xa0-]|\d\)[ .\xa0-]{1,3}|(?<![\d:/]|\d{4}-\d{2}-)\d{2,4}[ \xa0-]{2,3})(?:19|20)\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])(?:[T ](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,6})?)?(?:Z|[+-](?:[01]\d|2[0-3])(?::?[0-5]\d)?)?)?(?!\d|-\d)/g;
 
 /** Códigos de erro da Meta: 130xxx a 133xxx, 135000 e 80007. */
 const META_CODE = '(?:13[0-3]\\d{3}|135000|80007)';
 
-/** O código anunciado: "erro 131049", "código da Meta: 131049". */
+/**
+ * O código anunciado: "erro 131049", "código da Meta: 131049". 132 e 133
+ * também são o DDD 13 colado num telefone fixo: com quatro dígitos soltos
+ * depois ("erro 133219 4567") é telefone.
+ */
 const NAMED_CODE_RE = new RegExp(
   '(?<=(?<!\\p{L})(?:c[óo]digos?|erros?|errors?|codes?)' +
     '(?:[ \\t]+(?:da[ \\t]+Meta|Meta|n[º°o]\\.?))?[ \\t]*(?:[:#(]{1,3}[ \\t]*)?)' +
     META_CODE +
-    '(?!\\d|-\\d)',
+    '(?!\\d|-\\d|(?<=13[23]\\d{3})[ .\\xa0-]{1,3}\\d{4}(?!\\d|-\\d\\d))',
   'giu'
 );
 
