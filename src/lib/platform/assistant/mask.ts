@@ -8,20 +8,63 @@
 // CNPJ, RG, cartão, CEP, endereço, placa, link wa.me, "meu nome é") com o
 // nome do próprio usuário como nome conhecido.
 //
+// Duas coisas o assistente precisa ler e a regra de "8 ou mais dígitos" é
+// larga demais para elas: a data ISO que os diagnósticos devolvem e o código
+// de erro da Meta seguido de uma quantidade ("131049 (38 casos)"). Só essas
+// duas formas escapam, e só das regras de cartão e telefone.
+//
 // Limite conhecido (aviso de privacidade do widget): nome de terceiro
 // digitado em texto livre não é reconhecível. Puro: sem banco, sem rede.
 // ============================================================
 
-import { maskAndLimit, maskPersonalData } from '@/lib/ai/tuning/mask';
+import {
+  maskAndLimit,
+  maskPersonalData,
+  type MaskOptions,
+} from '@/lib/ai/tuning/mask';
 
 export interface AssistantMaskOptions {
   /** Nome do usuário da sessão (`profiles.full_name`), mascarado onde aparecer. */
   userName?: string | null;
 }
 
-function knownNames(opts: AssistantMaskOptions): string[] {
+/**
+ * `AAAA-MM-DD`, com hora opcional, mês e dia válidos. Não vale quando é o
+ * meio de um número maior (dígito e separador antes, dígito depois).
+ */
+const ISO_DATE_RE =
+  /(?<![\d+]|\d[ ().\xa0-])(?:19|20)\d{2}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])(?:[T ](?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d(?:\.\d{1,9})?)?(?:Z|[+-](?:[01]\d|2[0-3])(?::?[0-5]\d)?)?)?(?!\d|-\d)/g;
+
+/** Códigos de erro da Meta: 130xxx a 133xxx, 135000 e 80007. */
+const META_CODE = '(?:13[0-3]\\d{3}|135000|80007)';
+
+/** O código anunciado: "erro 131049", "código da Meta: 131049". */
+const NAMED_CODE_RE = new RegExp(
+  '(?<=(?<!\\p{L})(?:c[óo]digos?|erros?|errors?|codes?)' +
+    '(?:[ \\t]+(?:da[ \\t]+Meta|Meta|n[º°o]\\.?))?[ \\t]*(?:[:#(]{1,3}[ \\t]*)?)' +
+    META_CODE +
+    '(?!\\d|-\\d)',
+  'giu'
+);
+
+/**
+ * O código seguido da quantidade entre parênteses: "131049 (38 casos)". O
+ * parêntese tem de fechar ou virar palavra, e antes do código não pode haver
+ * o começo de um número ("55 133219 (…").
+ */
+const COUNTED_CODE_RE = new RegExp(
+  '(?<![\\d+]|\\d{2}[ ().\\xa0-]{1,3})' +
+    META_CODE +
+    '(?=[ \\t]*\\((?:\\d{1,3}\\.\\d{3}|\\d{1,4})(?:[ \\t]+\\p{L}|\\)(?![ ().\\xa0-]*\\d)))',
+  'gu'
+);
+
+function maskOptions(opts: AssistantMaskOptions): MaskOptions {
   const name = opts.userName?.trim();
-  return name ? [name] : [];
+  return {
+    knownNames: name ? [name] : [],
+    keep: [ISO_DATE_RE, NAMED_CODE_RE, COUNTED_CODE_RE],
+  };
 }
 
 /** Texto livre mascarado (sem corte). Entrada que não é string vira ''. */
@@ -30,7 +73,7 @@ export function maskAssistantText(
   opts: AssistantMaskOptions = {}
 ): string {
   if (typeof text !== 'string') return '';
-  return maskPersonalData(text, { knownNames: knownNames(opts) });
+  return maskPersonalData(text, maskOptions(opts));
 }
 
 /** Mascara, apara e corta em `max` caracteres (borda de palavra quando dá). */
@@ -39,7 +82,7 @@ export function maskAssistantLimited(
   max: number,
   opts: AssistantMaskOptions = {}
 ): string {
-  return maskAndLimit(text, max, { knownNames: knownNames(opts) });
+  return maskAndLimit(text, max, maskOptions(opts));
 }
 
 /** Profundidade máxima percorrida num resultado de ferramenta. */

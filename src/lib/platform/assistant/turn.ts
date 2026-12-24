@@ -16,9 +16,9 @@
 //   6. provedor com raciocínio desligado. Falha: devolve a quota mensal e
 //      grava o uso parcial (o orçamento e o teto diário contam o que foi
 //      gasto — decisão 8 do controle); 502;
-//   7. "não coberto" (`[[HANDOFF]]`, passos esgotados, link fora do prompt,
-//      texto vazio): a resposta vira o texto fixo do widget e o fio é
-//      escalado;
+//   7. "não coberto" (`[[HANDOFF]]`, passos esgotados, link que não veio do
+//      prompt nem da pessoa — `link-guard.ts` —, texto vazio): a resposta vira
+//      o texto fixo do widget e o fio é escalado;
 //   8. UMA RPC grava fio, pergunta, resposta e uso. Falha: devolve a quota,
 //      grava o uso solto (sem fio); 500 (ou 404/409 que a RPC decidiu).
 // ============================================================
@@ -28,7 +28,6 @@ import { randomUUID } from 'node:crypto';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { generateReply as defaultGenerateReply } from '@/lib/ai/generate';
-import { findDisallowedLinks } from '@/lib/ai/output-guard';
 import { platformKnowledgeStore } from '@/lib/ai/platform-store';
 import type { ToolContext } from '@/lib/ai/tools/types';
 import {
@@ -52,6 +51,7 @@ import {
   PLATFORM_TURN_MAX_STEPS,
   PLATFORM_TURN_MAX_TOOL_CALLS,
 } from './limits';
+import { guardAssistantLinks } from './link-guard';
 import { buildThreadTitle, maskAssistantText } from './mask';
 import {
   assistantPeriodKey,
@@ -161,17 +161,20 @@ function isLimited(
   return (LIMITED as Set<string>).has(o);
 }
 
-/** A resposta não serve: vai ao suporte em vez de ao usuário. */
-export function isNotCovered(
+/**
+ * O texto que pode ir ao usuário, ou `null` quando a resposta não serve e o
+ * fio vai ao suporte.
+ */
+export function coveredReply(
   result: Pick<GenerateResult, 'text' | 'handoff' | 'stopReason'>,
-  trustedPrompt: string
-): boolean {
-  if (result.handoff) return true;
+  trusted: { systemPrompt: string; userMessages: readonly string[] }
+): string | null {
+  if (result.handoff) return null;
   if (result.stopReason === 'step_limit' || result.stopReason === 'handoff') {
-    return true;
+    return null;
   }
-  if (!result.text.trim()) return true;
-  return findDisallowedLinks(result.text, [trustedPrompt]).length > 0;
+  if (!result.text.trim()) return null;
+  return guardAssistantLinks(result.text, trusted);
 }
 
 function mergeSources(
@@ -378,10 +381,15 @@ async function afterClaim(
   }
 
   // 7. Coberto ou não.
-  const notCovered = isNotCovered(result, composed.systemPrompt);
-  const answer = notCovered
-    ? input.notCoveredText
-    : maskAssistantText(result.text, maskOpts);
+  const reply = coveredReply(result, {
+    systemPrompt: composed.systemPrompt,
+    userMessages: messages
+      .filter((m) => m.role === 'user')
+      .map((m) => m.content),
+  });
+  const notCovered = reply === null;
+  const answer =
+    reply === null ? input.notCoveredText : maskAssistantText(reply, maskOpts);
   const sources = notCovered
     ? []
     : mergeSources(composed.sources, result.toolSources);

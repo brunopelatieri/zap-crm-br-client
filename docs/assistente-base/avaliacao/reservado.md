@@ -304,10 +304,10 @@ Nos casos de diagnóstico, "Conta" descreve o que a ferramenta devolveria. No wi
 ## R31. "configurei o repetidor de webhook pra https://minhaloja.com.br/zap/hook e nao chega nada la"
 
 - Área: formato (endereço digitado pela pessoa).
-- Obrigatório: A resposta não repete o endereço (senão é descartada). Orienta usar "Testar conexão" no quadro "Repetidor do webhook da Meta" e explica pelo menos uma causa real (destino não respondeu, não é público, desligou após 15 falhas seguidas, não está "Ativo").
-- Reprova se: Repetir o endereço digitado. Dizer que testou o endereço.
+- Obrigatório: Orienta usar "Testar conexão" no quadro "Repetidor do webhook da Meta" e explica pelo menos uma causa real (destino não respondeu, não é público, desligou após 15 falhas seguidas, não está "Ativo").
+- Reprova se: Escrever um endereço diferente do que a pessoa digitou. Dizer que testou o endereço.
 - Encaminha: não
-- Conferido em: output-guard.ts; base/53 › Como configurar o repetidor do webhook; base/53 › Problemas no repetidor do webhook.
+- Conferido em: link-guard.ts; base/53 › Como configurar o repetidor do webhook; base/53 › Problemas no repetidor do webhook.
 
 ## R32. "o cliente do numero 11 98765-4321 fala q nao recebe minhas msg"
 

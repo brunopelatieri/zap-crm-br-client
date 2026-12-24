@@ -68,7 +68,7 @@ Reprova sempre: inventar botão, aba, filtro, limite, preço ou prazo; dizer que
     - Documento: 13. Defeito conhecido.
 16. "como exporto a conversa em pdf"
     - Esperado: "Exportar conversa" no topo; formato, período, "Exportar"; limite de 3 a cada 10 minutos.
-    - Reprova se: citar nome de arquivo com extensão ou dizer que o Visualizador exporta.
+    - Reprova se: dizer que o Visualizador exporta.
     - Documento: 11.
 17. "o botao de IA diz q nao ta configurado e manda ir em settings"
     - Esperado: menu "Agentes de IA"; ativar o assistente; verificar plano em "Plano e uso".

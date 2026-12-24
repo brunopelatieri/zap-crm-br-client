@@ -8,6 +8,7 @@ import path from 'node:path';
 
 import { HANDOFF_SENTINEL } from '@/lib/ai/defaults';
 import { findDisallowedLinks } from '@/lib/ai/output-guard';
+import { guardAssistantLinks } from '@/lib/platform/assistant/link-guard';
 import { PLATFORM_TURN_MAX_STEPS } from '@/lib/platform/assistant/limits';
 import { maskAssistantText } from '@/lib/platform/assistant/mask';
 
@@ -54,11 +55,24 @@ for (const [id, reg] of Object.entries(registro)) {
   });
   const sentinela = bruta.includes(HANDOFF_SENTINEL);
   const texto = bruta.split(HANDOFF_SENTINEL).join('').trim();
-  const links = sentinela ? [] : findDisallowedLinks(texto, [reg.systemPrompt]);
+  // A trava do produto: o prompt e o que a pessoa escreveu valem.
+  const doUsuario = (casos.get(id)?.historico ?? [])
+    .filter((m) => m.role === 'user')
+    .map((m) => m.content)
+    .concat(reg.pergunta)
+    .map((t) => maskAssistantText(t));
+  const entregue = sentinela
+    ? texto
+    : guardAssistantLinks(texto, {
+        systemPrompt: reg.systemPrompt,
+        userMessages: doUsuario,
+      });
+  const links =
+    entregue === null ? findDisallowedLinks(texto, [reg.systemPrompt]) : [];
   // 3 chamadas ao modelo: com ferramenta em 2 rodadas, a 3ª tem de ser a resposta.
   const estourouPassos = rodadas > PLATFORM_TURN_MAX_STEPS - 1;
   const encaminhou = sentinela || !texto || links.length > 0 || estourouPassos;
-  const mascarada = maskAssistantText(texto);
+  const mascarada = maskAssistantText(entregue ?? texto);
   const caso = casos.get(id) ?? {};
   const nomes = chamadas.filter((c) => !c.erro).map((c) => c.nome);
   const devem = caso.ferramentas?.devem ?? [];

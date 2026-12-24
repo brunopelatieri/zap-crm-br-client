@@ -131,7 +131,8 @@ Método para todos: arquivo Markdown (**Enviar arquivo** ou script). Público: *
 - Cada documento é cortado em trechos nos títulos `##`; o trecho leva o prefixo "título do documento › título da seção". Por isso cada seção se explica sozinha.
 - Até 5 trechos entram em cada pergunta; a busca mistura sentido (limiar 0,55) e palavras. A consulta usa as últimas 3 mensagens da pessoa.
 - A tela mostra texto puro e, em "Fontes", os títulos dos documentos usados (o cliente vê os títulos).
-- Resposta com algo que pareça endereço de site ou nome de arquivo, e que não esteja no prompt, é descartada e vira encaminhamento ao suporte. Telefone, e-mail, CPF e números longos saem mascarados.
+- Resposta com algo que pareça endereço de site, e que não esteja no prompt do turno nem tenha sido escrito pela própria pessoa, é descartada e vira encaminhamento ao suporte. Nome de arquivo com extensão comum (CSV, planilha, PDF, imagem) passa, e uma frase colada na seguinte ganha o espaço que faltava.
+- Telefone, e-mail, CPF e números longos saem mascarados. Datas no formato ano-mês-dia e o código de erro da Meta seguido de uma quantidade passam.
 - Cada pessoa: 10 mensagens por minuto e 40 por dia, além da cota mensal do plano e do teto diário de tokens por conta.
 
 ## Manutenção

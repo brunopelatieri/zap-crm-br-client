@@ -187,6 +187,10 @@ export interface MaskOptions {
   /** Names to mask wherever they appear as whole words (the contact's name
    *  and nickname). Words shorter than 3 letters are ignored. */
   knownNames?: readonly string[];
+  /** Patterns (global flag) the caller knows are not personal data: their
+   *  matches skip the card and phone rules. Applied after the e-mail,
+   *  address, plate and document rules, which still see the whole text. */
+  keep?: readonly RegExp[];
 }
 
 function nameTokens(names: readonly string[] | undefined): Set<string> {
@@ -227,7 +231,16 @@ export function maskPersonalData(text: string, opts: MaskOptions = {}): string {
     .replace(PLATE_RE, MASK_PLATE)
     .replace(CNPJ_RE, MASK_CNPJ)
     .replace(CPF_PUNCT_RE, MASK_CPF)
-    .replace(RG_RE, MASK_DOCUMENT)
+    .replace(RG_RE, MASK_DOCUMENT);
+
+  for (const re of opts.keep ?? []) {
+    out = out.replace(re, (m) => {
+      kept.push(m);
+      return `${SHIELD_OPEN}${kept.length - 1}${SHIELD_CLOSE}`;
+    });
+  }
+
+  out = out
     .replace(CARD_RE, (m) => {
       // A 13-digit run is also a Brazilian number with its country code
       // (+55 11 9xxxx-xxxx): only a number that passes the Luhn check is a
