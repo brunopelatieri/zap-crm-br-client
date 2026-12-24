@@ -253,6 +253,8 @@ Isso importa porque o critério do §5.10 para avaliar R-6 e R-7 é justamente a
 1. **Parâmetro opcional `k` no endpoint de teste**, de 1 a 20, com padrão 5. É uma mudança pequena em `src/` e na documentação da API de plataforma, e deixa a medição reproduzível por qualquer chave de leitura. É a recomendada.
 2. **Consulta direta à RPC** `match_platform_kb_hybrid`, rodada pelo mantenedor. Não muda código, mas exige a chave de serviço e calcular o embedding por fora.
 
+**Decidido na F1 (2026-12-24): a saída 1.** O endpoint aceita `k`, inteiro de 1 a 20, com padrão 5, no console e em `/api/platform/v1`. O Assistente não muda. `linha-de-base.mjs --real --em-20` faz a medição numa passada separada: o banco junta `k × 4` candidatos antes de ordenar, então os 5 primeiros com `k: 20` não são necessariamente os de `k: 5`, e a linha de base continua saindo do `k: 5`. A medição em si depende do código publicado.
+
 Até lá, a única medida de acerto em 20 é a da busca simulada (§3.3): 90,8%, contra 83,1% de acerto em 5 na busca real. Se o acerto em 20 real ficar perto disso, a diferença não chega aos 10 pontos que o critério pede para avaliar R-6 e R-7. É um indício, não uma medida.
 
 ### 3.6 Como reproduzir
@@ -499,7 +501,7 @@ Lido em 2026-12-24, com autorização do mantenedor para esta leitura: um `docke
    node docs/assistente-base/ferramentas/medir/observar-stream.mjs URL_DA_ROTA --encoding br --cookie-env ZAPCRM_COOKIE
    ```
 
-   O script hoje faz `GET`. A rota real é `POST` com `Accept: text/event-stream`: ajustar o script na F1, junto com a rota.
+   Ajustado na F1: `--pergunta TEXTO` faz o `POST` da rota real. O passo 3 acima não vale para o widget atual, que não pede stream: até a F2 o teste é só pelo script. Roteiro completo em [`spec-093-teste-manual.md`](./spec-093-teste-manual.md) §3.
 
 5. Passa se o veredito for "chegou aos poucos" nas duas chamadas e o primeiro pedaço chegar antes do fim da resposta. Se vier "chegou de uma vez", ler os argumentos do `traefik_traefik` (pedir autorização) e procurar compressão ou buffering no ponto de entrada.
 6. Desligar `streaming` no console ao terminar, até a F2.
@@ -599,9 +601,9 @@ Os itens 1 a 4 fecharam nesta fase; o que sobra deles está na própria linha. O
 | 2   | ~~Carregar os 46 documentos~~ **Feito** (§2.5). **Falta: publicar o código a partir do merge `b27029c` e só então colar o prompt no console** (`prompt/prompt-sistema.txt`), ligar "não deixar os provedores guardarem os prompts" e **revogar a chave de plataforma** usada na carga | Mantenedor    | Avaliação com o modelo de produção (item 8)                 |
 | 3   | ~~Linha de base na busca real~~ **Medida em 2026-12-24** (§3.4)                                                | —             | —                                                           |
 | 4   | ~~Captura do stream do OpenRouter~~ **Feita em 2026-12-24** (§4). Falta só apagar no painel do OpenRouter a chave usada | Mantenedor | —                                                           |
-| 5   | Acerto em 20 na busca real: escolher entre o parâmetro `k` no endpoint de teste e a consulta direta (§3.5)     | F1            | Critério de R-6 e R-7 do §5.10                              |
-| 6   | Teste de ponta a ponta do stream atrás do Traefik (roteiro no §6.2)                                           | F1            | Fecha a PD-9                                                |
-| 7   | Exceção de `Cache-Control` para a rota de stream em `next.config.ts`, ou ajuste do texto do §5.2 (§6.1)        | F1            | O `no-transform` chegar ao cliente                          |
+| 5   | ~~Escolher como medir o acerto em 20~~ **Parâmetro `k`, feito na F1** (§3.5). Falta medir, com o código publicado | Mantenedor | Critério de R-6 e R-7 do §5.10                              |
+| 6   | Teste de ponta a ponta do stream atrás do Traefik. Rota e script prontos na F1; falta o código publicado e uma sessão ([roteiro](./spec-093-teste-manual.md) §3) | Mantenedor | Fecha a PD-9                                                |
+| 7   | ~~Exceção de `Cache-Control` para a rota de stream~~ **Feita na F1**: `no-store, no-transform` | —             | O `no-transform` chegar ao cliente                          |
 | 8   | Rodar os 39 casos do reservado atual, para ter a primeira nota com os 14 novos (§7.2)                         | Próxima medição | Nota honesta do prompt em vigor                           |
 | 9   | Teclado, leitor de tela, largura de celular, lista de conversas e mensagem com fonte no `assistant-ui` (§5.5)  | F2            | —                                                           |
 
@@ -609,3 +611,22 @@ Os itens 1 a 4 fecharam nesta fase; o que sobra deles está na própria linha. O
 
 - O `npm audit` da `main` já traz 42 avisos (18 moderados, 20 altos, 4 críticos) antes de qualquer pacote novo. Nenhum vem do `assistant-ui`. Merece uma tarefa própria.
 - O `status.md` e a SPEC 091 ainda descreviam o Assistente como desligado em todos os planos. A linha do `status.md` foi corrigida nesta fase; o texto da SPEC 091 não foi tocado.
+
+---
+
+## 10. Substituições do stream (F1)
+
+**Medido em 2026-12-24**, com `ferramentas/medir/substituicoes.mjs`: cada resposta gravada nas rodadas da medição de prompt do mesmo dia passa pela comporta real do produto, em pedaços de 12 caracteres, e o script compara o que a pessoa teria visto com o texto gravado.
+
+| Rodada | Respostas | Com mais de uma linha | Encaminhadas | Texto trocado no fim |
+| ------ | --------- | --------------------- | ------------ | -------------------- |
+| A      | 80        | 67                    | 6            | 0                    |
+| B1     | 41        | 35                    | 2            | 0                    |
+| B2     | 80        | 65                    | 4            | 0                    |
+| B3     | 24        | 18                    | 1            | 0                    |
+| F      | 4         | 4                     | 0            | 0                    |
+| Total  | 229       | 189                   | 13           | **0 (0,0%)**         |
+
+Critério da SPEC (§5.2): até 5%. Nas 13 encaminhadas nada chegou a aparecer antes da troca.
+
+**O que isto não prova.** As respostas são do modelo pequeno que fez o papel do Assistente naquela medição, não do `deepseek/deepseek-v4.1-flash` de produção, e trazem só a resposta final: texto escrito antes de uma chamada de ferramenta (evento `reset`) não aparece nelas. A F0 viu esse caso nos dois modelos capturados (§4.2, item 7). O número que decide ligar a chave é o de produção, lido em `platform_assistant_usage` ([roteiro](./spec-093-teste-manual.md) §6).

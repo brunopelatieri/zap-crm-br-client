@@ -35,6 +35,10 @@ export interface KnowledgeSource {
   title: string | null;
   /** Sum of the reciprocal-rank-fusion contributions (0 on the legacy path). */
   score: number;
+  /** How it was found; only the platform assistant's telemetry fills these
+   *  on a plain source (SPEC 093 E-15). */
+  origin?: KnowledgeHitOrigin;
+  distance?: number | null;
 }
 
 /** A retrieved excerpt with everything the "Test retrieval" screen shows. */

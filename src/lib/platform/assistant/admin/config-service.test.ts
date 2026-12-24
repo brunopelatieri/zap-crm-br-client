@@ -428,3 +428,41 @@ describe('testAssistantProvider', () => {
     expect(JSON.stringify(r)).not.toContain(SECRET_CHAT);
   });
 });
+
+describe('features (SPEC 093 E-19)', () => {
+  it('chave desconhecida ou valor não booleano = 400 invalid_features', () => {
+    for (const features of [{ nova: true }, { streaming: 'sim' }, null, []]) {
+      expect(parseAssistantConfigPatch({ features })).toMatchObject({
+        ok: false,
+        status: 400,
+        code: 'invalid_features',
+      });
+    }
+  });
+
+  it('muda só as chaves enviadas e audita quais', async () => {
+    const { ctx, writes, audits } = setup({
+      ...STORED,
+      features: { markdown: true, lixo: 1 },
+    });
+    const r = await updateAssistantConfig(ctx, {
+      features: { streaming: true },
+    });
+    expect(r.ok).toBe(true);
+    const upsert = writes().find(
+      (o) => o.table === 'platform_assistant_config'
+    )!;
+    expect((upsert.payload as { features: unknown }).features).toEqual({
+      streaming: true,
+      ui_v2: false,
+      markdown: true,
+      citations: false,
+      feedback: false,
+      screen_context: false,
+      actions: false,
+    });
+    expect(audits()[0]).toMatchObject({
+      payload: { changedKeys: ['features'], features: { streaming: true } },
+    });
+  });
+});

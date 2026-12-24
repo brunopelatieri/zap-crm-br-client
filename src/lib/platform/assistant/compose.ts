@@ -29,7 +29,12 @@ import { PLATFORM_OWNER_HEADER } from '@/lib/ai/untrusted';
 import type { KnowledgeStore } from '@/lib/ai/knowledge-store';
 import type { PlatformSearchOptions } from '@/lib/ai/platform-store';
 import { buildRetrievalQuery } from '@/lib/ai/query';
-import type { ChatMessage, EmbeddingsTarget } from '@/lib/ai/types';
+import type {
+  ChatMessage,
+  EmbeddingsTarget,
+  KnowledgeHit,
+  KnowledgeSource,
+} from '@/lib/ai/types';
 
 /**
  * Cabeçalho das instruções do proprietário (confiáveis, por último). A
@@ -85,6 +90,8 @@ export interface ComposedPlatformTurn {
   /** Mesmo prompt sem o parágrafo de ferramentas (modelo que as recusa). */
   fallbackSystemPrompt: string;
   sources: PlatformSource[];
+  /** Os trechos do prompt, sem o texto deles (telemetria, SPEC 093 E-15). */
+  hits: KnowledgeSource[];
 }
 
 function contextBlock(ctx: PlatformTurnContext): string {
@@ -115,7 +122,7 @@ function excerptBlock(title: string | null, content: string): string {
 export async function composePlatformTurn(
   args: ComposePlatformArgs
 ): Promise<ComposedPlatformTurn> {
-  let hits: { title: string | null; content: string }[] = [];
+  let hits: KnowledgeHit[] = [];
   try {
     const query = buildRetrievalQuery(args.messages);
     const search = await args.store.search(
@@ -161,6 +168,16 @@ export async function composePlatformTurn(
     systemPrompt: parts(args.toolsEnabled).join('\n\n'),
     fallbackSystemPrompt: parts(false).join('\n\n'),
     sources,
+    hits: hits.map(
+      ({ chunkId, documentId, title, score, origin, distance }) => ({
+        chunkId,
+        documentId,
+        title,
+        score,
+        origin,
+        distance,
+      })
+    ),
   };
 }
 

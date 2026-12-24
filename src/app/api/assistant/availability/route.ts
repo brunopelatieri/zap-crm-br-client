@@ -7,13 +7,18 @@
 //
 // Única rota do assistente que responde 200 `{available:false}` em vez do
 // 404 uniforme (decisão 1 do controle: evita um 404 por carga em todo
-// cliente). O corpo nunca diz o motivo. Sem sessão: 401.
+// cliente). Disponível, leva também `features` (SPEC 093 E-19). O corpo nunca diz o motivo. Sem sessão: 401.
 // ============================================================
 
 import { NextResponse } from 'next/server';
 
 import { UnauthorizedError, toErrorResponse } from '@/lib/auth/account';
 import { getAccountPlan } from '@/lib/plans/account-plan';
+import { getPlatformAssistantStatus } from '@/lib/platform/assistant/config';
+import {
+  parseAssistantFeatures,
+  type AssistantFeatures,
+} from '@/lib/platform/assistant/features';
 import {
   ASSISTANT_QUOTA_KEY,
   assistantMonthlyLimit,
@@ -22,6 +27,15 @@ import {
 import { resolveAssistantContext } from '@/lib/platform/assistant/session';
 
 const UNAVAILABLE = { available: false } as const;
+
+/** Chaves de recurso (SPEC 093 E-19). Falha ao ler = todas desligadas. */
+async function loadFeatures(): Promise<AssistantFeatures> {
+  try {
+    return (await getPlatformAssistantStatus()).features;
+  } catch {
+    return parseAssistantFeatures(null);
+  }
+}
 
 export async function GET() {
   try {
@@ -42,6 +56,7 @@ export async function GET() {
       used,
       limit,
       remaining: Math.max(0, limit - used),
+      features: await loadFeatures(),
     });
   } catch (err) {
     if (err instanceof UnauthorizedError) return toErrorResponse(err);

@@ -991,7 +991,16 @@ export interface PlatformKbSearchInput {
   /** `plans.code` simulado; ausente = só documentos `all`. */
   plan_code?: string | null;
   max_distance?: number;
+  /**
+   * Trechos a devolver, 1–20 (o teto da RPC). Ausente = `KNOWLEDGE_TOP_K`, o
+   * que o assistente usa. Existe para medir a busca além do que vai ao prompt
+   * (SPEC 093 §7.2, acerto em 20); não muda o assistente.
+   */
+  k?: number;
 }
+
+export const PLATFORM_KB_SEARCH_MAX_K = 20;
+const KB_SEARCH_FIELDS = ['query', 'plan_code', 'max_distance', 'k'];
 
 export function parsePlatformKbSearch(
   body: unknown
@@ -1000,7 +1009,7 @@ export function parsePlatformKbSearch(
     return fail(400, 'bad_request', 'Request body must be a JSON object');
   }
   for (const key of Object.keys(body)) {
-    if (key !== 'query' && key !== 'plan_code' && key !== 'max_distance') {
+    if (!KB_SEARCH_FIELDS.includes(key)) {
       return fail(400, 'bad_request', `'${key}' is not a known field`);
     }
   }
@@ -1039,6 +1048,22 @@ export function parsePlatformKbSearch(
     }
     input.max_distance = v;
   }
+  if (body.k !== undefined) {
+    const k = body.k;
+    if (
+      typeof k !== 'number' ||
+      !Number.isInteger(k) ||
+      k < 1 ||
+      k > PLATFORM_KB_SEARCH_MAX_K
+    ) {
+      return fail(
+        400,
+        'bad_request',
+        `'k' must be an integer between 1 and ${PLATFORM_KB_SEARCH_MAX_K}`
+      );
+    }
+    input.k = k;
+  }
   return { ok: true, data: input };
 }
 
@@ -1066,7 +1091,7 @@ export interface PlatformKbSearchResult {
 
 /**
  * A mesma recuperação que o assistente faz para uma pergunta (RPC híbrida,
- * mesmo top-k e limiar), sem LLM, para o público do plano escolhido. Gasta um
+ * mesmo limiar e, sem `k`, mesmo top-k), sem LLM, para o público do plano escolhido. Gasta um
  * embedding na chave de embeddings da plataforma, quando há.
  */
 export async function searchPlatformKnowledge(
@@ -1080,7 +1105,7 @@ export async function searchPlatformKnowledge(
   const search = await platformKnowledgeStore(ctx.db).search(
     query,
     { embeddingsTarget: target },
-    { k: KNOWLEDGE_TOP_K, maxDistance, planCode }
+    { k: input.k ?? KNOWLEDGE_TOP_K, maxDistance, planCode }
   );
   return {
     ok: true,

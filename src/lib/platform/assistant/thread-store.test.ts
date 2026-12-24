@@ -233,4 +233,15 @@ describe('recordTurn', () => {
       expect((await recordTurn(fake.db, ARGS)).outcome).toBe(expected);
     }
   });
+
+  it('a telemetria só vai quando existe (RPC antiga continua válida)', async () => {
+    const rpc = { [RECORD_TURN_RPC]: () => ({ data: null, error: null }) };
+    const without = assistantFakeDb({}, { rpc });
+    await recordTurn(without.db, ARGS);
+    expect(without.rpcCalls[0].args).not.toHaveProperty('p_telemetry');
+    const telemetry = { outcome: 'answered' } as never;
+    const withIt = assistantFakeDb({}, { rpc });
+    await recordTurn(withIt.db, { ...ARGS, telemetry });
+    expect(withIt.rpcCalls[0].args).toMatchObject({ p_telemetry: telemetry });
+  });
 });

@@ -74,6 +74,10 @@ vi.mock('next-intl/server', () => ({
 
 import { __resetRateLimitForTests } from '@/lib/rate-limit';
 import {
+  createAssistantStreamParser,
+  type AssistantStreamEvent,
+} from '@/lib/platform/assistant/stream-protocol';
+import {
   assistantFakeDb,
   type Row,
 } from '@/lib/platform/assistant/test-fake-db';
@@ -122,6 +126,7 @@ function seed(): Record<string, Row[]> {
     ],
     platform_assistant_escalations: [],
     platform_audit_log: [],
+    platform_assistant_config: [{ id: true, features: { streaming: true } }],
     accounts: [{ id: A, owner_user_id: U1 }],
     profiles: [{ user_id: U1, email: 'maria@acme.com' }],
   };
@@ -205,6 +210,15 @@ describe('GET /api/assistant/availability', () => {
       used: 12,
       limit: 50,
       remaining: 38,
+      features: {
+        streaming: true,
+        ui_v2: false,
+        markdown: false,
+        citations: false,
+        feedback: false,
+        screen_context: false,
+        actions: false,
+      },
     });
   });
 
@@ -358,6 +372,134 @@ describe('POST /api/assistant/messages', () => {
     );
     expect(res.status).toBe(429);
     expect(res.headers.get('Retry-After')).toBe('12');
+  });
+});
+
+describe('POST /api/assistant/messages com Accept: text/event-stream (SPEC 093)', () => {
+  const OK = {
+    status: 'ok',
+    threadId: T_A_U1,
+    message: { id: 'm', role: 'assistant', content: 'Gravado', sources: [] },
+    escalated: false,
+    quota: { used: 1, limit: 10 },
+    replaced: true,
+  };
+  type Emit = (e: AssistantStreamEvent) => void;
+  const ask = (accept = 'text/event-stream') => {
+    const req = post('/api/assistant/messages', { message: 'oi' });
+    req.headers.set('accept', accept);
+    return messages(req);
+  };
+  const JSON_BODY = {
+    thread_id: T_A_U1,
+    message: OK.message,
+    escalated: false,
+    quota: OK.quota,
+  };
+
+  it('sem o cabeçalho, o turno não recebe quem ouça e o corpo é o de sempre', async () => {
+    h.runPlatformTurn.mockResolvedValue(OK);
+    const res = await ask('*/*');
+    expect(h.runPlatformTurn.mock.calls[0][0]).not.toHaveProperty('onEvent');
+    expect(res.headers.get('content-type')).toContain('application/json');
+    expect(await res.json()).toEqual(JSON_BODY);
+  });
+
+  it('com o cabeçalho e a chave desligada (nenhum `start`): o mesmo JSON', async () => {
+    h.runPlatformTurn.mockResolvedValue(OK);
+    const res = await ask();
+    expect(res.headers.get('content-type')).toContain('application/json');
+    expect(await res.json()).toEqual(JSON_BODY);
+  });
+
+  it('recusa antes do provedor continua em JSON, com o status dela', async () => {
+    h.runPlatformTurn.mockResolvedValue({
+      status: 'limited',
+      code: 'rate_limited',
+      retryAfterSeconds: 12,
+      used: null,
+      limit: null,
+    });
+    const res = await ask();
+    expect(res.status).toBe(429);
+    expect(res.headers.get('Retry-After')).toBe('12');
+    expect((await res.json()).code).toBe('rate_limited');
+  });
+
+  it('stream: cabeçalhos, eventos em ordem e `done` com o texto gravado', async () => {
+    h.runPlatformTurn.mockImplementation(
+      async ({ onEvent }: { onEvent: Emit }) => {
+        onEvent({ type: 'start', turn_id: 'x' });
+        onEvent({ type: 'text', delta: 'Provisório' });
+        await new Promise((r) => setTimeout(r, 5));
+        return OK;
+      }
+    );
+    const res = await ask();
+    expect(res.status).toBe(200);
+    expect(res.headers.get('content-type')).toBe(
+      'text/event-stream; charset=utf-8'
+    );
+    expect(res.headers.get('cache-control')).toContain('no-transform');
+    expect(res.headers.get('x-accel-buffering')).toBe('no');
+    const events = createAssistantStreamParser().push(await res.text());
+    expect(events).toEqual([
+      { type: 'start', turn_id: 'x' },
+      { type: 'text', delta: 'Provisório' },
+      {
+        type: 'done',
+        thread_id: T_A_U1,
+        message: { ...OK.message, actions: [] },
+        escalated: false,
+        quota: OK.quota,
+        replaced: true,
+      },
+    ]);
+  });
+
+  it.each([
+    [{ status: 'provider_failed' }, 'provider_failed'],
+    [{ status: 'unavailable' }, 'unavailable'],
+    [{ status: 'thread_full' }, 'error'],
+    [new Error('SEGREDO'), 'error'],
+  ])('depois do `start`, a falha vira evento: %s', async (outcome, code) => {
+    h.runPlatformTurn.mockImplementation(
+      async ({ onEvent }: { onEvent: Emit }) => {
+        onEvent({ type: 'start', turn_id: 'x' });
+        if (outcome instanceof Error) throw outcome;
+        return outcome;
+      }
+    );
+    const body = await (await ask()).text();
+    expect(body).not.toContain('SEGREDO');
+    expect(createAssistantStreamParser().push(body).at(-1)).toEqual({
+      type: 'error',
+      code,
+    });
+  });
+
+  it('exceção antes do `start` = 500 em JSON', async () => {
+    h.runPlatformTurn.mockRejectedValue(new Error('boom'));
+    expect((await ask()).status).toBe(500);
+  });
+
+  it('cliente que desconecta não cancela o turno nem quebra as escritas', async () => {
+    let finish!: () => void;
+    let finished = false;
+    h.runPlatformTurn.mockImplementation(
+      async ({ onEvent }: { onEvent: Emit }) => {
+        onEvent({ type: 'start', turn_id: 'x' });
+        await new Promise<void>((r) => (finish = r));
+        onEvent({ type: 'text', delta: 'tarde demais' });
+        finished = true;
+        return OK;
+      }
+    );
+    const res = await ask();
+    await res.body!.cancel();
+    finish();
+    await vi.waitFor(() => expect(finished).toBe(true));
+    expect(console.error).not.toHaveBeenCalled();
   });
 });
 

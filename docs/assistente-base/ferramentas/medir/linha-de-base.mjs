@@ -8,18 +8,21 @@
 //   node --import ./registrar.mjs linha-de-base.mjs --simulada [--saida PASTA]
 //       busca SIMULADA, só por palavras (BM25 de lib.mjs), até 20 trechos.
 //       Não é a busca do produto: serve de referência enquanto a real não roda.
-//   node --import ./registrar.mjs linha-de-base.mjs --real --saida PASTA [--sem-teto]
+//   node --import ./registrar.mjs linha-de-base.mjs --real --saida PASTA [--sem-teto] [--em-20]
 //       busca REAL: POST /api/platform/v1/assistant/knowledge/search.
 //       --sem-teto repete cada consulta com max_distance 2, para ver a
 //       distância dos trechos que o teto de 0,55 corta.
+//       --em-20 repete cada consulta com k 20, para o acerto em 20.
 //
 // Variáveis de ambiente do modo --real (nunca escreva a chave em arquivo):
 //   ZAPCRM_URL            endereço da instância (https, ou http só em localhost)
 //   ZAPCRM_PLATFORM_KEY   chave de plataforma com platform:assistant:read
 //   ZAPCRM_PLAN_CODE      opcional; público simulado (padrão: professional)
 //
-// Limite conhecido do modo --real: o endpoint devolve no máximo 5 trechos
-// (KNOWLEDGE_TOP_K) e não aceita outro tamanho. Acerto em 20 não sai por ele.
+// O acerto em 20 usa o parâmetro `k` do endpoint (SPEC 093 F1; a instância
+// tem de estar com esse código). É uma passada à parte porque o banco junta
+// k*4 candidatos antes de ordenar: os 5 primeiros com k 20 não são sempre os
+// mesmos de k 5, que é o que o Assistente usa e o que a linha de base mede.
 // PASTA fica fora do repositório: os resultados trazem títulos e distâncias,
 // não o texto dos trechos.
 
@@ -415,9 +418,18 @@ async function main() {
       process.exit(1);
     }
     const intervalo = Number(process.env.ZAPCRM_INTERVALO_MS ?? 2200);
-    const passadas = [{ nome: 'teto-de-producao', extra: {} }];
+    const passadas = [
+      { nome: 'teto-de-producao', extra: {}, cortes: [1, 3, 5] },
+    ];
     if (tem('--sem-teto')) {
-      passadas.push({ nome: 'sem-teto', extra: { max_distance: 2 } });
+      passadas.push({
+        nome: 'sem-teto',
+        extra: { max_distance: 2 },
+        cortes: [1, 3, 5],
+      });
+    }
+    if (tem('--em-20')) {
+      passadas.push({ nome: 'em-20', extra: { k: 20 }, cortes: [5, 20] });
     }
     for (const passada of passadas) {
       const linhas = [];
@@ -441,7 +453,7 @@ async function main() {
         );
         await new Promise((ok) => setTimeout(ok, intervalo));
       }
-      const rel = relatorio(linhas, [1, 3, 5], `REAL (${passada.nome})`);
+      const rel = relatorio(linhas, passada.cortes, `REAL (${passada.nome})`);
       rel.sem_embedding = linhas.filter((l) => !l.estado.used_embedding).length;
       gravar(saida, `real-${passada.nome}.json`, { rel, linhas });
       console.log(`\n${JSON.stringify(rel, null, 2)}`);

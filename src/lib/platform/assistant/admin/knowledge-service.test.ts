@@ -123,6 +123,18 @@ describe('parsePlatformKbCreate / Patch / Search', () => {
       data: { query: 'q', plan_code: 'PRO' },
     });
   });
+
+  it('busca: k inteiro de 1 a 20', () => {
+    for (const k of [0, 21, 2.5, '5', null]) {
+      expect(parsePlatformKbSearch({ query: 'q', k })).toMatchObject({
+        ok: false,
+      });
+    }
+    expect(parsePlatformKbSearch({ query: 'q', k: 20 })).toEqual({
+      ok: true,
+      data: { query: 'q', k: 20 },
+    });
+  });
 });
 
 describe('createPlatformDocument', () => {
@@ -385,6 +397,8 @@ describe('searchPlatformKnowledge', () => {
     });
     expect(search.mock.calls[0][2]).toMatchObject({ planCode: 'pro' });
     await searchPlatformKnowledge(ctx, { query: 'como conectar' });
-    expect(search.mock.calls[1][2]).toMatchObject({ planCode: null });
+    expect(search.mock.calls[1][2]).toMatchObject({ planCode: null, k: 5 });
+    await searchPlatformKnowledge(ctx, { query: 'como conectar', k: 20 });
+    expect(search.mock.calls[2][2]).toMatchObject({ k: 20 });
   });
 });

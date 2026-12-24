@@ -13,8 +13,10 @@ import { AiError, type GenerateResult } from '@/lib/ai/types';
 import type { GenerateArgs } from '@/lib/ai/generate';
 
 import type { PlatformAssistantConfig } from './config';
+import { parseAssistantFeatures } from './features';
 import type { AssistantClaim } from './quota';
 import type { AssistantContext } from './session';
+import type { AssistantStreamEvent } from './stream-protocol';
 import { assistantFakeDb, explodingDb, type Row } from './test-fake-db';
 import type { RecordTurnArgs, RecordTurnResult } from './thread-store';
 import { runPlatformTurn, type TurnDeps } from './turn';
@@ -38,6 +40,7 @@ const CONFIG: PlatformAssistantConfig = {
   embeddingsTarget: null,
   providerOptions: { denyDataCollection: true },
   dailyTokenBudget: 1_000_000,
+  features: parseAssistantFeatures(null),
 };
 
 const OK_CLAIM: AssistantClaim = {
@@ -640,5 +643,244 @@ describe('nada do admin vaza pelo caminho da sessão', () => {
       h.deps
     );
     expect(out.status).toBe('ok');
+  });
+});
+
+describe('stream (SPEC 093 E-4 a E-7)', () => {
+  const STREAMING: PlatformAssistantConfig = {
+    ...CONFIG,
+    features: parseAssistantFeatures({ streaming: true }),
+  };
+
+  /** Um provedor falso: uma lista por passo; `tool:nome` pede ferramenta. */
+  const script =
+    (steps: string[][], result: GenerateResult) =>
+    async (args: GenerateArgs) => {
+      steps.forEach((step, i) => {
+        args.onProgress?.onStep?.(i + 1);
+        for (const f of step) {
+          if (f.startsWith('tool:')) args.onProgress?.onToolCall?.(f.slice(5));
+          else args.onDelta?.(f);
+        }
+      });
+      return result;
+    };
+
+  async function play(
+    generate: (args: GenerateArgs) => Promise<GenerateResult>,
+    over: Partial<TurnDeps> = {}
+  ) {
+    const events: AssistantStreamEvent[] = [];
+    const h = harness({
+      loadConfig: async () => STREAMING,
+      generate: generate as unknown as TurnDeps['generate'],
+      ...over,
+    });
+    const out = await runPlatformTurn(
+      { ...INPUT, ctx: ctx(), onEvent: (e) => events.push(e) },
+      h.deps
+    );
+    return { out, events, h };
+  }
+
+  it('start, status e texto por linha, já mascarado; o gravado é o que saiu', async () => {
+    const { out, events, h } = await play(
+      script(
+        [['Oi, Mar', 'ia!\nAbra Con', 'figurações.']],
+        answer('Oi, Maria!\nAbra Configurações.')
+      )
+    );
+    expect(events.map((e) => e.type)).toEqual([
+      'start',
+      'status',
+      'status',
+      'text',
+      'text',
+    ]);
+    expect(events[1]).toEqual({ type: 'status', phase: 'retrieving' });
+    expect(events[2]).toEqual({ type: 'status', phase: 'answering' });
+    const shown = events
+      .map((e) => (e.type === 'text' ? e.delta : ''))
+      .join('');
+    expect(JSON.stringify(events)).not.toContain('Maria');
+    const rec = h.record.mock.calls[0][0] as RecordTurnArgs;
+    expect(rec.assistantText).toBe(shown);
+    expect(out).toMatchObject({
+      status: 'ok',
+      replaced: false,
+      message: { content: shown },
+    });
+    expect(rec.telemetry).toMatchObject({
+      outcome: 'answered',
+      streamed: true,
+      replaced: false,
+      first_text_ms: 0,
+    });
+  });
+
+  it('texto antes da ferramenta: reset, estado só com o nome do catálogo', async () => {
+    const { events, out } = await play(
+      script(
+        [
+          ['Vou ver.\n', 'tool:get_channels_status'],
+          ['tool:apaga_tudo com segredo'],
+          ['Pronto.'],
+        ],
+        answer('Pronto.')
+      )
+    );
+    expect(events.slice(2)).toEqual([
+      { type: 'status', phase: 'answering' },
+      { type: 'text', delta: 'Vou ver.' },
+      { type: 'reset' },
+      { type: 'status', phase: 'tool', tool: 'get_channels_status' },
+      { type: 'status', phase: 'answering' },
+      { type: 'status', phase: 'tool', tool: 'unknown' },
+      { type: 'status', phase: 'answering' },
+      { type: 'text', delta: 'Pronto.' },
+    ]);
+    expect(out).toMatchObject({ replaced: true });
+  });
+
+  it.each([
+    [
+      'handoff',
+      ['Uma linha.\n', '[[HANDOFF]]'],
+      answer('Uma linha.', { handoff: true }),
+    ],
+    [
+      'link_guard',
+      ['Uma linha.\n', 'Veja https://evil.example/x'],
+      answer('Uma linha.\nVeja https://evil.example/x'),
+    ],
+    [
+      'step_limit',
+      ['Uma linha.\n'],
+      answer('Uma linha.', { handoff: true, stopReason: 'step_limit' }),
+    ],
+  ] as const)(
+    'não coberto (%s) depois de texto: o final troca, e o motivo é gravado',
+    async (reason, fragments, result) => {
+      const { out, events, h } = await play(script([[...fragments]], result));
+      expect(JSON.stringify(events)).not.toMatch(/HANDOFF|evil/);
+      expect(out).toMatchObject({
+        status: 'ok',
+        escalated: true,
+        replaced: true,
+        message: { content: 'Encaminhei ao suporte.' },
+      });
+      expect(
+        (h.record.mock.calls[0][0] as RecordTurnArgs).telemetry
+      ).toMatchObject({
+        outcome: 'not_covered',
+        not_covered_reason: reason,
+        replaced: true,
+      });
+    }
+  );
+
+  it('provedor cai no meio: quota devolvida, nada gravado no fio', async () => {
+    const { out, events, h } = await play(async (args) => {
+      args.onDelta?.('Uma linha.\nOutra');
+      throw new AiError('cut', { code: 'network_error' });
+    });
+    expect(out).toEqual({ status: 'provider_failed' });
+    expect(events.at(-1)).toEqual({ type: 'text', delta: 'Uma linha.' });
+    expect(h.release).toHaveBeenCalledTimes(1);
+    expect(h.record).not.toHaveBeenCalled();
+  });
+
+  it('chave desligada ou provedor sem stream: nenhum evento e nada muda na chamada', async () => {
+    for (const config of [
+      CONFIG,
+      { ...STREAMING, provider: 'openai' as const },
+    ]) {
+      const h = harness({ loadConfig: async () => config });
+      const events: AssistantStreamEvent[] = [];
+      const out = await runPlatformTurn(
+        { ...INPUT, ctx: ctx(), onEvent: (e) => events.push(e) },
+        h.deps
+      );
+      expect(events).toEqual([]);
+      expect(out).not.toHaveProperty('replaced');
+      const args = h.generate.mock.calls[0][0] as GenerateArgs;
+      expect(args).not.toHaveProperty('onDelta');
+      expect(args).not.toHaveProperty('onProgress');
+    }
+  });
+
+  it('chave ligada sem quem ouça (JSON): também não muda', async () => {
+    const h = harness({ loadConfig: async () => STREAMING });
+    await runPlatformTurn({ ...INPUT, ctx: ctx() }, h.deps);
+    expect(h.generate.mock.calls[0][0]).not.toHaveProperty('onDelta');
+  });
+
+  it('recusa do claim ou config sumida: nenhum evento', async () => {
+    const refused = await play(async () => answer('x'), {
+      claim: async () => ({ ...OK_CLAIM, outcome: 'quota_exceeded' }),
+    });
+    expect(refused.events).toEqual([]);
+    const gone = await play(async () => answer('x'), {
+      loadConfig: async () => null,
+    });
+    expect(gone.events).toEqual([]);
+    expect(gone.out).toEqual({ status: 'not_found' });
+  });
+});
+
+describe('telemetria (SPEC 093 E-15)', () => {
+  it('leva versão do prompt, trechos e ferramentas, sem texto nenhum', async () => {
+    const CHUNK = 'cccccccc-1111-4000-8000-000000000001';
+    const PROMPT = 'eeeeeeee-1111-4000-8000-000000000001';
+    const h = harness({
+      generate: (async () =>
+        answer('Resposta SECRETA', {
+          toolCalls: [
+            {
+              name: 'search_knowledge',
+              status: 'ok',
+              durationMs: 5,
+              input: { query: 'busca SECRETA' },
+            },
+          ] as never,
+          toolSources: [
+            {
+              chunkId: CHUNK,
+              documentId: null,
+              title: 'Título SECRETO',
+              score: 0.5,
+              origin: 'lexical',
+              distance: null,
+            },
+          ],
+        })) as unknown as TurnDeps['generate'],
+    });
+    h.admin.tables.platform_assistant_prompts = [
+      { id: PROMPT, system_prompt: CONFIG.systemPrompt, created_at: '1' },
+    ];
+    await runPlatformTurn(
+      { ...INPUT, message: 'pergunta SECRETA', ctx: ctx() },
+      h.deps
+    );
+    const t = (h.record.mock.calls[0][0] as RecordTurnArgs).telemetry;
+    expect(JSON.stringify(t)).not.toContain('SECRET');
+    expect(t).toMatchObject({
+      outcome: 'answered',
+      prompt_version_id: PROMPT,
+      streamed: false,
+      first_text_ms: null,
+      retrieval: [{ chunk_id: CHUNK, origin: 'lexical' }],
+      tool_trace: [{ name: 'search_knowledge', status: 'ok', duration_ms: 5 }],
+    });
+  });
+
+  it('gravação que falha deixa `record_failed` na linha de uso', async () => {
+    const h = harness({
+      record: (async () => ({ outcome: 'error' })) as TurnDeps['record'],
+    });
+    await runPlatformTurn({ ...INPUT, ctx: ctx() }, h.deps);
+    expect(h.admin.tables.platform_assistant_usage).toEqual([
+      expect.objectContaining({ outcome: 'record_failed', streamed: false }),
+    ]);
   });
 });

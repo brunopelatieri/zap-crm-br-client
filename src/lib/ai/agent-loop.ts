@@ -72,6 +72,15 @@ export type CallModel = (args: {
   timeoutMs: number;
 }) => Promise<ProviderResult>;
 
+/** Optional view of the loop's progress (SPEC 093 E-4). It only watches. */
+export interface TurnObserver {
+  /** A model call is about to start (also the retry without tools). Any text
+   *  of the previous step was NOT the answer. */
+  onStep?: (step: number) => void;
+  /** A tool is about to run: the name of an OFFERED tool, never arguments. */
+  onToolCall?: (name: string) => void;
+}
+
 export interface RunAgentTurnArgs {
   callModel: CallModel;
   systemPrompt: string;
@@ -90,6 +99,7 @@ export interface RunAgentTurnArgs {
   limits: AgentLimits;
   /** Injectable clock (tests). */
   now?: () => number;
+  observer?: TurnObserver;
 }
 
 export interface AgentTurnResult {
@@ -400,13 +410,15 @@ export async function runAgentTurn(
   try {
     for (let step = 1; step <= limits.maxSteps; step++) {
       if (remaining() <= 0) throw timeoutError();
-      const call = (tools: AgentTool[]) =>
-        callModel({
+      const call = (tools: AgentTool[]) => {
+        args.observer?.onStep?.(step);
+        return callModel({
           systemPrompt: prompt,
           messages: history,
           tools: toToolSpecs(tools),
           timeoutMs: Math.max(1, Math.min(limits.callTimeoutMs, remaining())),
         });
+      };
 
       let res: ProviderResult;
       try {
@@ -506,6 +518,7 @@ export async function runAgentTurn(
         } else {
           if (remaining() <= 0) throw timeoutError();
           executedCalls += 1;
+          if (offeredByKey.has(c.name)) args.observer?.onToolCall?.(c.name);
           outcome = await executeCall(
             c,
             offeredByKey,

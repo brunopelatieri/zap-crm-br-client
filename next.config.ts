@@ -226,6 +226,16 @@ const nextConfig: NextConfig = {
         headers: [{ key: 'Cache-Control', value: 'no-store' }],
       },
       {
+        // Stream do assistente (SPEC 093 §5.3): `no-transform` impede um
+        // proxy de comprimir e represar os eventos. Tem de ser aqui: a regra
+        // acima vence o cabeçalho que a rota põe. Só para quem pede stream.
+        source: '/api/assistant/messages',
+        has: [
+          { type: 'header', key: 'accept', value: '.*text/event-stream.*' },
+        ],
+        headers: [{ key: 'Cache-Control', value: 'no-store, no-transform' }],
+      },
+      {
         // Padrão de toda página (inclui `/area/**`, SPEC 083 achado
         // A-1, e o 307 que o middleware devolve sem sessão).
         source: '/:path((?!_next/static|_next/image|api|emojibase|opus).*)',
