@@ -10,7 +10,7 @@ Veja o resumo antes de confirmar. Causas comuns: a coluna de telefone com outro 
 
 ## Importei de novo e não atualizou os nomes
 
-É assim mesmo: a importação não sobrescreve contato que já existe. Telefone repetido não é criado de novo, e nome, e-mail, empresa e etiquetas já cadastrados continuam. A exceção é o contato sem nome, que recebe o nome da planilha. Para corrigir, edite o contato um a um na lista, pelos três pontos e "Editar". Excluir e importar de novo também funciona, mas apaga as conversas e mensagens daquele contato, então só faça isso se não houver histórico importante.
+É assim mesmo: a importação não sobrescreve contato que já existe. Telefone repetido não é criado de novo, e nome, e-mail, empresa e etiquetas já cadastrados continuam. A exceção é o contato sem nome (ou com o próprio telefone no lugar do nome), que recebe o nome da planilha. Para corrigir, edite o contato um a um na lista, pelos três pontos e "Editar". Excluir e importar de novo também funciona, mas apaga as conversas e mensagens daquele contato, então só faça isso se não houver histórico importante.
 
 ## Posso baixar todos os meus contatos?
 

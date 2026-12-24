@@ -6,6 +6,7 @@
 
 - **Normalizar/validar telefone:** `src/lib/phone/br.ts` (`normalizeContactPhone`, `formatPhoneForDisplay`), `src/lib/whatsapp/phone-utils.ts`
 - **Duplicidade, opt-out, consentimento:** `src/lib/contacts/{dedupe,opt-out,consent}*.ts`
+- **Preencher campo vazio na reimportação:** `src/lib/contacts/{fill-missing-fields,contact-name}.ts`
 - **Importar CSV / XLSX / Google Planilhas:** `src/lib/spreadsheet/`, `src/lib/contacts/parse-contact-csv.ts`, `src/app/api/import/google-sheets/`
 - **Exportar contatos (CSV/XLSX):** `src/lib/contacts/export-*.ts`, `src/app/api/contacts/export/`
 - **Audiência de disparo, triagem, estimativa:** `src/lib/audience/` (`normalize`, `resolve`, `stage`, `triage`, `estimate`)
@@ -33,7 +34,8 @@ UI: `src/components/{contacts,import}/`, `src/components/broadcasts/audience/`; 
 5. **O disparo materializa a audiência importada em `contacts` no envio** (`resolveAudienceContacts` → `upsertImportedContacts`); ele não cria `conversations` nem `messages`, só `broadcast_recipients`. A conversa nasce quando o cliente responde (SPEC 057 §0).
 6. **Formatos de planilha moram em `src/lib/spreadsheet/`**, não em `audience/` ([SPEC 052](../spec-052-importacao-de-contatos-multiformato.md) D-1). Google Planilhas passa pela guarda SSRF de `google-sheets.ts`.
 7. **Editar contato = modal `ContactForm`**, nunca `update` direto do telefone no detalhe (gravava sem a validação BR; [SPEC 071](../spec-071-editar-contato-pelo-modal-no-detalhe.md)). Permissão: `useCan('send-messages')`.
-8. **Planilha não perde dado calada:** as duas importações mostram colunas reconhecidas e ignoradas (`buildColumnReport`) antes de confirmar. Reimportar só preenche campo vazio (`fill-missing-fields.ts`): nome, e-mail e empresa no disparo; só o nome na importação de Contatos.
+8. **Planilha não perde dado calada:** as duas importações mostram colunas reconhecidas e ignoradas (`buildColumnReport`) antes de confirmar. Reimportar só preenche campo vazio (`fill-missing-fields.ts`): nome, e-mail e empresa no disparo; só o nome na importação de Contatos. Nome que é só o telefone do contato (gravado por API, webhook e inbound sem nome de perfil) conta como vazio aqui e no valor reserva do disparo (`contact-name.ts`).
+   - Grave por `writeContactFills`, nunca por `upsert`: cada campo só entra se ainda estiver como foi lido, e contato excluído no intervalo não volta. Usa a RPC `fill_contact_fields` (migração 127), que também resume o lote em um evento `contact.fields_filled`; sem ela, um `update` por contato.
 9. **Webhook de entrada** (`POST /api/v1/ingest/contact`, chave de API) segue o contrato da [SPEC 055](../spec-055-webhook-de-entrada-de-contatos.md) §5; o funil de disparo é por `webhook_id`. Escopos e chaves: [`api-publica-webhooks.md`](./api-publica-webhooks.md).
 10. **Tier da Meta limita contatos por disparo**, não por dia ([SPEC 044](../spec-044-audiencia-multiformato-e-triagem.md) §4.2.1); a regra pura está em `src/lib/whatsapp/messaging-limit.ts`.
 

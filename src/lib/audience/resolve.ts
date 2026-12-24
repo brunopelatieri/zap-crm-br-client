@@ -48,7 +48,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import { isUniqueViolation, normalizeKey } from '@/lib/contacts/dedupe';
 import {
-  missingFields,
+  buildContactFill,
   writeContactFills,
   type ContactFill,
 } from '@/lib/contacts/fill-missing-fields';
@@ -299,7 +299,7 @@ export async function upsertImportedContacts(
   // original quanto quem acabou de ser inserido/raceado acima (nesses
   // casos o contato já reflete a linha, então o "preenchimento" é um
   // no-op barato).
-  await fillMissingContactFields(db, uniqueByKey, byKey);
+  await fillMissingContactFields(db, accountId, uniqueByKey, byKey);
 
   // F3: etiquetas da planilha. Resolvidas uma única vez para TODOS os
   // nomes (R-5) — nunca dentro do laço por contato.
@@ -333,6 +333,7 @@ export async function upsertImportedContacts(
  */
 async function fillMissingContactFields(
   db: SupabaseClient,
+  accountId: string,
   uniqueByKey: Map<string, ImportedRow>,
   byKey: Map<string, Contact>
 ): Promise<void> {
@@ -342,14 +343,15 @@ async function fillMissingContactFields(
     const row = uniqueByKey.get(key);
     if (!row) continue;
 
-    const patch = missingFields(contact, row);
-    if (Object.keys(patch).length === 0) continue;
+    // Antes da mutação: o fill guarda o valor lido, que a gravação confere.
+    const fill = buildContactFill(contact, row);
+    if (!fill) continue;
 
-    Object.assign(contact, patch);
-    fills.push({ contact, patch });
+    Object.assign(contact, fill.patch);
+    fills.push(fill);
   }
 
-  await writeContactFills(db, fills);
+  await writeContactFills(db, accountId, fills);
 }
 
 /**
@@ -520,7 +522,7 @@ async function resolveStagedAudience(
     });
     idKeyedContacts.set(r.existing_contact_id, contact);
   }
-  await fillMissingContactFields(db, idKeyedRows, idKeyedContacts);
+  await fillMissingContactFields(db, accountId, idKeyedRows, idKeyedContacts);
   const matchedTags = await assignTagsFromRows(db, {
     accountId,
     userId,

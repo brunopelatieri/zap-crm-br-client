@@ -123,6 +123,7 @@ export function activityValues(row: {
   }
   if (
     row.action === 'contact.imported' ||
+    row.action === 'contact.fields_filled' ||
     row.action === 'contact.exported' ||
     row.action === 'form.responses_deleted'
   ) {

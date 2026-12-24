@@ -19,6 +19,22 @@ describe('resolveVariables — valor reserva', () => {
     ]);
   });
 
+  it('nome que é só o telefone do contato conta como vazio', () => {
+    const map = {
+      '1': { type: 'field' as const, value: 'name', fallback: 'cliente' },
+      '2': { type: 'field' as const, value: 'phone' },
+    };
+    expect(
+      resolveVariables(map, { ...contact, name: '+55 79 99999-9999' })
+    ).toEqual(['cliente', contact.phone]);
+    expect(
+      resolveVariables(
+        { '1': { type: 'field', value: 'name' } },
+        { ...contact, name: contact.phone }
+      )
+    ).toEqual(['']);
+  });
+
   it('prefere o dado do contato à reserva', () => {
     const map = {
       '1': { type: 'field' as const, value: 'name', fallback: 'cliente' },

@@ -20,7 +20,7 @@ Outras formas de perguntar: sumiu meu modelo, nenhum template disponível.
 
 ## Como coloco o nome do cliente na mensagem do disparo?
 
-No template, deixe uma variável no lugar do nome antes de enviar para aprovação. No disparo, no passo "Personalizar", escolha para essa variável o "Tipo" "Campo do contato" e depois "Nome". Contatos sem nome cadastrado ficam com o espaço vazio e a Meta pode recusar o envio para eles, então preencha os nomes antes ou use uma planilha com a coluna de nome. Use "Enviar teste" para conferir o resultado com um contato seu.
+No template, deixe uma variável no lugar do nome antes de enviar para aprovação. No disparo, no passo "Personalizar", escolha para essa variável o "Tipo" "Campo do contato" e depois "Nome". Contatos sem nome, ou com o próprio telefone no lugar do nome, recebem o texto de "Se o campo estiver vazio, usar", por exemplo "cliente"; sem esse texto, a mensagem não é enviada a eles. Preencher os nomes antes ou usar uma planilha com a coluna de nome também resolve. Use "Enviar teste" para conferir o resultado com um contato seu.
 
 ## Como faço para disparar para uma planilha de Excel?
 

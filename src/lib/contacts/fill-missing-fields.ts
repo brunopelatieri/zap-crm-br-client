@@ -8,95 +8,187 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import { isBlankContactName } from './contact-name';
+
 export type FillableField = 'name' | 'email' | 'company';
 
 export type ContactFieldValues = Partial<Record<FillableField, string | null>>;
 
-/** O mínimo para o upsert: as colunas NOT NULL sem default + os campos. */
-export interface FillableContact extends ContactFieldValues {
+/** `phone` é o que revela um nome que é só o telefone. */
+export type FillableContact = ContactFieldValues & { phone: string };
+
+export interface ContactFill {
   id: string;
-  account_id: string;
-  user_id: string;
-  phone: string;
+  patch: Partial<Record<FillableField, string>>;
+  /** Como cada campo de `patch` estava na leitura. A gravação exige isso. */
+  previous: ContactFieldValues;
 }
 
-export interface ContactFill<T extends FillableContact = FillableContact> {
-  contact: T;
-  patch: Partial<Record<FillableField, string>>;
+export interface ContactFillResult {
+  written: number;
+  /** Mudaram (ou foram apagados) entre a leitura e a gravação. */
+  conflicted: number;
+  failed: number;
 }
 
 const FIELDS: FillableField[] = ['name', 'email', 'company'];
 
-/** Linhas por upsert. */
-const UPSERT_CHUNK = 200;
+/** Linhas por chamada da RPC (= por evento no registro de atividade). */
+const RPC_CHUNK = 1000;
+
+/** `update`s simultâneos no caminho sem a RPC. */
+const UPDATE_CONCURRENCY = 10;
 
 /**
  * Os campos que estão vazios no contato e chegam preenchidos na linha.
- * Objeto vazio = nada a fazer. Só espaços conta como vazio dos dois lados.
+ * Objeto vazio = nada a fazer. Só espaços conta como vazio dos dois lados;
+ * no nome, o próprio telefone também (`isBlankContactName`).
  */
 export function missingFields(
-  contact: ContactFieldValues,
+  contact: FillableContact,
   row: ContactFieldValues,
   fields: FillableField[] = FIELDS
 ): Partial<Record<FillableField, string>> {
+  const isBlank = (field: FillableField, value: string | null | undefined) =>
+    field === 'name'
+      ? isBlankContactName(value, contact.phone)
+      : !value?.trim();
+
   const patch: Partial<Record<FillableField, string>> = {};
   for (const field of fields) {
-    const value = row[field]?.trim();
-    if (value && !contact[field]?.trim()) patch[field] = value;
+    const value = row[field];
+    if (value && !isBlank(field, value) && isBlank(field, contact[field])) {
+      patch[field] = value.trim();
+    }
   }
   return patch;
 }
 
 /**
- * Grava os preenchimentos.
+ * O preenchimento de um contato, ou `null` quando não há o que preencher.
+ * Fotografa os valores lidos: chame ANTES de mutar o contato em memória.
+ */
+export function buildContactFill(
+  contact: FillableContact & { id: string },
+  row: ContactFieldValues,
+  fields: FillableField[] = FIELDS
+): ContactFill | null {
+  const patch = missingFields(contact, row, fields);
+  const changed = FIELDS.filter((field) => patch[field]);
+  if (changed.length === 0) return null;
+
+  const previous: ContactFieldValues = {};
+  for (const field of changed) previous[field] = contact[field] ?? null;
+  return { id: contact.id, patch, previous };
+}
+
+/**
+ * Grava os preenchimentos, cada campo só se ele AINDA estiver como na
+ * leitura. Entre ler e gravar passam a confirmação de cota e os inserts:
+ * nesse meio-tempo um atendente pode ter posto o nome, trocado o telefone
+ * ou excluído o contato. Por isso `update` e nunca `upsert` (que recriaria
+ * o excluído), e nada além dos campos preenchidos vai na gravação.
  *
- * Agrupados por FORMATO (quais campos) em vez de um upsert só: um lote
- * misturando "só e-mail" e "só empresa" formaria uma lista única de
- * colunas, e a linha sem `company` gravaria NULL nela via `ON CONFLICT DO
- * UPDATE SET company = EXCLUDED.company` — a sobrescrita silenciosa que a
- * D-2 proíbe (R-2). Cada linha leva `account_id`/`user_id`/`phone` porque
- * o Postgres valida a tupla do INSERT antes de olhar o ON CONFLICT.
+ * Caminho normal: a RPC `fill_contact_fields` (migração 127), um comando
+ * por lote, que o registro de atividade resume em um evento. Banco sem a
+ * 127 cai num `update` por contato, com a mesma regra.
  *
- * Falha de um lote não derruba a importação: é contada e devolvida.
+ * Falha não derruba a importação: é contada e devolvida.
  */
 export async function writeContactFills(
   db: SupabaseClient,
+  accountId: string,
   fills: ContactFill[]
-): Promise<{ written: number; failed: number }> {
-  const groups = new Map<string, Record<string, unknown>[]>();
+): Promise<ContactFillResult> {
+  const result: ContactFillResult = { written: 0, conflicted: 0, failed: 0 };
 
-  for (const { contact, patch } of fills) {
-    const shape = FIELDS.filter((field) => patch[field]).join(',');
-    if (!shape) continue;
-
-    const rows = groups.get(shape) ?? [];
-    rows.push({
-      id: contact.id,
-      account_id: contact.account_id,
-      user_id: contact.user_id,
-      phone: contact.phone,
-      ...patch,
+  for (let i = 0; i < fills.length; i += RPC_CHUNK) {
+    const chunk = fills.slice(i, i + RPC_CHUNK);
+    const { data, error } = await db.rpc('fill_contact_fields', {
+      p_account_id: accountId,
+      p_rows: chunk,
     });
-    groups.set(shape, rows);
-  }
 
-  let written = 0;
-  let failed = 0;
-
-  for (const rows of groups.values()) {
-    for (let i = 0; i < rows.length; i += UPSERT_CHUNK) {
-      const chunk = rows.slice(i, i + UPSERT_CHUNK);
-      const { error } = await db
-        .from('contacts')
-        .upsert(chunk, { onConflict: 'id' });
-      if (error) {
-        console.error('[writeContactFills] upsert error:', error);
-        failed += chunk.length;
-      } else {
-        written += chunk.length;
-      }
+    if (isMissingFunction(error)) {
+      await updateOneByOne(db, accountId, fills.slice(i), result);
+      return result;
     }
+    if (error) {
+      console.error('[writeContactFills] rpc error:', error);
+      result.failed += chunk.length;
+      continue;
+    }
+    const written = typeof data === 'number' ? data : 0;
+    result.written += written;
+    result.conflicted += chunk.length - written;
   }
 
-  return { written, failed };
+  return result;
+}
+
+/** PostgREST sem a função no cache de schema, ou Postgres sem a função. */
+function isMissingFunction(error: { code?: string } | null): boolean {
+  return error?.code === 'PGRST202' || error?.code === '42883';
+}
+
+async function updateOneByOne(
+  db: SupabaseClient,
+  accountId: string,
+  fills: ContactFill[],
+  result: ContactFillResult
+): Promise<void> {
+  let next = 0;
+  const worker = async () => {
+    while (next < fills.length) {
+      const outcome = await updateOne(db, accountId, fills[next++]);
+      result[outcome]++;
+    }
+  };
+  await Promise.all(
+    Array.from({ length: Math.min(UPDATE_CONCURRENCY, fills.length) }, worker)
+  );
+}
+
+async function updateOne(
+  db: SupabaseClient,
+  accountId: string,
+  fill: ContactFill
+): Promise<keyof ContactFillResult> {
+  const fields = FIELDS.filter((field) => fill.patch[field]);
+  const outcome = await updateFields(db, accountId, fill, fields);
+  if (outcome !== 'conflicted' || fields.length === 1) return outcome;
+
+  // Um campo mudou no intervalo: os outros ainda podem estar vazios.
+  const outcomes: (keyof ContactFillResult)[] = [];
+  for (const field of fields) {
+    outcomes.push(await updateFields(db, accountId, fill, [field]));
+  }
+  if (outcomes.includes('failed')) return 'failed';
+  return outcomes.includes('written') ? 'written' : 'conflicted';
+}
+
+async function updateFields(
+  db: SupabaseClient,
+  accountId: string,
+  fill: ContactFill,
+  fields: FillableField[]
+): Promise<keyof ContactFillResult> {
+  const patch = Object.fromEntries(fields.map((f) => [f, fill.patch[f]]));
+  let query = db
+    .from('contacts')
+    .update(patch)
+    .eq('id', fill.id)
+    .eq('account_id', accountId);
+  for (const field of fields) {
+    const previous = fill.previous[field] ?? null;
+    query =
+      previous === null ? query.is(field, null) : query.eq(field, previous);
+  }
+
+  const { data, error } = await query.select('id');
+  if (error) {
+    console.error('[writeContactFills] update error:', error);
+    return 'failed';
+  }
+  return data && data.length > 0 ? 'written' : 'conflicted';
 }

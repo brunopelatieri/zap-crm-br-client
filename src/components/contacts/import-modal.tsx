@@ -17,7 +17,7 @@ import {
   type ContactTagAssignment,
 } from '@/lib/contacts/resolve-import-tags';
 import {
-  missingFields,
+  buildContactFill,
   writeContactFills,
   type ContactFill,
   type FillableContact,
@@ -339,13 +339,13 @@ export function ImportModal({
       const fileKeys = [
         ...new Set(unique.map((row) => normalizeKey(row.phone))),
       ];
-      const existing = new Map<string, FillableContact>();
+      const existing = new Map<string, FillableContact & { id: string }>();
       const keyChunkSize = 500;
       for (let i = 0; i < fileKeys.length; i += keyChunkSize) {
         const chunk = fileKeys.slice(i, i + keyChunkSize);
         const { data, error } = await supabase
           .from('contacts')
-          .select('id, account_id, user_id, phone, phone_normalized, name')
+          .select('id, phone, phone_normalized, name')
           .eq('account_id', accountId)
           .in('phone_normalized', chunk);
         if (error) throw new Error(error.message);
@@ -360,8 +360,8 @@ export function ImportModal({
       let toInsert = unique.filter((row) => {
         const contact = existing.get(normalizeKey(row.phone));
         if (!contact) return true;
-        const patch = missingFields(contact, row, ['name']);
-        if (patch.name) nameFills.push({ contact, patch });
+        const fill = buildContactFill(contact, row, ['name']);
+        if (fill) nameFills.push(fill);
         else skipped++;
         return false;
       });
@@ -517,8 +517,13 @@ export function ImportModal({
         }
       }
 
-      const { written: namesFilled, failed: namesFailed } =
-        await writeContactFills(supabase, nameFills);
+      const {
+        written: namesFilled,
+        conflicted: namesConflicted,
+        failed: namesFailed,
+      } = await writeContactFills(supabase, accountId, nameFills);
+      // Alguém pôs o nome (ou excluiu o contato) durante a importação.
+      skipped += namesConflicted;
 
       // 5) Wire tags onto the contacts we just created. Failure here must
       //    not mask a successful contact import.

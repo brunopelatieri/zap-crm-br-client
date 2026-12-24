@@ -990,9 +990,10 @@ Send **exactly one** of:
 `template_language` defaults to `en_US`; `name` to the template name.
 `template_variables` maps each placeholder to `{ "type": "static" |
 "field" | "custom_field", "value", "fallback"? }`. `fallback` is used
-when the contact has the `field` / `custom_field` empty; with no value
-and no fallback, that recipient is marked `failed` and nothing is sent
-to them. Every id (channel, tags, custom
+when the contact has the `field` / `custom_field` empty (a `name` that is
+just the contact's own phone number, as stored when no name was given,
+counts as empty); with no value and no fallback, that recipient is marked
+`failed` and nothing is sent to them. Every id (channel, tags, custom
 field — also inside `template_variables`) must be of the account, or
 the request fails with `400 invalid_reference` and
 `details.references: [{ "path", "kind", "id" }]`. A

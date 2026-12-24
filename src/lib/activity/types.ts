@@ -51,6 +51,9 @@ export const ACTIVITY_CATALOG = {
     'contact.updated',
     'contact.deleted',
     'contact.imported',
+    // Reimportação: um evento por lote de contatos com campo vazio preenchido
+    // (gatilho da migração 127).
+    'contact.fields_filled',
     'contact.exported',
     'contact.opted_out',
     'contact.opted_in',

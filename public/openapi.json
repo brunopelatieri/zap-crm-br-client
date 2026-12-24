@@ -5172,7 +5172,7 @@
           "value": { "type": "string" },
           "fallback": {
             "type": "string",
-            "description": "Text used when the contact has the field empty (`field` / `custom_field`). Without it, that recipient fails and nothing is sent to them."
+            "description": "Text used when the contact has the field empty (`field` / `custom_field`). A `name` that is just the contact's own phone number counts as empty. Without it, that recipient fails and nothing is sent to them."
           }
         }
       },
