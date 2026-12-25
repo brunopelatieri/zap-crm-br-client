@@ -351,11 +351,22 @@ Código em `be5577b`, banco `vn`, modelo `deepseek/deepseek-v4.1-flash` (OpenRou
 - Onde olhar: `src/lib/platform/assistant/stream-gate.ts` e a instrução de encaminhamento (roteiro fixo e prompt).
 - Hoje não afeta cliente, porque o painel atual não pede stream. O painel da F2 vai pedir, e `STREAMING` e `UI_V2` já estão em `on` na stack: resolver antes de publicar a F2, ou pôr as duas em `off`.
 
-**Correção do D-2 (2026-12-25), ainda não conferida em produção.** A comporta passou a segurar os primeiros 160 caracteres (SPEC §5.12, item 11). Ela só cumpre o critério **com o prompt do console**: medido fora do produto, 0,6% com os dois, 5,0% só com o prompt e 11,9% só com a comporta ([medições](./spec-093-f0-medicoes.md) §10.1). Para fechar:
+**Correção do D-2 (2026-12-25), conferida em produção no mesmo dia** (números abaixo). A comporta passou a segurar os primeiros 160 caracteres (SPEC §5.12, item 11). Ela só cumpre o critério **com o prompt do console**: medido fora do produto, 0,6% com os dois, 5,0% só com o prompt e 11,9% só com a comporta ([medições](./spec-093-f0-medicoes.md) §10.1). Para fechar:
 
 1. Publicar o código.
 2. Em `/admin/assistant`, aba **Prompt**, colar o conteúdo de [`prompt-sistema.txt`](./assistente-base/prompt/prompt-sistema.txt) e salvar.
 3. Rodar de novo o §6. O prompt dobra os tokens por turno (cerca de 7,4 mil): conferir se o orçamento diário comporta os testes.
+
+**Nova medição em produção (2026-12-25, à tarde).** Imagem de `8f5d432`, prompt do console colado, `streaming` em `on`. Perguntas do conjunto de ajuste (A01–A30, mais A32 e A41, que tinham falhado de manhã), pedidas com `Accept: text/event-stream` por um script na página, numa conta do mantenedor.
+
+| Medida | Manhã (sem prompt) | Tarde (prompt e comporta) |
+| --- | --- | --- |
+| Turnos com stream | 31 | 32, mais 4 do painel novo |
+| Substituídos | 4 (12,9%) | 0 (0%) |
+| Primeiro texto, mediana | 2,06 s | 1,41 s (p90 2,41 s), nas 30 primeiras |
+| Total, mediana | 2,61 s | 1,70 s, nas 30 primeiras |
+
+**D-2 fechado:** 0% contra o critério de até 5%. A amostra é pequena (36 turnos) e de perguntas de avaliação: repetir o SQL do §6 depois de alguns dias de uso real. Nas 30 primeiras, a média foi de 6,7 mil tokens por turno e o custo somado, US$ 0,023. A32 e A41 não encaminharam, como esperado. Para caber no teto por conta, o orçamento diário foi subido de 1.000.000 para 5.000.000 durante o teste: voltar ao valor anterior em `/admin/assistant`.
 
 ### Observações
 
@@ -407,7 +418,7 @@ Imagem com o código de `8f5d432`, conta de teste oficial (`admin`), prompt do c
 | §10.3 e §10.4 | passou | Fontes voltam com número e seção; a segunda pergunta citou o guia do assunto dela |
 | §10.5 e §10.6 | não executado | O encaminhamento foi cancelado; o prompt da F2 depende da medição do §9 |
 
-**Observações.** Das 4 respostas do painel novo, uma veio sem nenhum `[n]` (as fontes saíram no formato antigo) e outra citou só no último parágrafo. O pedido foi com `Accept: text/event-stream` e a resposta em `text/event-stream`. Os 4 turnos com stream não tiveram substituição (amostra pequena: a taxa do §6 não foi medida).
+**Observações.** Das 4 respostas do painel novo, uma veio sem nenhum `[n]` (as fontes saíram no formato antigo) e outra citou só no último parágrafo. O pedido foi com `Accept: text/event-stream` e a resposta em `text/event-stream`. Os 4 turnos com stream não tiveram substituição (a nova medição do §6 está junto do D-2, acima).
 
 ## F5: contexto de tela e botões
 
