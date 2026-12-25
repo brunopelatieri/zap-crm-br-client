@@ -349,7 +349,7 @@ Toda consulta por referência mantém o cliente da sessão **e** o filtro por `a
 
 **Ações da primeira versão:** `navigate` com os destinos prontos da §8.1; `open_record` para disparo e automação; `apply_filter` com `inbox.unassigned`, `inbox.mine` e `inbox.board`; `open_form_preset` com os cinco modelos de automação; `highlight` com as âncoras da §8.5.
 
-## 10. Decisões em aberto para o mantenedor
+## 10. Decisões para o mantenedor
 
 | #    | Decisão                                                                                                       | Recomendação                                                                                                                                                                                                                                    |
 | ---- | ------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -365,11 +365,17 @@ Toda consulta por referência mantém o cliente da sessão **e** o filtro por `a
 | D-10 | `agents.knowledge` e `contacts.import`: dar endereço por URL?                                                 | Sim, com `?tab=` em `/agents` e `?import=1` em `/contacts`. São mudanças pequenas e destinos frequentes                                                                                                                                          |
 | D-11 | `quick_reply.new`: dar endereço ao formulário?                                                                | Fora da primeira versão. `navigate` para a seção resolve                                                                                                                                                                                        |
 | D-12 | `highlight` com o painel cobrindo a tela                                                                      | O clique fecha o painel, rola até o elemento e destaca. Se isso ficar ruim no celular, deixar `highlight` só para telas largas                                                                                                                    |
-| D-13 | O que gravar em `messages.actions` para `open_record`                                                         | O tipo e o uuid resolvido, nunca o apelido, que só vale no turno. O uuid não vai ao modelo, e a RLS decide se abre. Confirmar que gravar o identificador é compatível com "só o módulo é gravado" (E-11)                                           |
+| D-13 | O que gravar em `messages.actions` para `open_record`                                                         | O tipo e o uuid resolvido, nunca o apelido, que só vale no turno. O uuid não vai ao modelo, e a RLS decide se abre. Gravar o identificador é compatível com a E-11: "só o módulo é gravado" vale para o contexto de tela, e este uuid vem de um diagnóstico                                           |
 | D-14 | Clique que navega com alteração não salva                                                                     | Pedir confirmação com um sinal local da tela. Incluir o editor de automação, que hoje não acompanha alterações                                                                                                                                    |
 | D-15 | `top_error` no disparo, que não está na SPEC                                                                  | Incluir. É lista fechada e responde à pergunta central da tela, mesmo com o diagnóstico desligado                                                                                                                                               |
 
-As que travam o início da implementação são **D-3, D-4 e D-13**. A **D-1** trava o deploy. As outras podem seguir a recomendação e ser revistas na revisão de código.
+**Decididas pelo mantenedor em 2026-12-25, conforme a recomendação: D-3, D-4 e D-13.** Eram as que travavam o início da implementação:
+
+- **D-3:** `automation` e `flow` são dois módulos, e `flow_id` entra como referência. Os nomes ficam no singular (`broadcast`).
+- **D-4:** a F5 cria o diagnóstico de fluxos.
+- **D-13:** `messages.actions` grava o tipo e o uuid resolvido, nunca o apelido.
+
+A **D-1** continua aberta e trava o deploy. As outras podem seguir a recomendação e ser revistas na revisão de código.
 
 ## 11. Achados fora do escopo
 
