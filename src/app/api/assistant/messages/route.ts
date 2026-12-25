@@ -4,8 +4,10 @@
 // Body: { thread_id?: uuid | null, message: string (1–2.000) }
 // Conta, usuário e idioma vêm da SESSÃO e do cookie, nunca do corpo.
 //
-// 200 { thread_id, message: {id, role, content, sources: [{title}]},
-//       escalated, quota: {used, limit} }
+// 200 { thread_id, message: {id, role, content, sources}, escalated,
+//       quota: {used, limit} }
+// `sources`: [{title}], ou [{n, title, section, document_id}] quando a
+// resposta cita trechos (`citations.ts`).
 // 400 corpo inválido · 404 A-18 (desligado, sem recurso, bloqueado, papel
 // baixo, fio alheio) · 409 thread_full · 429 code + Retry-After quando há ·
 // 502 provider_failed (quota devolvida) · 503 indisponível.
@@ -13,6 +15,9 @@
 // Com `Accept: text/event-stream` e a chave `streaming` ligada (SPEC 093
 // E-7), a resposta 200 são os eventos de `stream-protocol.ts`; as recusas de
 // antes do provedor continuam em JSON, e sem uma das duas nada muda.
+// O cabeçalho também diz que o cliente é o painel novo: Markdown restrito e
+// `[n]` só vão para quem o manda, com `ui_v2` e a chave de cada um ligadas,
+// ainda que a resposta saia em JSON (`streaming` desligada).
 // Ordem e garantias: `src/lib/platform/assistant/turn.ts`.
 // ============================================================
 

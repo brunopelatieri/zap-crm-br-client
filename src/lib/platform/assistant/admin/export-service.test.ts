@@ -263,3 +263,27 @@ describe('exportApprovedAnswers', () => {
     expect(fake.audits()).toEqual([]);
   });
 });
+
+describe('buildAssistantExport: marcas de citação (F2)', () => {
+  it('tira [n] da resposta e da ideal, sem contar como linha mascarada', () => {
+    const built = buildAssistantExport('eval', [
+      {
+        question: 'O que é [1]?',
+        answer: 'Abra "Contatos" [1].',
+        idealAnswer: 'Abra "Contatos" [1][2].',
+        sources: [{ n: 1, title: 'Contatos', section: null }],
+        rating: null,
+        reason: null,
+        model: null,
+        promptVersion: null,
+      },
+    ]);
+    expect(JSON.parse(built.jsonl)).toMatchObject({
+      question: 'O que é [1]?',
+      answer: 'Abra "Contatos".',
+      ideal_answer: 'Abra "Contatos".',
+      sources: ['Contatos'],
+    });
+    expect(built.linesChanged).toBe(0);
+  });
+});

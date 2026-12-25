@@ -15,6 +15,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 
 import type { AiProvider, AiUsage, ChatMessage } from '@/lib/ai/types';
 
+import { parseAssistantSources, type AssistantSource } from './citations';
 import { loadThreadFeedback, type MessageFeedback } from './feedback';
 import { ASSISTANT_HISTORY_MESSAGES } from './limits';
 import type { TurnTelemetry } from './telemetry';
@@ -46,9 +47,7 @@ export interface ThreadSummary {
   createdAt: string;
 }
 
-export interface StoredSource {
-  title: string;
-}
+export type StoredSource = AssistantSource;
 
 export interface ThreadMessage {
   id: string;
@@ -89,18 +88,12 @@ function toSummary(row: ThreadRow): ThreadSummary {
   };
 }
 
-/** Só `{title}` de cada fonte, título não vazio, no máximo 5. */
+/**
+ * As fontes gravadas: citadas (`n`, seção e documento, SPEC 093 §5.3) ou só
+ * com título (linha antiga ou resposta sem citação, no máximo 5).
+ */
 export function toStoredSources(raw: unknown): StoredSource[] {
-  if (!Array.isArray(raw)) return [];
-  const out: StoredSource[] = [];
-  for (const s of raw) {
-    const title = (s as { title?: unknown } | null)?.title;
-    if (typeof title === 'string' && title.trim()) {
-      out.push({ title: title.trim().slice(0, 200) });
-    }
-    if (out.length >= 5) break;
-  }
-  return out;
+  return parseAssistantSources(raw);
 }
 
 /** Fios do usuário NESTA conta, mais recentes primeiro. */

@@ -15,6 +15,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
+import { ASSISTANT_STREAM_MIN_FIRST_CHARS } from '@/lib/platform/assistant/limits';
 import { maskAssistantText } from '@/lib/platform/assistant/mask';
 import {
   assistantFinalizer,
@@ -39,6 +40,7 @@ function passar(bruta, confiavel) {
   let visto = '';
   const comporta = createStreamGate({
     finalize: finalizar,
+    minFirstChars: ASSISTANT_STREAM_MIN_FIRST_CHARS,
     onText: (d) => {
       visto += d;
     },

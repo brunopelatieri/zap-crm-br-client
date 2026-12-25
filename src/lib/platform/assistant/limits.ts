@@ -41,6 +41,17 @@ export const PLATFORM_ASSISTANT_DEFAULT_PROVIDER_OPTIONS: AiProviderOptions =
  */
 export const PLATFORM_ASSISTANT_REASONING = 'off' as const;
 
+// ---------- Stream (SPEC 093 §5.12) ----------------------------------------
+
+/**
+ * Nada do texto aparece antes de haver este tanto de resposta já conferida
+ * (`stream-gate.ts`). A frase que o modelo escreve antes de pedir uma
+ * ferramenta chegava à tela e sumia (a maior medida tinha 116 caracteres).
+ * Medido em 2026-12-25, com o prompt do console: a taxa de substituição cai
+ * de 5,0% para 0,6%, e o primeiro texto atrasa 0,07 s na mediana.
+ */
+export const ASSISTANT_STREAM_MIN_FIRST_CHARS = 160;
+
 // ---------- Custo ----------------------------------------------------------
 
 /**

@@ -243,6 +243,7 @@ describe('runAssistantEval', () => {
         not_covered_reason: null,
         discarded_answer: null,
         error_code: null,
+        sources: [],
         retrieval: 'ok',
         chunks: [
           {
@@ -505,5 +506,48 @@ describe('runAssistantEval', () => {
       status: 409,
       code: 'not_configured',
     });
+  });
+});
+
+describe('runAssistantEval: formato do painel novo (F2)', () => {
+  const rich = {
+    ...CONFIG,
+    features: { ui_v2: true, markdown: true, citations: true },
+  } as unknown as PlatformAssistantConfig;
+
+  it('numera os trechos, limpa marca inexistente e devolve o citado', async () => {
+    const { gen, run } = setup(
+      async () => reply({ text: 'Abra Canais [1] [7].' }),
+      { deps: { loadConfig: async () => rich } }
+    );
+    const data = await okData<Report>(run({}));
+    expect(data.run.format).toEqual({ markdown: true, citations: true });
+    expect(data.results[0].answer).toBe('Abra Canais [1].');
+    expect(data.results[0].sources).toMatchObject([
+      { n: 1, title: 'Canais', section: 'Conectar' },
+    ]);
+    // O trecho vai numerado ao modelo, como no turno real.
+    expect(gen.mock.calls[0][0].systemPrompt).toContain('n="1"');
+  });
+
+  it('o histórico vai sem as marcas do turno anterior', async () => {
+    const { gen, run } = setup(async () => reply(), {
+      deps: { loadConfig: async () => rich },
+    });
+    await okData<Report>(
+      run({
+        cases: [
+          {
+            id: 'h',
+            messages: [
+              user('oi'),
+              { role: 'assistant', content: 'Veja Canais [3].' },
+              user('e agora?'),
+            ],
+          },
+        ],
+      })
+    );
+    expect(gen.mock.calls[0][0].messages[1].content).toBe('Veja Canais.');
   });
 });

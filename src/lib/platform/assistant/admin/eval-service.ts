@@ -6,7 +6,8 @@
 // Igual ao turno do widget (`turn.ts`): máscara da pergunta e do histórico,
 // composição, recuperação, `search_knowledge`, limites do laço, raciocínio
 // desligado, `judgeReply` (sinal, passos, texto vazio, trava de links) e
-// máscara da resposta.
+// máscara da resposta. O formato (Markdown e citações) é o do painel novo,
+// conforme as chaves em vigor (`resolveOutputFormat`).
 //
 // Diferente, de propósito:
 //   * sem fio, sem mensagem, sem escalada e sem `claim`: não gasta quota de
@@ -52,6 +53,11 @@ import { isUuid } from '@/lib/api/uuid';
 import { writePlatformAudit } from '@/lib/platform/audit';
 import { fail, type ConsoleResult } from '@/lib/platform/console-result';
 
+import {
+  createCitationRegistry,
+  stripCitationMarks,
+  type AssistantSource,
+} from '../citations';
 import { composePlatformTurn, type PlatformStoreFactory } from '../compose';
 import {
   loadPlatformAssistantConfig,
@@ -64,8 +70,13 @@ import {
   PLATFORM_TURN_MAX_TOOL_CALLS,
 } from '../limits';
 import { maskAssistantText } from '../mask';
+import {
+  resolveOutputFormat,
+  type AssistantOutputFormat,
+} from '../output-format';
 import { loadPromptVersionId } from '../prompt-version';
 import { logAssistantUsage } from '../quota';
+import { stripActionMarkers } from '../stream-gate';
 import { knownToolName, type NotCoveredReason } from '../telemetry';
 import { MAX_MESSAGES_PER_THREAD } from '../thread-store';
 import { buildPlatformTools } from '../tools';
@@ -238,6 +249,8 @@ export interface EvalCaseResult {
   discarded_answer: string | null;
   /** Só em `provider_failed`: código estável do erro. */
   error_code: string | null;
+  /** Com a chave `citations`: os trechos que a resposta citou, por número. */
+  sources: AssistantSource[];
   /**
    * A busca que abre o turno: `lexical_only` = o embedding falhou; `failed` =
    * a busca não rodou, e a nota deste caso não vale.
@@ -269,6 +282,8 @@ export interface EvalRunReport {
     prompt_version: string | null;
     plan_code: string;
     locale: string;
+    /** Formato que o painel novo receberia com as chaves em vigor. */
+    format: AssistantOutputFormat;
   };
   results: EvalCaseResult[];
   stopped_reason: EvalStopReason | null;
@@ -405,10 +420,20 @@ async function runCase(
   const startedAt = now().getTime();
   const { db } = ctx;
 
-  // O widget manda a pergunta e as últimas mensagens gravadas, mascaradas.
+  // Um registro por caso: os números das citações são de cada turno.
+  const format = resolveOutputFormat(config.features, true);
+  const citations = format.citations ? createCitationRegistry() : null;
+
+  // O widget manda a pergunta e as últimas mensagens gravadas, mascaradas e,
+  // nas respostas, sem as marcas de citação de outro turno.
   const messages = item.messages
     .slice(-(ASSISTANT_HISTORY_MESSAGES + 1))
-    .map((m) => ({ role: m.role, content: maskAssistantText(m.content) }));
+    .map((m) => ({
+      role: m.role,
+      content: maskAssistantText(
+        m.role === 'assistant' ? stripCitationMarks(m.content) : m.content
+      ),
+    }));
 
   // `composePlatformTurn` segue em frente quando a busca falha. Numa medição
   // isso tem de aparecer.
@@ -432,6 +457,8 @@ async function runCase(
     },
     embeddingsTarget: config.embeddingsTarget,
     toolsEnabled: true,
+    markdown: format.markdown,
+    citations,
   });
 
   const agentConfig = toAgentConfig(config);
@@ -475,6 +502,7 @@ async function runCase(
         planCode,
         embeddingsTarget: config.embeddingsTarget,
         enabledDiagnostics: [],
+        citations,
       }),
       toolContext,
       limits: {
@@ -493,6 +521,7 @@ async function runCase(
       not_covered_reason: null,
       discarded_answer: null,
       error_code: (err as { code?: string } | null)?.code ?? 'unknown',
+      sources: [],
       retrieval,
       chunks: await describeChunks(db, composed.hits, []),
       tools: toTools(partial?.toolCalls),
@@ -505,24 +534,31 @@ async function runCase(
   const steps = result.steps ?? 1;
   await logUsage(result.usage, steps);
 
-  const verdict = judgeReply(result, {
-    systemPrompt: composed.systemPrompt,
-    userMessages: messages
-      .filter((m) => m.role === 'user')
-      .map((m) => m.content),
-  });
+  // Como o `withoutMarkers` do turno: o que não é texto da resposta sai
+  // antes das travas.
+  const unmarked = stripActionMarkers(result.text);
+  const text = (citations ? citations.clean(unmarked) : unmarked).trim();
+  const verdict = judgeReply(
+    { ...result, text },
+    {
+      systemPrompt: composed.systemPrompt,
+      userMessages: messages
+        .filter((m) => m.role === 'user')
+        .map((m) => m.content),
+    }
+  );
   const reason = 'reason' in verdict ? verdict.reason : null;
+  const answer =
+    'reason' in verdict ? env.notCoveredText : maskAssistantText(verdict.text);
   return {
     id: item.id,
     status: reason ? 'not_covered' : 'answered',
-    answer:
-      'reason' in verdict
-        ? env.notCoveredText
-        : maskAssistantText(verdict.text),
+    answer,
     not_covered_reason: reason,
     discarded_answer:
       reason && result.text.trim() ? maskAssistantText(result.text) : null,
     error_code: null,
+    sources: reason ? [] : (citations?.citedIn(answer) ?? []),
     retrieval,
     chunks: await describeChunks(db, composed.hits, result.toolSources ?? []),
     tools: toTools(result.toolCalls),
@@ -658,6 +694,7 @@ export async function runAssistantEval(
         prompt_version: versionLabel,
         plan_code: input.planCode,
         locale: opts.locale,
+        format: resolveOutputFormat(config.features, true),
       },
       results,
       stopped_reason: stopped,

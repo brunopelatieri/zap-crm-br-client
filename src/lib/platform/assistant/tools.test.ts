@@ -9,6 +9,7 @@ vi.mock('@/lib/supabase/admin', () => ({
 
 import type { ToolContext } from '@/lib/ai/tools/types';
 
+import { createCitationRegistry } from './citations';
 import { assistantFakeDb, explodingDb, type Row } from './test-fake-db';
 import {
   buildPlatformTools,
@@ -242,6 +243,72 @@ describe('buildPlatformTools', () => {
     expect(fake.rpcCalls[0]).toMatchObject({
       name: 'match_platform_kb_hybrid',
       args: expect.objectContaining({ p_plan_code: 'pro' }),
+    });
+  });
+});
+
+describe('search_knowledge com citações (SPEC 093 E-9)', () => {
+  const row = (chunk_id: string) => ({
+    chunk_id,
+    document_id: 'd1',
+    title: 'Conectar canal',
+    heading: 'Conectar canal › QRCode',
+    content: 'Passo 1',
+    score: 0.5,
+    distance: null,
+    lexical_rank: 0.1,
+    source: 'lexical',
+  });
+  const run = async (
+    citations: ReturnType<typeof createCitationRegistry> | null
+  ) => {
+    const fake = assistantFakeDb(
+      { platform_kb_chunks: [{ id: 'c1' }] },
+      {
+        rpc: {
+          match_platform_kb_hybrid: () => ({
+            data: [row('c1'), row('c2')],
+            error: null,
+          }),
+        },
+      }
+    );
+    const [search] = buildPlatformTools({
+      admin: fake.db,
+      planCode: 'pro',
+      embeddingsTarget: null,
+      enabledDiagnostics: [],
+      citations,
+    });
+    const out = await search.handler(toolCtx(explodingDb('session')), {
+      query: 'conectar',
+    });
+    return (out as { data: { results: Record<string, unknown>[] } }).data
+      .results;
+  };
+
+  it('continua a numeração do prompt; trecho repetido mantém o número', async () => {
+    const citations = createCitationRegistry();
+    citations.numberFor({
+      chunkId: 'c9',
+      documentId: 'd9',
+      title: 'Outro',
+      heading: null,
+    });
+    citations.numberFor({
+      chunkId: 'c2',
+      documentId: 'd1',
+      title: 'Conectar canal',
+      heading: null,
+    });
+    expect((await run(citations)).map((r) => r.n)).toEqual([3, 2]);
+  });
+
+  it('sem citações o resultado é o de antes, sem `n`', async () => {
+    expect((await run(null))[0]).toEqual({
+      title: 'Conectar canal',
+      section: 'Conectar canal › QRCode',
+      excerpt: 'Passo 1',
     });
   });
 });

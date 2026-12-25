@@ -31,6 +31,7 @@ import {
   type FeedbackRating,
   type FeedbackReason,
 } from '../feedback';
+import { stripCitationMarks } from '../citations';
 import { maskAssistantText } from '../mask';
 import type { AssistantAdminCtx } from './context';
 import { loadPromptVersionLabels } from './prompt-labels';
@@ -122,8 +123,12 @@ export function buildAssistantExport(
       return after;
     };
     const question = clean(c.question);
-    const answer = clean(c.answer);
-    const ideal = c.idealAnswer ? clean(c.idealAnswer) || null : null;
+    // `[n]` aponta para fontes do turno: fora da tela não quer dizer nada, e
+    // tirá-lo não conta como dado mascarado.
+    const answer = clean(stripCitationMarks(c.answer));
+    const ideal = c.idealAnswer
+      ? clean(stripCitationMarks(c.idealAnswer)) || null
+      : null;
     if (!question || !answer) {
       skipped++;
       continue;

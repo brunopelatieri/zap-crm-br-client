@@ -3,11 +3,13 @@
 //
 // Ordem (padrão da SPEC 089 F8: o que é confiável por último):
 //   1. scaffold fixo (papel, limites, regra de dado não confiável, protocolo
-//      de "não sei" com `[[HANDOFF]]`);
+//      de "não sei" com `[[HANDOFF]]`) e a regra de formato, que muda com
+//      as chaves `markdown` e `citations` (SPEC 093 E-8, `output-format.ts`);
 //   2. contexto mínimo da conta: código do plano, papel, idioma da interface
 //      (nenhum nome, e-mail ou id);
 //   3. trechos dos guias do produto (recuperação híbrida, público pelo plano)
-//      embrulhados em `<knowledge_excerpt>` e neutralizados;
+//      embrulhados em `<knowledge_excerpt>` e neutralizados, numerados
+//      quando há citações (SPEC 093 E-9, `citations.ts`);
 //   4. parágrafo de ferramentas, quando há;
 //   5. as instruções do proprietário da plataforma (`system_prompt` do
 //      console), por último e confiáveis.
@@ -35,6 +37,9 @@ import type {
   KnowledgeHit,
   KnowledgeSource,
 } from '@/lib/ai/types';
+
+import type { CitationRegistry } from './citations';
+import { outputRules } from './output-format';
 
 /**
  * Cabeçalho das instruções do proprietário (confiáveis, por último). A
@@ -79,6 +84,10 @@ export interface ComposePlatformArgs {
   embeddingsTarget: EmbeddingsTarget | null;
   /** Há ferramentas no turno (a busca sempre; diagnósticos quando ligados). */
   toolsEnabled: boolean;
+  /** A tela desenha o Markdown restrito. Ausente = texto puro. */
+  markdown?: boolean;
+  /** Numera os trechos e pede `[n]`. Ausente = sem citações. */
+  citations?: CitationRegistry | null;
 }
 
 export interface PlatformSource {
@@ -106,12 +115,17 @@ function contextBlock(ctx: PlatformTurnContext): string {
   return `Account context: plan code ${plan}; user role ${role}; interface language ${locale}.`;
 }
 
-function excerptBlock(title: string | null, content: string): string {
+function excerptBlock(
+  title: string | null,
+  content: string,
+  n: number | null
+): string {
   const t = neutralizeUntrusted(title ?? '')
     .replace(/["\n]/g, ' ')
     .slice(0, 120);
   const body = neutralizeUntrusted(content).slice(0, EXCERPT_MAX);
-  return `<${KNOWLEDGE_TAG} title="${t}">\n${body}\n</${KNOWLEDGE_TAG}>`;
+  const num = n === null ? '' : ` n="${n}"`;
+  return `<${KNOWLEDGE_TAG}${num} title="${t}">\n${body}\n</${KNOWLEDGE_TAG}>`;
 }
 
 /**
@@ -138,13 +152,19 @@ export async function composePlatformTurn(
     );
   }
 
+  const citations = args.citations ?? null;
+  const excerpts = hits.map((h) =>
+    excerptBlock(h.title, h.content, citations?.numberFor(h) ?? null)
+  );
+  const format = outputRules({
+    markdown: args.markdown === true,
+    citations: citations !== null,
+  });
+
   const parts = (withTools: boolean): string[] => {
-    const out = [PLATFORM_SCAFFOLD, contextBlock(args.context)];
-    if (hits.length > 0) {
-      out.push(
-        'Product guide excerpts:\n' +
-          hits.map((h) => excerptBlock(h.title, h.content)).join('\n')
-      );
+    const out = [PLATFORM_SCAFFOLD, format, contextBlock(args.context)];
+    if (excerpts.length > 0) {
+      out.push('Product guide excerpts:\n' + excerpts.join('\n'));
     } else {
       out.push('Product guide excerpts: none matched this question.');
     }

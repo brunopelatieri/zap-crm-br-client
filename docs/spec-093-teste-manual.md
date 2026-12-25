@@ -1,6 +1,6 @@
 # SPEC 093: roteiro de teste manual
 
-Roteiro da [SPEC 093](./spec-093-evolucao-assistente-ui-rag-finetune.md) (evolução do Assistente da plataforma). Esta versão cobre a **F1** (migração 128, stream e telemetria, §1 a §8) e a **F3** no servidor e no console (voto, aba Qualidade, revisão, exportação e avaliador, a partir do §9). A execução de 2026-12-25, no fim do arquivo, é da F1. As fases seguintes acrescentam as seções delas.
+Roteiro da [SPEC 093](./spec-093-evolucao-assistente-ui-rag-finetune.md) (evolução do Assistente da plataforma). Esta versão cobre a **F1** (migração 128, stream e telemetria, §1 a §8), a metade de servidor da **F2** (§9 e §10) e a **F3** no servidor e no console (voto, aba Qualidade, revisão, exportação e avaliador, §11 a §15). A execução de 2026-12-25, no fim do arquivo, é da F1. As fases seguintes acrescentam as seções delas.
 
 Nada aqui muda o que o cliente vê: o widget atual não pede stream, e toda chave de recurso nasce desligada.
 
@@ -71,7 +71,7 @@ node docs/assistente-base/ferramentas/medir/observar-stream.mjs https://SEU_DOMI
 | Veredito                 | "chegou aos poucos"                                                                         |
 | Conversa no widget       | a pergunta e a resposta aparecem na lista de conversas                                      |
 
-O veredito olha só a chegada dos pedaços. Uma resposta de uma linha só sai num pedaço único de texto e pode dar "de uma vez" sem que nada esteja segurando: repita com uma pergunta que peça passos.
+O veredito olha só a chegada dos pedaços. O texto começa a aparecer depois de 160 caracteres conferidos (SPEC §5.12, item 11). Uma resposta menor que isso, ou de uma linha só, sai num pedaço único de texto e pode dar "de uma vez" sem que nada esteja segurando: repita com uma pergunta que peça passos.
 
 Se der "chegou de uma vez" com resposta longa, procure compressão ou buffering nos argumentos do serviço `traefik_traefik` (peça autorização antes de ler).
 
@@ -129,13 +129,56 @@ node --import ./registrar.mjs linha-de-base.mjs --real --em-20 --saida PASTA_FOR
 
 São 430 consultas, a 30 por minuto: cerca de 16 minutos. Registrar o número em [`spec-093-f0-medicoes.md`](./spec-093-f0-medicoes.md) §3.5.
 
-## 9. F3: antes de publicar
+## 9. F2, servidor: medir o prompt novo e as citações
+
+**Situação: não medido** (o comando precisa de uma chave do OpenRouter). O critério de saída da F2 pede as duas coisas: prompt novo não pior que o atual no conjunto reservado, e a precisão das citações registrada.
+
+São 39 casos, dois prompts, duas repetições: 156 turnos com o modelo de produção e 156 julgamentos às cegas. Estimativa: poucos minutos e menos de US$ 2. Nada vai ao Supabase, à cota nem ao e-mail. A partir da raiz do repositório, no terminal do mantenedor:
+
+```powershell
+$env:OPENROUTER_API_KEY = Read-Host 'Chave OpenRouter'
+```
+
+```powershell
+Push-Location docs/assistente-base/ferramentas/medir; node --experimental-transform-types --import ./registrar.mjs medir-f2.mjs --saida "$env:TEMP\medicao-093-f2"; Pop-Location
+```
+
+```powershell
+Remove-Item Env:OPENROUTER_API_KEY
+```
+
+Colar o que sai depois de "cole daqui para baixo". Se houver falhas, repetir o segundo comando: ele refaz só o que faltou.
+
+| O que ler | Critério |
+| --- | --- |
+| `aprovadas`, `novo` contra `atual` | `novo` não menor. Diferença de 1 ou 2 em 78 é ruído: repetir com `--repeticoes 4` antes de reprovar |
+| `encaminhou sem dever` | `novo` não maior |
+| `PRECISÃO` | Registrar. Comparar com `referência`: é o que daria citar tudo o que a busca trouxe |
+| `respostas com citação` | Registrar. Muito baixo quer dizer que o modelo ignora o pedido de `[n]` |
+| `marcação que a tela não desenha` | 0, ou perto disso |
+
+Se `novo` perder, rodar com `--variantes novo-texto`: diz se a perda vem da troca do prompt ou do Markdown com citações.
+
+O que esta medição não prova: a busca é só por palavras (não a do banco) e o juiz é um modelo.
+
+## 10. F2, servidor: conferir em produção
+
+**Publicar só com as duas metades da F2 na `main`.** Com esta metade sozinha nada muda na tela (passo 1), mas também não há o que testar nos passos 2 a 5.
+
+1. **O widget atual não muda.** Com as chaves em `on` e sem o painel novo: perguntar "como conecto meu número" e conferir a resposta sem `[1]` nem asteriscos, com "Fontes" só com títulos. Na rede, o pedido não tem `Accept: text/event-stream`.
+2. **Citação.** No painel novo, a mesma pergunta: `[n]` no texto, e em `done` (ou no JSON) `sources` com `n`, `title`, `section` e `document_id`. Todo `[n]` do texto tem uma fonte com o mesmo número.
+3. **Recarregar a página e reabrir a conversa:** as fontes voltam com número e seção.
+4. **Conversa de duas perguntas sobre assuntos diferentes:** os números da segunda resposta são dos guias da segunda.
+5. **Encaminhamento** (botão "Falar com o suporte"): o resumo no console não tem asteriscos nem `[n]`.
+6. **Prompt.** Se a medição do §9 passar: com o código publicado, aba **Prompt**, colar `docs/assistente-base/prompt/prompt-sistema-f2.txt` e salvar. Nunca antes do código. Para voltar, **Versões** → **Restaurar**.
+
+## 11. F3: antes de publicar
 
 A F3 não tem migração. Antes de publicar, decida o voto: a stack de produção está com `PLATFORM_ASSISTANT_FEATURE_FEEDBACK=on`, e a SPEC (PD-3) só libera o voto com o aviso de privacidade do Assistente falando dele, depois de revisão jurídica. Sem o aviso, ponha a variável em `off` e use **Update the stack**.
 
 Com a variável em `on`, a rota de voto passa a aceitar chamadas no deploy. O widget ainda não mostra os botões (eles vêm depois da F2), então o voto abaixo é feito por chamada.
 
-## 10. Voto nas respostas
+## 12. Voto nas respostas
 
 Com a chave `feedback` ligada e logado como `owner` ou `admin` de uma conta com o Assistente no plano, faça uma pergunta pelo widget. No console do navegador (F12), na própria aplicação:
 
@@ -155,29 +198,29 @@ const votar = (body) =>
 
 | #    | Chamada                                                                                             | Esperado                                                                   |
 | ---- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| 10.1 | `await votar({ rating: 'up' })` e `await ler()`                                                     | `200`, e a resposta com `feedback.rating: 'up'`                            |
-| 10.2 | `await votar({ rating: 'down', reason: 'incomplete', comment: 'meu e-mail é teste@exemplo.com' })` | `200`; em `ler()`, o comentário volta mascarado (`[e-mail]`)               |
-| 10.3 | `await votar({ rating: null })`                                                                     | `200`, e `feedback: null`                                                  |
-| 10.4 | Votar no `id` de uma mensagem `role: 'user'`                                                        | `404`                                                                      |
-| 10.5 | Com outro usuário (outra conta), votar no `id` de `resposta`                                        | `404`                                                                      |
-| 10.6 | `await votar({ rating: 'up', reason: 'wrong' })`                                                    | `400`                                                                      |
-| 10.7 | Com a chave em `off` na stack ou no console                                                         | `404`                                                                      |
+| 12.1 | `await votar({ rating: 'up' })` e `await ler()`                                                     | `200`, e a resposta com `feedback.rating: 'up'`                            |
+| 12.2 | `await votar({ rating: 'down', reason: 'incomplete', comment: 'meu e-mail é teste@exemplo.com' })` | `200`; em `ler()`, o comentário volta mascarado (`[e-mail]`)               |
+| 12.3 | `await votar({ rating: null })`                                                                     | `200`, e `feedback: null`                                                  |
+| 12.4 | Votar no `id` de uma mensagem `role: 'user'`                                                        | `404`                                                                      |
+| 12.5 | Com outro usuário (outra conta), votar no `id` de `resposta`                                        | `404`                                                                      |
+| 12.6 | `await votar({ rating: 'up', reason: 'wrong' })`                                                    | `400`                                                                      |
+| 12.7 | Com a chave em `off` na stack ou no console                                                         | `404`                                                                      |
 
-Deixe um 👎 gravado para as seções 11 e 12.
+Deixe um 👎 gravado para as seções 13 e 14.
 
-## 11. Aba Qualidade, filtros e revisão
+## 13. Aba Qualidade, filtros e revisão
 
 Em `/admin/assistant`, como proprietário da plataforma.
 
 | #    | Passo                                                                                          | Esperado                                                                                             |
 | ---- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
-| 11.1 | Abrir a aba **Qualidade**                                                                      | Os blocos aparecem, sem nenhum texto de pergunta ou de resposta                                      |
-| 11.2 | Trocar o período, o modelo e a versão do prompt                                                | Os números mudam; um filtro sem dado mostra o vazio, sem erro                                        |
-| 11.3 | Na lista de 👎 e encaminhadas, abrir uma                                                       | A conversa abre na mensagem certa. Se a conversa foi apagada, a linha não tem o atalho               |
-| 11.4 | Na conversa, marcar uma resposta como **aprovada**, com uma resposta ideal                     | A marca fica ao reabrir                                                                              |
-| 11.5 | Marcar outra como **rejeitada** e depois **retirar** a marca                                   | A marca some                                                                                         |
-| 11.6 | Na aba **Conversas**, usar cada filtro (escaladas, todas, com 👎, encaminhadas, aprovadas)     | Só as conversas do filtro aparecem                                                                   |
-| 11.7 | Com o usuário do teste, apagar a conversa votada e revisada; rodar a consulta abaixo no `vn`   | A conversa some do console; a consulta devolve zero linhas órfãs                                     |
+| 13.1 | Abrir a aba **Qualidade**                                                                      | Os blocos aparecem, sem nenhum texto de pergunta ou de resposta                                      |
+| 13.2 | Trocar o período, o modelo e a versão do prompt                                                | Os números mudam; um filtro sem dado mostra o vazio, sem erro                                        |
+| 13.3 | Na lista de 👎 e encaminhadas, abrir uma                                                       | A conversa abre na mensagem certa. Se a conversa foi apagada, a linha não tem o atalho               |
+| 13.4 | Na conversa, marcar uma resposta como **aprovada**, com uma resposta ideal                     | A marca fica ao reabrir                                                                              |
+| 13.5 | Marcar outra como **rejeitada** e depois **retirar** a marca                                   | A marca some                                                                                         |
+| 13.6 | Na aba **Conversas**, usar cada filtro (escaladas, todas, com 👎, encaminhadas, aprovadas)     | Só as conversas do filtro aparecem                                                                   |
+| 13.7 | Com o usuário do teste, apagar a conversa votada e revisada; rodar a consulta abaixo no `vn`   | A conversa some do console; a consulta devolve zero linhas órfãs                                     |
 
 ```sql
 SELECT
@@ -187,16 +230,16 @@ SELECT
     WHERE NOT EXISTS (SELECT 1 FROM platform_assistant_messages m WHERE m.id = r.message_id)) AS revisoes_orfas;
 ```
 
-## 12. Exportação `.jsonl`
+## 14. Exportação `.jsonl`
 
 | #    | Passo                                                                                                   | Esperado                                                                                                                                             |
 | ---- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 12.1 | Na aba **Qualidade**, cartão **Exportar respostas aprovadas**, baixar **Casos de avaliação**            | Um arquivo `.jsonl` com uma linha por resposta aprovada, e a contagem na tela                                                                        |
-| 12.2 | Ler o arquivo linha a linha                                                                             | Nenhum e-mail, telefone, documento ou identificador de conta, usuário, conversa ou mensagem; nenhuma data. Nome de terceiro em texto livre pode sobrar |
-| 12.3 | Baixar **Formato de conversa**                                                                          | Só `messages`, com a resposta ideal no lugar da resposta quando ela existir                                                                          |
-| 12.4 | Escrever um e-mail numa resposta ideal, salvar e exportar de novo                                       | O e-mail sai como `[e-mail]` e a tela avisa que 1 linha mudou na segunda máscara                                                                     |
-| 12.5 | Rodar o script abaixo, com uma chave de plataforma **só** com `platform:assistant:read`                 | O mesmo conteúdo, num arquivo fora do repositório                                                                                                    |
-| 12.6 | Conferir a auditoria com a consulta abaixo                                                              | Uma linha `assistant.export` por download, só com contagens                                                                                          |
+| 14.1 | Na aba **Qualidade**, cartão **Exportar respostas aprovadas**, baixar **Casos de avaliação**            | Um arquivo `.jsonl` com uma linha por resposta aprovada, e a contagem na tela                                                                        |
+| 14.2 | Ler o arquivo linha a linha                                                                             | Nenhum e-mail, telefone, documento ou identificador de conta, usuário, conversa ou mensagem; nenhuma data. Nome de terceiro em texto livre pode sobrar |
+| 14.3 | Baixar **Formato de conversa**                                                                          | Só `messages`, com a resposta ideal no lugar da resposta quando ela existir                                                                          |
+| 14.4 | Escrever um e-mail numa resposta ideal, salvar e exportar de novo                                       | O e-mail sai como `[e-mail]` e a tela avisa que 1 linha mudou na segunda máscara                                                                     |
+| 14.5 | Rodar o script abaixo, com uma chave de plataforma **só** com `platform:assistant:read`                 | O mesmo conteúdo, num arquivo fora do repositório                                                                                                    |
+| 14.6 | Conferir a auditoria com a consulta abaixo                                                              | Uma linha `assistant.export` por download, só com contagens                                                                                          |
 
 ```powershell
 $env:ZAPCRM_URL = 'https://SEU_DOMINIO'; $env:ZAPCRM_PLATFORM_KEY = Read-Host 'Chave de plataforma' ; node docs/assistente-base/ferramentas/exportar-casos.mjs --saida "$HOME\casos-assistente.jsonl"
@@ -210,7 +253,7 @@ SELECT created_at, actor, action, payload
  LIMIT 20;
 ```
 
-## 13. Avaliador
+## 15. Avaliador
 
 Não tem tela. Logado como proprietário da plataforma, no console do navegador (F12). **Gasta tokens do orçamento diário.**
 
@@ -231,10 +274,11 @@ console.log(r.status, await r.json());
 
 | #    | Passo                                                        | Esperado                                                                                                  |
 | ---- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
-| 13.1 | Rodar como acima                                             | `200`, um resultado por caso, com `status`, resposta, trechos, ferramentas e uso                          |
-| 13.2 | Rodar sem `confirm: true`                                    | `400 confirmation_required`, nada gasto                                                                   |
-| 13.3 | Olhar a aba **Conversas** e a cota da conta de teste         | Nenhuma conversa nova, nenhum e-mail de suporte, cota igual                                               |
-| 13.4 | Olhar a aba **Uso** e a aba **Qualidade**                    | Uso: tokens em "(sem conta: avaliador ou conta excluída)". Qualidade: os casos **não** entram             |
+| 15.1 | Rodar como acima                                             | `200`, um resultado por caso, com `status`, resposta, trechos, ferramentas e uso                          |
+| 15.2 | Rodar sem `confirm: true`                                    | `400 confirmation_required`, nada gasto                                                                   |
+| 15.3 | Olhar a aba **Conversas** e a cota da conta de teste         | Nenhuma conversa nova, nenhum e-mail de suporte, cota igual                                               |
+| 15.4 | Olhar a aba **Uso** e a aba **Qualidade**                    | Uso: tokens em "(sem conta: avaliador ou conta excluída)". Qualidade: os casos **não** entram             |
+
 
 ## Resultado da execução em produção (2026-12-25)
 
@@ -304,6 +348,12 @@ Código em `be5577b`, banco `vn`, modelo `deepseek/deepseek-v4.1-flash` (OpenRou
 - Observado: 12,9%. O modelo escreve a resposta e põe o sinal de encaminhamento depois; as linhas já liberadas são trocadas pelo texto fixo.
 - Onde olhar: `src/lib/platform/assistant/stream-gate.ts` e a instrução de encaminhamento (roteiro fixo e prompt).
 - Hoje não afeta cliente, porque o painel atual não pede stream. O painel da F2 vai pedir, e `STREAMING` e `UI_V2` já estão em `on` na stack: resolver antes de publicar a F2, ou pôr as duas em `off`.
+
+**Correção do D-2 (2026-12-25), ainda não conferida em produção.** A comporta passou a segurar os primeiros 160 caracteres (SPEC §5.12, item 11). Ela só cumpre o critério **com o prompt do console**: medido fora do produto, 0,6% com os dois, 5,0% só com o prompt e 11,9% só com a comporta ([medições](./spec-093-f0-medicoes.md) §10.1). Para fechar:
+
+1. Publicar o código.
+2. Em `/admin/assistant`, aba **Prompt**, colar o conteúdo de [`prompt-sistema.txt`](./assistente-base/prompt/prompt-sistema.txt) e salvar.
+3. Rodar de novo o §6. O prompt dobra os tokens por turno (cerca de 7,4 mil): conferir se o orçamento diário comporta os testes.
 
 ### Observações
 

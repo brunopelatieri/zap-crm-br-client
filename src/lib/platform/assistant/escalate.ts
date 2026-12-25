@@ -26,6 +26,7 @@ import { supabaseAdmin } from '@/lib/supabase/admin';
 import type { EmitSystemEventInput } from '@/lib/notifications/types';
 
 import { maskAssistantLimited } from './mask';
+import { plainAssistantText } from './output-format';
 import { isUuid, listMessages, type ThreadMessage } from './thread-store';
 
 export const ESCALATE_RPC = 'escalate_platform_assistant_thread';
@@ -86,7 +87,9 @@ export function buildEscalationSummary(args: {
     lines.push('Recent messages:');
     for (const m of recent) {
       lines.push(
-        `${m.role === 'user' ? 'User' : 'Assistant'}: ${oneLine(m.content, QUOTE_MAX)}`
+        m.role === 'user'
+          ? `User: ${oneLine(m.content, QUOTE_MAX)}`
+          : `Assistant: ${oneLine(plainAssistantText(m.content), QUOTE_MAX)}`
       );
     }
   }

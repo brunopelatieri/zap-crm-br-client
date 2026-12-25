@@ -7,6 +7,7 @@ Prompt do sistema, base de conhecimento, avaliação e pendências do **Assisten
 | Caminho | O que é | Vai para o console? |
 | --- | --- | --- |
 | `prompt/prompt-sistema.txt` | Prompt do proprietário (cerca de 11.600 dos 20.000 caracteres) | **Sim**, aba **Prompt** |
+| `prompt/prompt-sistema-f2.txt` | O mesmo prompt sem a seção "FORMATO DA RESPOSTA", que na SPEC 093 F2 passou para o roteiro fixo do código. **Ainda não medido** | Só depois de publicar o código da F2 e de a medição passar ([roteiro](../spec-093-teste-manual.md), §9) |
 | `base/` | 46 documentos da base de conhecimento | **Sim**, aba **Conhecimento** |
 | `manifesto.json` | Ordem, etiquetas e público de cada documento | Usado pelo script |
 | `ferramentas/carregar-base.mjs` | Carga em lote pela API de plataforma | Não |

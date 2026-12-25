@@ -40,10 +40,12 @@ import {
 } from '@/lib/ai/types';
 
 import {
-  composePlatformTurn,
-  type PlatformStoreFactory,
-  type PlatformSource,
-} from './compose';
+  createCitationRegistry,
+  MAX_TITLE_SOURCES,
+  stripCitationMarks,
+  type AssistantSource,
+} from './citations';
+import { composePlatformTurn, type PlatformStoreFactory } from './compose';
 import {
   loadPlatformAssistantConfig,
   toAgentConfig,
@@ -51,11 +53,13 @@ import {
 } from './config';
 import { escalateThread, type EscalateResult } from './escalate';
 import {
+  ASSISTANT_STREAM_MIN_FIRST_CHARS,
   PLATFORM_TURN_MAX_STEPS,
   PLATFORM_TURN_MAX_TOOL_CALLS,
 } from './limits';
 import { guardAssistantLinks } from './link-guard';
 import { buildThreadTitle, maskAssistantText } from './mask';
+import { resolveOutputFormat } from './output-format';
 import { loadPromptVersionId } from './prompt-version';
 import {
   assistantPeriodKey,
@@ -106,6 +110,9 @@ export interface PlatformTurnInput {
    * e `reset`. Só é chamado com a chave `streaming` ligada e um provedor que
    * escreve em fragmentos; sem nenhum evento, vale só o desfecho devolvido
    * (as recusas de sempre). `done` e `error` são de quem abriu o stream.
+   *
+   * Presente também quer dizer que o cliente é o painel novo: só ele recebe
+   * Markdown e citações (`output-format.ts`).
    */
   onEvent?: (event: AssistantStreamEvent) => void;
 }
@@ -118,7 +125,7 @@ export type PlatformTurnOutcome =
         id: string;
         role: 'assistant';
         content: string;
-        sources: PlatformSource[];
+        sources: AssistantSource[];
       };
       escalated: boolean;
       quota: { used: number | null; limit: number | null };
@@ -205,11 +212,11 @@ export function judgeReply(
 }
 
 function mergeSources(
-  a: PlatformSource[],
+  a: { title: string }[],
   b: { title: string | null }[] | undefined
-): PlatformSource[] {
+): AssistantSource[] {
   const seen = new Set(a.map((s) => s.title));
-  const out = [...a];
+  const out: AssistantSource[] = [...a];
   for (const s of b ?? []) {
     const t = s.title?.trim();
     if (t && !seen.has(t)) {
@@ -217,7 +224,7 @@ function mergeSources(
       out.push({ title: t });
     }
   }
-  return out.slice(0, 5);
+  return out.slice(0, MAX_TITLE_SOURCES);
 }
 
 export async function runPlatformTurn(
@@ -329,6 +336,12 @@ async function afterClaim(
   emit?.({ type: 'start', turn_id: turnId });
   emit?.({ type: 'status', phase: 'retrieving' });
 
+  const format = resolveOutputFormat(
+    config.features,
+    input.onEvent !== undefined
+  );
+  const citations = format.citations ? createCitationRegistry() : null;
+
   // 4. Mascarar antes de qualquer coisa sair do servidor.
   const question = maskAssistantText(input.message, maskOpts);
   const history: ChatMessage[] = input.threadId
@@ -338,7 +351,10 @@ async function afterClaim(
     ...history.map((m) => ({
       role: m.role,
       // Já mascarado ao gravar; mascarar de novo é idempotente.
-      content: maskAssistantText(m.content, maskOpts),
+      content: maskAssistantText(
+        m.role === 'assistant' ? stripCitationMarks(m.content) : m.content,
+        maskOpts
+      ),
     })),
     { role: 'user', content: question },
   ];
@@ -355,6 +371,7 @@ async function afterClaim(
     planCode: claim.planCode,
     embeddingsTarget: config.embeddingsTarget,
     enabledDiagnostics: enabled,
+    citations,
     userName: ctx.userName,
     now,
   });
@@ -365,6 +382,8 @@ async function afterClaim(
     store: (deps.storeFor ?? platformKnowledgeStore)(admin),
     embeddingsTarget: config.embeddingsTarget,
     toolsEnabled: tools.length > 0,
+    markdown: format.markdown,
+    citations,
   });
 
   const agentConfig = toAgentConfig(config);
@@ -393,11 +412,20 @@ async function afterClaim(
       .map((m) => m.content),
   };
 
+  // O que não é texto da resposta sai antes das travas, na comporta e no
+  // texto gravado do mesmo jeito: marcador de ação e citação inexistente.
+  const withoutMarkers = (raw: string): string => {
+    const text = stripActionMarkers(raw);
+    return citations ? citations.clean(text) : text;
+  };
+  const finalize = assistantFinalizer(trusted, maskOpts);
+
   // Comporta: o texto cru do modelo só sai em linhas já conferidas (E-5).
   let firstTextAt: number | null = null;
   const gate = emit
     ? createStreamGate({
-        finalize: assistantFinalizer(trusted, maskOpts),
+        finalize: (raw) => finalize(withoutMarkers(raw)),
+        minFirstChars: ASSISTANT_STREAM_MIN_FIRST_CHARS,
         onText: (delta) => {
           firstTextAt ??= now().getTime();
           emit({ type: 'text', delta });
@@ -489,8 +517,10 @@ async function afterClaim(
 
   // 7. Coberto ou não.
   const verdict = judgeReply(
-    // O mesmo corte da comporta; sem stream, o texto é o de sempre.
-    gate ? { ...result, text: stripActionMarkers(result.text).trim() } : result,
+    // O mesmo corte da comporta; sem ela nem citações, o texto de sempre.
+    gate || citations
+      ? { ...result, text: withoutMarkers(result.text).trim() }
+      : result,
     trusted
   );
   const notCovered = 'reason' in verdict;
@@ -500,9 +530,12 @@ async function afterClaim(
       : maskAssistantText(verdict.text, maskOpts);
   // Solta o que falta da resposta; o texto fixo vai só no evento final.
   const replaced = gate?.finish(notCovered ? null : answer).replaced;
-  const sources = notCovered
-    ? []
-    : mergeSources(composed.sources, result.toolSources);
+  // Só os trechos citados; sem nenhuma marca, os títulos recuperados.
+  const cited = notCovered ? [] : (citations?.citedIn(answer) ?? []);
+  const sources =
+    notCovered || cited.length > 0
+      ? cited
+      : mergeSources(composed.sources, result.toolSources);
 
   // 8. Gravação atômica.
   const recorded = await (deps.record ?? ((a) => recordTurn(admin, a)))({

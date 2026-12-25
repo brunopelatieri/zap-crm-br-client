@@ -1241,7 +1241,7 @@ A contagem de respostas e a latência vêm da telemetria, guardada por 13 meses.
 
 **Exportar respostas aprovadas.** No fim da aba, baixa um `.jsonl` em dois formatos: **Casos de avaliação** (pergunta, resposta, resposta ideal, fontes, nota, modelo e versão do prompt) e **Formato de conversa** (só o par). Tudo é mascarado de novo, e a tela diz quantas linhas ainda mudaram. O arquivo não traz conta, usuário, conversa, mensagem nem data. **Ele sai da retenção de 90 dias do produto**: leia antes de guardar, não versione pergunta de cliente sem revisão e apague o que não usar. A máscara não reconhece nome de terceiro em texto livre. Pela linha de comando: `docs/assistente-base/ferramentas/exportar-casos.mjs`, com uma chave de leitura. Cada download grava `assistant.export` na auditoria.
 
-**Avaliador.** `POST /api/platform/assistant/eval/run` roda o turno real para até 50 perguntas (`confirm: true`), sem criar conversa, sem gastar cota de conta e sem escalar; os diagnósticos da conta ficam desligados. Gasta o **orçamento diário**, o mesmo dos clientes, e para quando ele acaba. Não tem tela; o passo a passo está em [`spec-093-teste-manual.md`](./spec-093-teste-manual.md) §13.
+**Avaliador.** `POST /api/platform/assistant/eval/run` roda o turno real para até 50 perguntas (`confirm: true`), sem criar conversa, sem gastar cota de conta e sem escalar; os diagnósticos da conta ficam desligados. Gasta o **orçamento diário**, o mesmo dos clientes, e para quando ele acaba. Não tem tela; o passo a passo está em [`spec-093-teste-manual.md`](./spec-093-teste-manual.md) §15.
 
 ---
 
