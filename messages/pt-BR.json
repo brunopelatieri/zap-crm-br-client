@@ -5253,6 +5253,7 @@
         "unknownUser": "(usuário desconhecido)",
         "noMessages": "Esta conversa não tem mensagens.",
         "toolCalls": "Ferramentas: {list}",
+        "storedText": "Texto gravado, como vai na exportação",
         "status": {
           "open": "Aberta",
           "escalated": "Escalada",

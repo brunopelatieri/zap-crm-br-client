@@ -31,10 +31,15 @@ describe('ThreadAnswer', () => {
       '![p](https://rastreio.example/p.png) <script>x()</script> [a](mailto:x@y.com)',
       []
     );
+    const [drawn, stored] = html.split('<details');
     expect(html).not.toContain('<img');
     expect(html).not.toContain('<script');
     expect(html).not.toContain('<a ');
-    expect(html).not.toContain('rastreio.example');
+    expect(drawn).not.toContain('rastreio.example');
+    // O revisor ainda lê o que foi descartado, como texto.
+    expect(stored).toContain('rastreio.example');
+    expect(stored).toContain('&lt;script&gt;x()&lt;/script&gt;');
+    expect(stored).toContain('mailto:x@y.com');
   });
 
   it('formato antigo de fontes: só os títulos', () => {
