@@ -15,6 +15,7 @@ import {
   PASSWORD_MIN_LENGTH,
 } from '@/lib/auth/password-policy';
 import { PasswordStrengthMeter } from '@/components/auth/password-strength-meter';
+import { useUnsavedChanges } from '@/components/assistant/screen-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -35,6 +36,7 @@ export function PasswordForm() {
   const [current, setCurrent] = useState('');
   const [next, setNext] = useState('');
   const [confirm, setConfirm] = useState('');
+  useUnsavedChanges(current !== '' || next !== '' || confirm !== '');
   const [saving, setSaving] = useState(false);
   const [confirmError, setConfirmError] = useState<string | null>(null);
 

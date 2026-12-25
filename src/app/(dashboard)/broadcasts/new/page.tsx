@@ -16,12 +16,15 @@ import { BroadcastWizard } from '@/components/broadcasts/broadcast-wizard';
  * §3.3). Quem edita um rascunho de verdade entra pela rota dedicada.
  */
 export default function NewBroadcastPage() {
-  const searchParams = useSearchParams();
+  const draftId = useSearchParams().get('draftId');
 
+  // A chave recomeça o assistente quando só a query muda (botão "Criar um
+  // disparo" com um rascunho aberto): sem ela, salvar gravaria no anterior.
   return (
     <BroadcastWizard
+      key={draftId ?? 'new'}
       mode="create"
-      resumeDraftId={searchParams.get('draftId')}
+      resumeDraftId={draftId}
     />
   );
 }

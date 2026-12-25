@@ -6,6 +6,7 @@ import { Check, Loader2, Pencil, Play, Plus, Trash2, X } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { Badge } from '@/components/ui/badge';
+import { useUnsavedChanges } from '@/components/assistant/screen-context';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -832,6 +833,7 @@ function CaseEditor({
 }) {
   const t = useTranslations('Agents.tuning.eval');
   const [draft, setDraft] = useState(initial);
+  useUnsavedChanges(JSON.stringify(draft) !== JSON.stringify(initial));
   const [saving, setSaving] = useState(false);
   const filled = draft.turns.filter((x) => x.content.trim());
   const valid =

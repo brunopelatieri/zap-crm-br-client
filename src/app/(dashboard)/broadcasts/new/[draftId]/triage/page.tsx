@@ -34,6 +34,7 @@ import { ArrowRight, Loader2, Trash2 } from 'lucide-react';
 import { toast } from 'sonner';
 
 import { createClient } from '@/lib/supabase/client';
+import { useScreenContext } from '@/components/assistant/screen-context';
 import { Button } from '@/components/ui/button';
 import {
   Dialog,
@@ -82,6 +83,12 @@ export default function AudienceTriagePage() {
   const [draft, setDraft] = useState<DraftInfo | null>(null);
   const [draftLoading, setDraftLoading] = useState(true);
   const [draftError, setDraftError] = useState(false);
+
+  useScreenContext({
+    module: 'broadcast',
+    facts: { mode: returnToEdit ? 'edit' : 'create', step: 'triage' },
+    refs: { broadcast_id: draftId },
+  });
 
   const [searchInput, setSearchInput] = useState('');
   const [search, setSearch] = useState('');

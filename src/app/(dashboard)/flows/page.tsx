@@ -260,6 +260,7 @@ export default function FlowsPage() {
           canAct={canCreate}
           gateReason="create flows"
           onClick={() => setCreateOpen(true)}
+          data-assistant-anchor="flows.new"
         >
           <Plus className="h-4 w-4" />
           {t('newFlow')}

@@ -498,6 +498,17 @@ O que o código faz diferente do texto acima, e por quê.
 47. **`messages.actions` guarda nome e argumento, nunca o endereço** (`open_record`: tipo e uuid, D-13). O endereço é montado ao desenhar (`assistantActionHref`), e a leitura do histórico reconfere cada ação no catálogo de hoje.
 48. **O avaliador aceita `screen` por caso e `actions` na rodada.** Lá, tela fora do catálogo é `400`, para não medir outra coisa sem avisar. Sem `actions` no corpo, os botões só entram depois que o painel publicado os desenhar, ainda que a chave esteja ligada. Sem conta não há diagnóstico: `open_record` não é avaliável por ele.
 
+**F5, metade de interface (2026-12-25).**
+
+49. **Um registro só, lido no envio.** `useScreenContext` declara a tela em `screen-context.tsx` e o painel lê a última declaração ao enviar; declarar não redesenha nada. Tela sem declaração vale `shell`, com a rota padrão (sem o identificador) e, em Configurações, a seção. Os fatos saem de funções puras (`screen/facts.ts`), e os testes passam cada resultado pelo validador do servidor: fato fora do catálogo quebra o teste em vez de sumir calado.
+50. **Só o painel novo manda `screen` e `accepts_actions`.** Com `ui_v2` desligada, as duas chaves da F5 não mudam nada. No avaliador, sem `actions` no corpo vale o mesmo que no widget: as chaves `actions` e `ui_v2` ligadas (substitui o fim do item 48).
+51. **Um painel para a área logada inteira, hospedado no `dashboard-shell`.** Qualquer botão do Assistente abre o mesmo. O editor de automação ocupa a tela toda e cobria o botão do topo; ganhou um botão próprio.
+52. **O clique:** com endereço, fecha o painel e navega; se a tela tem alteração não salva, pede confirmação antes (D-14: editores de automação, fluxo e formulário; assistente de disparo; resposta em edição no Inbox; agente de IA: configuração, conhecimento, ferramentas e ajuste; e, em Configurações: WhatsApp oficial, perfil, senha, moeda, Área do contato e encaminhamento de webhook). `highlight` fecha o painel, rola até o elemento, põe o foco nele e o contorna por 4 segundos; se ele não está na tela, avisa. Dois botões com o mesmo texto levam número.
+53. **Endereços novos (D-10):** `/agents?tab=setup` (a aba do endereço vence a última usada) e `/contacts?import=1`.
+54. **Fatos que hoje não chegam ao Assistente.** O template aberto (`template_id`, `dialog`, situação) e as telas de conectar, criar e detalhar do QRCode vivem em diálogos modais, e com um modal aberto o botão do Assistente não é clicável (conferido no navegador). Ficam declarados como a D-7 pediu; só terão uso se houver um botão dentro do diálogo.
+55. **A confirmação de saída cobre só o botão do Assistente.** Menu, voltar do navegador e fechar a aba seguem como eram. Automação antiga de palavra-chave sem `match_type` conta como alterada ao abrir, porque o editor completa o campo.
+56. **A tela foi conferida com API e banco simulados** (o worktree não tem as variáveis de ambiente). O roteiro com o servidor real está em `docs/spec-093-teste-manual.md`.
+
 
 ---
 

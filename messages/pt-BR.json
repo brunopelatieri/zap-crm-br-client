@@ -5069,11 +5069,11 @@
           },
           "screen_context": {
             "label": "Contexto da tela",
-            "hint": "O assistente recebe a tela atual em códigos e contagens fixos, nunca nome, telefone nem mensagem. Em produção, ligue só depois da revisão de segurança (F7)."
+            "hint": "Só no painel novo: o assistente recebe a tela atual em códigos e contagens fixos, nunca nome, telefone nem mensagem. Em produção, ligue só depois da revisão de segurança (F7)."
           },
           "actions": {
             "label": "Botões de ação",
-            "hint": "O assistente oferece botões que abrem uma tela ou um formulário preenchido; nada é salvo sem a pessoa. Em produção, ligue só depois da revisão de segurança (F7)."
+            "hint": "Só no painel novo: o assistente oferece até dois botões que abrem uma tela ou um formulário preenchido, ou apontam um botão da tela; nada é salvo sem a pessoa. Em produção, ligue só depois da revisão de segurança (F7)."
           }
         }
       },
@@ -6540,7 +6540,8 @@
         "get_templates_status": "Verificando os modelos…",
         "get_scheduler_status": "Verificando os agendamentos…",
         "get_recent_broadcast_failures": "Verificando as falhas de disparo…",
-        "get_recent_automation_failures": "Verificando as falhas de automação…"
+        "get_recent_automation_failures": "Verificando as falhas de automação…",
+        "get_flow_status": "Verificando os fluxos…"
       }
     },
     "close": "Fechar",
@@ -6579,6 +6580,73 @@
       "budget_exhausted": "O Assistente atingiu a capacidade de hoje. Tente amanhã ou fale com o suporte.",
       "quota_exceeded": "As mensagens do Assistente do seu plano acabaram neste mês. Fale com o suporte ou troque de plano.",
       "connection_lost": "A conexão caiu antes do fim. A resposta pode ter sido gravada: recarregue a conversa antes de perguntar de novo."
+    },
+    "actions": {
+      "label": "Ações sugeridas",
+      "numbered": "{label} ({n})",
+      "unsavedConfirm": "Esta tela tem alterações não salvas. Sair e perder as alterações?",
+      "highlightMissing": "Esse botão não está nesta tela agora.",
+      "navigate": {
+        "dashboard": "Abrir o Painel",
+        "inbox": "Abrir a Caixa de entrada",
+        "notifications": "Abrir Notificações",
+        "contacts": "Abrir Contatos",
+        "contacts_import": "Importar contatos",
+        "contacts_harvested": "Abrir os contatos importados do telefone",
+        "pipelines": "Abrir Funis",
+        "broadcasts": "Abrir Disparos",
+        "broadcasts_new": "Criar um disparo",
+        "automations": "Abrir Automações",
+        "flows": "Abrir Fluxos",
+        "forms": "Abrir Formulários",
+        "agents": "Abrir Agentes de IA",
+        "agents_knowledge": "Abrir a configuração do agente de IA",
+        "activity": "Abrir Atividades",
+        "plan": "Abrir Plano e uso",
+        "settings": "Abrir Configurações",
+        "settings_whatsapp": "Abrir as configurações do WhatsApp",
+        "settings_whatsapp_qrcode": "Abrir as configurações do WhatsApp QRCode",
+        "settings_templates": "Abrir Templates",
+        "settings_quick_replies": "Abrir Respostas rápidas",
+        "settings_fields": "Abrir Campos e etiquetas",
+        "settings_deals": "Abrir Negócios e moeda",
+        "settings_members": "Abrir Membros da equipe",
+        "settings_contact_portal": "Abrir as configurações da Área do contato",
+        "settings_forms": "Abrir as configurações de Formulários",
+        "settings_api": "Abrir Chaves de API",
+        "settings_webhook_log": "Abrir o Log de webhook",
+        "settings_profile": "Abrir Seu perfil",
+        "settings_security": "Abrir Login e segurança"
+      },
+      "open_record": {
+        "broadcast": "Abrir o disparo",
+        "automation": "Abrir a automação",
+        "automation_logs": "Ver os registros da automação",
+        "flow": "Abrir o fluxo",
+        "flow_runs": "Ver as execuções do fluxo"
+      },
+      "apply_filter": {
+        "inbox_unassigned": "Ver conversas sem responsável",
+        "inbox_mine": "Ver minhas conversas",
+        "inbox_board": "Ver as conversas da equipe"
+      },
+      "open_form_preset": {
+        "automation_welcome": "Criar automação de boas-vindas",
+        "automation_out_of_office": "Criar automação de fora do expediente",
+        "automation_lead_qualifier": "Criar automação de qualificação de leads",
+        "automation_follow_up": "Criar automação de lembrete de follow-up",
+        "automation_reengagement": "Criar automação de reengajamento"
+      },
+      "highlight": {
+        "broadcasts_new": "Mostrar o botão de novo disparo",
+        "automations_new": "Mostrar o botão de nova automação",
+        "flows_new": "Mostrar o botão de novo fluxo",
+        "contacts_import": "Mostrar o botão de importar",
+        "templates_new": "Mostrar o botão de novo template",
+        "templates_sync": "Mostrar o botão de sincronizar",
+        "channels_diagnose": "Mostrar o teste de conexão",
+        "channels_qr_new": "Mostrar o botão de nova instância"
+      }
     }
   }
 }

@@ -81,7 +81,6 @@ import {
   stripActionMarkers,
   type AssistantAction,
 } from '../screen/actions';
-import { IMPLEMENTED_ASSISTANT_FEATURES } from '../features';
 import { parseScreenContext, type ScreenContext } from '../screen/catalog';
 import { knownToolName, type NotCoveredReason } from '../telemetry';
 import { MAX_MESSAGES_PER_THREAD } from '../thread-store';
@@ -680,12 +679,9 @@ export async function runAssistantEval(
     planCode: input.planCode,
     locale: opts.locale,
     notCoveredText: opts.notCoveredText,
-    // A chave pode estar em `on` antes de haver painel que desenhe botões:
-    // até lá, só mede com eles quem pede.
+    // Como no widget: só o painel novo desenha botões.
     actions:
-      input.actions ??
-      (config.features.actions &&
-        IMPLEMENTED_ASSISTANT_FEATURES.includes('actions')),
+      input.actions ?? (config.features.actions && config.features.ui_v2),
   };
   const results: EvalCaseResult[] = [];
   let stopped: EvalStopReason | null = null;

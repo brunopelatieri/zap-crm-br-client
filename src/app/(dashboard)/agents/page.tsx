@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import { useTranslations } from 'next-intl';
 import {
   Bot,
@@ -19,13 +20,25 @@ import { AiConfig } from '@/components/settings/ai-config';
 import { useAuth } from '@/hooks/use-auth';
 import { canEditSettings } from '@/lib/auth/roles';
 
-type Tab = 'playground' | 'setup' | 'tools' | 'tuning' | 'usage';
+const TABS = ['playground', 'setup', 'tools', 'tuning', 'usage'] as const;
+type Tab = (typeof TABS)[number];
+/** Só de admin para cima. */
+const ADMIN_TABS: readonly Tab[] = ['tools', 'tuning', 'usage'];
 
 export default function AgentsPage() {
   const t = useTranslations('Agents.page');
   const { accountRole } = useAuth();
   const canViewUsage = accountRole ? canEditSettings(accountRole) : false;
-  const [tab, setTab] = useState<Tab>('playground');
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  // `?tab=` manda (SPEC 093 F5). Sem ele, ou com aba que o papel não vê, vale
+  // a aba de chegada, decidida abaixo.
+  const [landing, setLanding] = useState<Tab>('playground');
+  const asked = TABS.find((name) => name === searchParams.get('tab'));
+  const tab =
+    asked && (canViewUsage || !ADMIN_TABS.includes(asked)) ? asked : landing;
+  const setTab = (next: Tab) =>
+    router.replace(`/agents?tab=${next}`, { scroll: false });
   const [decided, setDecided] = useState(false);
   // SPEC 089 D-20: false = the plan does not include `ai_enabled`.
   const [featureInPlan, setFeatureInPlan] = useState(true);
@@ -39,10 +52,10 @@ export default function AgentsPage() {
         const data = await res.json().catch(() => ({}));
         if (!cancelled) {
           setFeatureInPlan(data?.feature_in_plan !== false);
-          setTab(data?.configured ? 'playground' : 'setup');
+          setLanding(data?.configured ? 'playground' : 'setup');
         }
       } catch {
-        if (!cancelled) setTab('setup');
+        if (!cancelled) setLanding('setup');
       } finally {
         if (!cancelled) setDecided(true);
       }

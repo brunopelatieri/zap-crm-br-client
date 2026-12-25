@@ -7,6 +7,10 @@ import { useAuth } from '@/hooks/use-auth';
 import { toast } from 'sonner';
 import { Loader2 } from 'lucide-react';
 import { MessageTemplate } from '@/types';
+import {
+  useScreenContext,
+  useUnsavedChanges,
+} from '@/components/assistant/screen-context';
 import { Step0ChooseChannel } from '@/components/broadcasts/step0-choose-channel';
 import { Step1ChooseTemplate } from '@/components/broadcasts/step1-choose-template';
 import { Step2SelectAudience } from '@/components/broadcasts/step2-select-audience';
@@ -323,6 +327,23 @@ export function BroadcastWizard({
   // template novo — `template` (não `draft.templateMissing`) é quem
   // decide se o banner ainda aparece.
   const showTemplateMissingWarning = Boolean(openDraft?.templateMissing);
+
+  // Na criação não há com o que comparar: escolheu algo, há o que perder.
+  useUnsavedChanges(
+    mode === 'edit'
+      ? isDirty
+      : template !== null || name.trim() !== '' || audience.type !== 'all'
+  );
+  useScreenContext({
+    module: 'broadcast',
+    facts: {
+      mode,
+      step: currentStepKey,
+      blocked_qr_only: broadcastBlocked,
+      template_missing: showTemplateMissingWarning,
+    },
+    refs: { broadcast_id: targetBroadcastId },
+  });
 
   // ── Teste A/B (SPEC 044 §6.6) ──────────────────────────────────
   // O segundo template tem os PRÓPRIOS placeholders e a própria mídia
