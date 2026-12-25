@@ -67,6 +67,12 @@ import {
   type Vote,
 } from '@/lib/platform/assistant/widget/feedback';
 import { markdownToPlainText } from '@/lib/platform/assistant/widget/plain-text';
+import {
+  PRIVACY_SEEN_KEY,
+  privacyIsUnseen,
+  privacySeenValue,
+  type PrivacyTopics,
+} from '@/lib/platform/assistant/widget/privacy';
 
 import { useAssistantWidget } from './assistant-provider';
 import { AssistantComposer } from './composer';
@@ -79,17 +85,18 @@ import { currentScreen, useScreenRegistry } from './screen-context';
 import { AssistantThread } from './thread';
 import { AssistantThreadList } from './thread-list';
 
-const PRIVACY_SEEN_KEY = 'zap-assistant-privacy-seen';
-
 type Confirming = 'delete' | 'escalate' | null;
 
 function codeOf(err: unknown): AssistantErrorCode {
   return err instanceof AssistantRequestError ? err.code : 'generic';
 }
 
-function privacyUnseen(): boolean {
+function privacyUnseen(topics: PrivacyTopics): boolean {
   try {
-    return !window.localStorage.getItem(PRIVACY_SEEN_KEY);
+    return privacyIsUnseen(
+      window.localStorage.getItem(PRIVACY_SEEN_KEY),
+      topics
+    );
   } catch {
     return true;
   }
@@ -118,7 +125,9 @@ export default function AssistantPanelV2({
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState<Confirming>(null);
   // Só roda no navegador: o painel nasce do clique no botão.
-  const [showPrivacy, setShowPrivacy] = useState(privacyUnseen);
+  const [showPrivacy, setShowPrivacy] = useState(() =>
+    privacyUnseen({ feedback, screen: screenContext })
+  );
 
   const runtimeRef = useRef<AssistantRuntime | null>(null);
   const sendingRef = useRef(false);
@@ -336,7 +345,13 @@ export default function AssistantPanelV2({
   const dismissPrivacy = () => {
     setShowPrivacy(false);
     try {
-      window.localStorage.setItem(PRIVACY_SEEN_KEY, '1');
+      window.localStorage.setItem(
+        PRIVACY_SEEN_KEY,
+        privacySeenValue(window.localStorage.getItem(PRIVACY_SEEN_KEY), {
+          feedback,
+          screen: screenContext,
+        })
+      );
     } catch {
       // Armazenamento bloqueado: o aviso volta na próxima abertura.
     }
@@ -453,7 +468,11 @@ export default function AssistantPanelV2({
                 announcement={announcement}
               >
                 {showPrivacy ? (
-                  <PrivacyNotice onDismiss={dismissPrivacy} />
+                  <PrivacyNotice
+                    onDismiss={dismissPrivacy}
+                    feedback={feedback}
+                    screen={screenContext}
+                  />
                 ) : null}
               </AssistantThread>
 

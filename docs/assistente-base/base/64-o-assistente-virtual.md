@@ -6,7 +6,14 @@ O Assistente é um ajudante virtual dentro do painel. Ele responde perguntas sob
 
 ## Onde fica o botão do Assistente
 
-O botão do Assistente é um ícone de brilho (estrelinhas) na barra do topo do painel, com o nome "Assistente" ao passar o mouse. Clique nele para abrir o painel lateral à direita. Digite em "Digite sua pergunta…" e clique em "Enviar" ou aperte Enter; Shift e Enter juntos pulam linha. Enquanto a resposta vem, aparece "Pensando…". Abaixo da resposta, "Fontes" mostra os guias usados. A resposta chega como texto simples. Cada mensagem aceita até 2.000 caracteres. Também chamam o Assistente de chat de ajuda, robô de suporte e ajuda do sistema.
+O botão do Assistente é um ícone de brilho (estrelinhas) na barra do topo do painel, com o nome "Assistente" ao passar o mouse. Clique nele para abrir o painel lateral à direita. Digite em "Digite sua pergunta…" e clique em "Enviar" ou aperte Enter; Shift e Enter juntos pulam linha. Enquanto a resposta vem, aparece um indicador como "Pensando…" ou "Consultando os guias…". Abaixo da resposta, "Fontes" mostra os guias usados; um número entre colchetes no texto, como [1], leva à fonte correspondente. Cada mensagem aceita até 2.000 caracteres. Também chamam o Assistente de chat de ajuda, robô de suporte e ajuda do sistema.
+
+## O que dá para fazer com uma resposta do Assistente
+
+Em cada resposta há o botão "Copiar", que leva o texto sem formatação. Enquanto a resposta está sendo escrita, "Parar" interrompe a escrita na tela; a resposta completa continua sendo gerada e fica em "Ver resposta completa". Se der erro, use "Tentar de novo". Conforme o que a plataforma habilitar, também podem aparecer:
+
+- os botões 👍 e 👎 para avaliar a resposta, com motivo e comentário opcionais no 👎;
+- botões que abrem uma tela do ZAP CRM BR ou mostram onde fica um item da tela. Nada é criado, enviado ou gravado sem você salvar.
 
 ## Quem pode usar o Assistente
 
@@ -40,7 +47,10 @@ O Assistente lê somente a sua própria conta, e apenas para ajudar no problema 
 - o estado dos canais de WhatsApp;
 - a situação dos modelos de mensagem, incluindo o motivo de rejeição;
 - agendamentos atrasados e automações por horário;
-- falhas recentes de disparos e de automações (últimos 30 dias).
+- falhas recentes de disparos e de automações (últimos 30 dias);
+- a situação dos fluxos e as execuções que falharam.
+
+Conforme o que a plataforma habilitar, ele também recebe qual tela você tem aberta, com situações e contagens, sem nomes, telefones nem texto de mensagens.
 
 Peça de forma direta, por exemplo: "por que meu disparo agendado não saiu?".
 
@@ -60,7 +70,7 @@ Além dos limites por pessoa, o plano tem uma cota de mensagens por mês, dividi
 
 ## Conversa cheia, nova conversa e histórico
 
-Cada conversa com o Assistente tem tamanho máximo, de até 20 perguntas e respostas. Quando enche, aparece "Esta conversa está cheia. Comece uma nova." Clique em "Nova conversa" para recomeçar; use também quando mudar de assunto, para a resposta não se confundir. Ao abrir o painel, ele retoma a conversa mais recente. Não existe lista de conversas antigas no painel. O Assistente considera só as últimas mensagens, então repita os detalhes importantes se a conversa for longa.
+Cada conversa com o Assistente tem tamanho máximo, de até 20 perguntas e respostas. Quando enche, aparece "Esta conversa está cheia. Comece uma nova." Clique em "Nova conversa" para recomeçar; use também quando mudar de assunto, para a resposta não se confundir. Ao abrir o painel, ele retoma a conversa mais recente. Em "Conversas", embaixo do campo de texto, dá para abrir ou apagar as conversas anteriores, até as 20 mais recentes. O Assistente considera só as últimas mensagens, então repita os detalhes importantes se a conversa for longa.
 
 ## Como apagar uma conversa do Assistente
 
@@ -68,11 +78,11 @@ Cada conversa com o Assistente tem tamanho máximo, de até 20 perguntas e respo
 2. Clique em "Apagar esta conversa", embaixo do campo de texto.
 3. Confirme em "Confirmar".
 
-A exclusão não tem como desfazer e aparece "Conversa apagada." Se a conversa já foi enviada ao suporte, o aviso diz que o resumo já enviado não é apagado. O botão apaga só a conversa aberta. As demais são apagadas automaticamente depois do período de guarda. Apagar a conversa não devolve mensagens da cota.
+A exclusão não tem como desfazer e aparece "Conversa apagada." Se a conversa já foi enviada ao suporte, o aviso diz que o resumo já enviado não é apagado. O botão apaga só a conversa aberta; para apagar outra, use a lista em "Conversas". As que você não apagar somem depois do período de guarda. Apagar a conversa não devolve mensagens da cota.
 
 ## Privacidade e quanto tempo as conversas ficam guardadas
 
-Segundo o aviso do próprio painel, as conversas com o Assistente ficam guardadas por 90 dias para a equipe do produto melhorar as respostas. Uma conversa encaminhada ao suporte e ainda em aberto, em que você continue escrevendo, pode ficar até 180 dias. Dados pessoais reconhecidos, como e-mail, telefone, CPF e CNPJ, são ocultados antes de ir ao provedor de inteligência artificial. Não digite senhas, chaves de acesso, dados de cartão nem dados de clientes finais. O aviso aparece na primeira abertura, com o botão "Entendi", e pode ser revisto em "Privacidade". Para pedidos sobre seus dados pessoais, fale com o suporte.
+Segundo o aviso do próprio painel, as conversas com o Assistente ficam guardadas por 90 dias para a equipe do produto melhorar as respostas. Uma conversa encaminhada ao suporte e ainda em aberto, em que você continue escrevendo, pode ficar até 180 dias. Dados pessoais reconhecidos, como e-mail, telefone, CPF e CNPJ, são ocultados antes de ir ao provedor de inteligência artificial. A equipe pode copiar perguntas e respostas que revisou, sem identificar a conta, para testar a qualidade do Assistente; essas cópias podem ser guardadas por mais de 90 dias. Quando há avaliação com 👍 e 👎, o voto, o motivo e o comentário ficam com a conversa; ao apagar a conversa, só o voto, sem texto, fica nas estatísticas por até 13 meses. Não digite senhas, chaves de acesso, dados de cartão nem dados de clientes finais. O aviso aparece na primeira abertura, com o botão "Entendi", e pode ser revisto em "Privacidade". Para pedidos sobre seus dados pessoais, fale com o suporte.
 
 ## Falar com o suporte pelo Assistente
 

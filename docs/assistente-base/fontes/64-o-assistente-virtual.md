@@ -14,6 +14,12 @@ Etiquetas sugeridas: assistente, ajuda, suporte, privacidade, limites
 - Retenção: 90 dias (aviso `Assistant.privacyNotice`); resumo aberto até 180, resolvido +90 (`121_...sql`); uso 13 meses.
 - Exclusão: `api/assistant/threads/[id]/route.ts` (mantém a escalada).
 
+## Atualização de 2026-12-25 (SPEC 093 F7)
+
+- Painel novo (`assistant-panel-v2.tsx`): lista "Conversas", "Copiar", "Parar", "Ver resposta completa", "Tentar de novo", resposta formatada e `[n]`. Os itens acima sobre "sem lista de conversas" valem só para o painel antigo, com `ui_v2` desligada.
+- Voto, contexto da tela e botões: publicados com as chaves em `off`; o documento os cita como "conforme o que a plataforma habilitar".
+- Aviso de privacidade: `Assistant.privacyNotice`, `privacyNoticeFeedback` e `privacyNoticeScreen`, pendentes de revisão jurídica (PD-3).
+
 ## Pendências do mantenedor
 
 - Prazo/horário de resposta do suporte após encaminhamento; canal fora do assistente.
