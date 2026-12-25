@@ -475,6 +475,21 @@ O que o código faz diferente do texto acima, e por quê.
 30. **Teto de 2.000 respostas por arquivo** (`truncated`). A segunda máscara não conhece o nome do usuário: nome próprio digitado na resposta ideal pode sair.
 31. **F3 depois da F2 na `main`.** O avaliador usa o formato do painel novo (`resolveOutputFormat` com as chaves em vigor): numera os trechos, limpa as marcas, devolve `sources` citadas por caso e `run.format`. A exportação tira as marcas `[n]` da resposta e da resposta ideal; o Markdown fica.
 
+**F2, metade de interface (2026-12-25).**
+
+32. **A lógica do widget ficou em `src/lib/platform/assistant/widget/`** (estado da conversa, fontes e citações, texto simples), com teste; a leitura do stream é `streamAssistantMessage`, em `use-assistant.ts`, sobre o analisador de `stream-protocol.ts`. `runtime.tsx` só traduz o estado para o `assistant-ui`.
+33. **O painel pede `Accept: text/event-stream` sempre** e decide pelo `Content-Type` da resposta: o JSON vira um `done`, pelo mesmo caminho.
+34. **Copiar é botão do projeto, não `ActionBarPrimitive.Copy`**: a primitiva copiaria o Markdown cru e os `[n]`. **A lista de conversas também é do projeto**, sobre as rotas de fios, sem o adaptador de lista do pacote (experimental).
+35. **"Parar" (E-6) congela o desenho.** Quando o turno termina, se o congelado é o começo do texto gravado, aparece **Ver resposta completa**; se o servidor o trocou, o gravado vale na hora (E-5). O envio fica bloqueado até o turno terminar, para não haver dois turnos no mesmo fio.
+36. **"Tentar de novo" só em `generic`, `provider_failed`, `unavailable` e `rate_limited`**; nos demais o texto volta ao campo. Stream que acaba sem `done` nem `error` é um código só do widget (`connection_lost`): o turno pode ter sido gravado, então o botão é **Recarregar conversa** (em conversa nova, abre a lista).
+37. **Markdown:** título vira parágrafo comum (sem se colar ao texto vizinho), bloco de código vira código em linha, e tabela fica como texto porque não há `remark-gfm`.
+38. **O painel novo fica montado depois da primeira abertura** (fechar não perde a resposta) e, se o pedaço sob demanda não carregar, abre o painel atual. No celular ocupa a largura toda; o painel atual não mudou.
+39. **O console (aba Conversas) ainda não usa o renderizador de Markdown** (§5.5): fica para depois, fora desta metade.
+40. **Só `http(s)` absoluto vira link**; o resto (`mailto:`, `tel:`, caminho relativo) aparece como texto, porque a trava do servidor não vê esses endereços (item 19). Copiar segue a tela.
+41. **Na confirmação de apagar, o foco nasce em Cancelar**, para um Enter a mais não apagar.
+42. **A tela foi conferida com a API simulada** (página temporária, fora do repositório): o worktree não tem as variáveis de ambiente, e o roteiro com o servidor real fica no roteiro manual.
+
+
 ---
 
 ## 6. Segurança e LGPD

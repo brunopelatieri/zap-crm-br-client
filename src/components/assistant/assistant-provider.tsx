@@ -77,12 +77,10 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   );
 }
 
-export function useAssistantContext(): AssistantContextValue {
+export function useAssistantWidget(): AssistantContextValue {
   const ctx = useContext(AssistantContext);
   if (!ctx) {
-    throw new Error(
-      'useAssistantContext must be used within AssistantProvider'
-    );
+    throw new Error('useAssistantWidget must be used within AssistantProvider');
   }
   return ctx;
 }

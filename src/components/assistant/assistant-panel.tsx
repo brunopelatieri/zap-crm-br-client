@@ -25,7 +25,7 @@ import {
   type AssistantMessageView,
 } from '@/hooks/use-assistant';
 
-import { useAssistantContext } from './assistant-provider';
+import { useAssistantWidget } from './assistant-provider';
 import { MessageList } from './message-list';
 import { PrivacyNotice } from './privacy-notice';
 
@@ -47,7 +47,7 @@ export function AssistantPanel({
   onOpenChange: (open: boolean) => void;
 }) {
   const t = useTranslations('Assistant');
-  const { availability, setQuota, markUnavailable } = useAssistantContext();
+  const { availability, setQuota, markUnavailable } = useAssistantWidget();
   // Ref (não estado): marcar 'carregado' não pode re-rodar o efeito e
   // descartar a carga em andamento.
   const loadedRef = useRef(false);
