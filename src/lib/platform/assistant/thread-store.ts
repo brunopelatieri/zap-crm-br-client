@@ -164,6 +164,11 @@ interface MessageRow {
  * Mensagens user/assistant do fio, mais antigas primeiro (as `tool` não
  * saem). O fio tem de ter sido conferido com `getThread` antes; o filtro
  * por conta repete a defesa.
+ *
+ * Pergunta e resposta saem da mesma transação (RPC) com o MESMO
+ * `created_at`, e o `id` é sorteado: o empate é desfeito pelo `role`. A
+ * consulta vai do mais novo ao mais antigo, por isso aqui `assistant` vem
+ * antes de `user`; o `reverse` devolve pergunta → resposta.
  */
 export async function listMessages(
   db: Db,
@@ -178,6 +183,7 @@ export async function listMessages(
     .eq('account_id', owner.accountId)
     .in('role', ['user', 'assistant'])
     .order('created_at', { ascending: false })
+    .order('role', { ascending: true })
     .order('id', { ascending: false })
     .limit(Math.max(1, limit));
   if (error) throw error;

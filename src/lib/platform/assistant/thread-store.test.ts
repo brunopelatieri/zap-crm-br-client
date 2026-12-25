@@ -130,6 +130,49 @@ describe('mensagens', () => {
     expect(await countMessages(db, ownerA1, T_A_U1)).toBe(3);
   });
 
+  // D-1: a RPC grava pergunta e resposta na mesma transação, com o mesmo
+  // `created_at`; o `id` é sorteado e aqui favorece a resposta.
+  function tiedTurns(): Record<string, Row[]> {
+    const msg = (id: string, role: string, content: string, s: number) => ({
+      id,
+      thread_id: T_A_U1,
+      account_id: A,
+      role,
+      content,
+      sources: [],
+      created_at: `2026-12-25T10:00:0${s}Z`,
+    });
+    return {
+      platform_assistant_messages: [
+        msg('f-p1', 'user', 'pergunta 1', 1),
+        msg('0-r1', 'assistant', 'resposta 1', 1),
+        msg('0-p2', 'user', 'pergunta 2', 2),
+        msg('f-r2', 'assistant', 'resposta 2', 2),
+        msg('e-p3', 'user', 'pergunta 3', 3),
+        msg('1-r3', 'assistant', 'resposta 3', 3),
+      ],
+    };
+  }
+
+  it('D-1: pergunta antes da resposta com o mesmo created_at', async () => {
+    const { db } = assistantFakeDb(tiedTurns());
+    const msgs = await listMessages(db, ownerA1, T_A_U1);
+    expect(msgs.map((m) => m.content)).toEqual([
+      'pergunta 1',
+      'resposta 1',
+      'pergunta 2',
+      'resposta 2',
+      'pergunta 3',
+      'resposta 3',
+    ]);
+  });
+
+  it('D-1: o corte do limite cai entre turnos, não no meio de um', async () => {
+    const { db } = assistantFakeDb(tiedTurns());
+    const msgs = await listMessages(db, ownerA1, T_A_U1, 2);
+    expect(msgs.map((m) => m.content)).toEqual(['pergunta 3', 'resposta 3']);
+  });
+
   it('histórico no formato do motor', async () => {
     const { db } = assistantFakeDb(seed());
     expect(await loadHistory(db, ownerA1, T_A_U1)).toEqual([

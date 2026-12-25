@@ -217,6 +217,9 @@ export async function getAssistantThread(
     .select('id, role, content, sources, tool_calls, created_at')
     .eq('thread_id', input.id)
     .order('created_at', { ascending: true })
+    // Pergunta e resposta têm o mesmo `created_at`: `user` antes de
+    // `assistant` (ver `listMessages` em `thread-store.ts`).
+    .order('role', { ascending: false })
     .limit(THREAD_MESSAGES_LIMIT);
   if (msgErr) {
     return fail(500, 'internal_error', 'Failed to load the messages');

@@ -188,6 +188,7 @@ Código em `be5577b`, banco `vn`, modelo `deepseek/deepseek-v4.1-flash` (OpenRou
 - Observado: as duas linhas têm o mesmo `created_at` e a ordem sai do UUID sorteado. No `vn`, **17 de 34 turnos** voltam invertidos. O widget mostrou a resposta acima da pergunta.
 - Efeito: tela errada ao reabrir a conversa e histórico fora de ordem enviado ao modelo nas conversas com mais de um turno.
 - Arquivos prováveis: `record_platform_assistant_turn` (usa o `DEFAULT now()` nas duas inserções) e `listMessages` em `src/lib/platform/assistant/thread-store.ts`.
+- **Corrigido no código em 2026-12-25, falta publicar:** a leitura desempata o `created_at` pelo `role` (`listMessages` e `getAssistantThread` do console). Sem migração, vale também para as linhas já gravadas: no `vn`, por `SELECT`, 17 de 34 turnos invertidos na ordem antiga e 0 na nova.
 
 **D-2. Taxa de substituição acima do critério.**
 

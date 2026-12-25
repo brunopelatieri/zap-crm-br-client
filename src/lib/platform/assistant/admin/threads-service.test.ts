@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 
+import { assistantFakeDb } from '../test-fake-db';
 import { consoleAdminCtx } from './context';
 import { makeFakeDb, type RecordedOp } from './test-support';
 import {
@@ -157,5 +158,36 @@ describe('getAssistantThread', () => {
     expect(typeof r.data.messages[0].content).toBe('string');
     expect(r.data.messages[0].sources).toEqual([]);
     expect(r.data.messages[1].content).toBe('');
+  });
+
+  it('D-1: pergunta antes da resposta com o mesmo created_at', async () => {
+    const msg = (id: string, role: string, content: string, s: number) => ({
+      id,
+      thread_id: TID,
+      role,
+      content,
+      created_at: `2026-12-25T10:00:0${s}Z`,
+    });
+    // A ordem das linhas semeadas é a invertida: sem desempate, ela vaza.
+    const { db } = assistantFakeDb({
+      platform_assistant_threads: [
+        { id: TID, account_id: 'a', user_id: 'u', status: 'open' },
+      ],
+      platform_assistant_messages: [
+        msg('m2', 'assistant', 'resposta 1', 1),
+        msg('m1', 'user', 'pergunta 1', 1),
+        msg('m4', 'assistant', 'resposta 2', 2),
+        msg('m3', 'user', 'pergunta 2', 2),
+      ],
+    });
+    const r = await getAssistantThread(consoleAdminCtx(db, OWNER), { id: TID });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.data.messages.map((m) => m.content)).toEqual([
+      'pergunta 1',
+      'resposta 1',
+      'pergunta 2',
+      'resposta 2',
+    ]);
   });
 });
