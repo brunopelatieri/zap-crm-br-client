@@ -15,12 +15,29 @@
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 
+import type { ScreenRefs } from '../screen/catalog';
+import type { RecordKind } from '../screen/records';
+
 export interface DiagnosticContext {
   /** Cliente da sessão (RLS). Nunca `supabaseAdmin()`. */
   db: SupabaseClient;
   /** Conta da sessão. */
   accountId: string;
   now: Date;
+  /**
+   * O registro aberto na tela (SPEC 093 E-11). Veio do navegador: só serve de
+   * filtro, sempre ao lado de `account_id`. De outra conta = nada achado.
+   */
+  refs?: ScreenRefs;
+  /** Apelido para `open_record` (E-12); ausente com as ações desligadas. */
+  aliasFor?: (kind: RecordKind, id: string) => string | null;
+}
+
+/** `{ record: 'b1' }`, ou nada quando não há apelido a dar. */
+export function recordField(alias: string | null | undefined): {
+  record?: string;
+} {
+  return alias ? { record: alias } : {};
 }
 
 export type DiagnosticResult = Record<string, unknown>;

@@ -278,6 +278,8 @@ console.log(r.status, await r.json());
 | 15.2 | Rodar sem `confirm: true`                                    | `400 confirmation_required`, nada gasto                                                                   |
 | 15.3 | Olhar a aba **Conversas** e a cota da conta de teste         | Nenhuma conversa nova, nenhum e-mail de suporte, cota igual                                               |
 | 15.4 | Olhar a aba **Uso** e a aba **Qualidade**                    | Uso: tokens em "(sem conta: avaliador ou conta excluída)". Qualidade: os casos **não** entram             |
+| 15.5 | Acrescentar `actions: true` ao corpo e, num caso, `screen: { module: 'broadcast', route: '/broadcasts/[id]', facts: { status: 'failed', failed: 37, total: 120 } }` | `200`; `run.actions` verdadeiro; a resposta considera a tela; `actions` do caso traz até dois botões e o texto não mostra `[[ACTION` |
+| 15.6 | O mesmo com `module: 'inexistente'`                          | `400 bad_request`, nada gasto                                                                             |
 
 
 ## Resultado da execução em produção (2026-12-25)
@@ -381,6 +383,31 @@ Precisa do código publicado (ou do `next dev`), do login como `owner` ou `admin
 | F2-13 | Só teclado: abrir, perguntar, copiar, abrir a lista, fechar com Esc | Tudo alcançável; Esc fecha o painel (não "para" a resposta) |
 | F2-14 | Leitor de tela | A resposta é anunciada uma vez, quando termina |
 | F2-15 | Tema escuro e largura de celular (375 px) | Legível; o painel ocupa a largura toda no celular; nada rola na horizontal |
+
+### Resultado em produção (2026-12-25, painel novo)
+
+Imagem com o código de `8f5d432`, conta de teste oficial (`admin`), prompt do console colado (`prompt-sistema.txt`), chaves `streaming`, `ui_v2`, `markdown` e `citations` em `on`.
+
+| Passo | Veredito | Evidência |
+| ----- | -------- | --------- |
+| F2-1, F2-2 com a chave desligada | não executado | `ui_v2` está fixada em `on` na stack |
+| F2-2, F2-3 | passou | Os 2 pedaços de JavaScript do painel só foram baixados ao abrir; a última conversa apareceu |
+| F2-4 | passou | "Pensando…" → "Consultando os guias…" → "Escrevendo a resposta…"; primeiro texto em 4,4 s, fim em 5,8 s; foco de volta ao campo |
+| F2-5 | passou | Listas formatadas, sem `**`, `#`, imagem ou tabela; reabrir mostrou o mesmo texto e as mesmas fontes |
+| F2-6 | passou | Clicar em `[3]` levou o foco à linha "3. Guia › Seção" |
+| F2-7 | passou | Texto copiado sem marcação e sem `[n]` |
+| F2-8 | passou | Fechado 2 s depois do envio; ao reabrir, resposta completa e contador −1 |
+| F2-9 | passou | **Parar** congelou o texto; depois "A resposta completa já está salva" e **Ver resposta completa**. O bloqueio do envio não foi conferido |
+| F2-10 | passou | Lista de 20; troca de conversa; a conversa de teste apagada não voltou após recarregar |
+| F2-11 | passou | As duas ações pedem confirmação; canceladas |
+| F2-12 | passou | Pedido bloqueado por um script na página: erro com **Tentar de novo**, contador igual; a nova tentativa respondeu |
+| F2-13 | passou em parte | `Esc` fecha e devolve o foco ao botão, `Enter` reabre, controles alcançáveis; o `Tab` não foi percorrido um a um |
+| F2-14 | não executado | Sem leitor de tela; existe a região `aria-live="polite"` com "Resposta do assistente: …" |
+| F2-15 | passou | 375 px: painel na largura toda, sem rolagem horizontal; tema escuro legível |
+| §10.3 e §10.4 | passou | Fontes voltam com número e seção; a segunda pergunta citou o guia do assunto dela |
+| §10.5 e §10.6 | não executado | O encaminhamento foi cancelado; o prompt da F2 depende da medição do §9 |
+
+**Observações.** Das 4 respostas do painel novo, uma veio sem nenhum `[n]` (as fontes saíram no formato antigo) e outra citou só no último parágrafo. O pedido foi com `Accept: text/event-stream` e a resposta em `text/event-stream`. Os 4 turnos com stream não tiveram substituição (amostra pequena: a taxa do §6 não foi medida).
 
 ## F3 (widget): botões de voto e Markdown no console
 

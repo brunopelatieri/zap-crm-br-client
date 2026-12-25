@@ -15,6 +15,7 @@ import { assistantFakeDb, type Row } from '../test-fake-db';
 import { getRecentAutomationFailures } from './automation-failures';
 import { getRecentBroadcastFailures } from './broadcast-failures';
 import { getChannelsStatus } from './channels';
+import { getFlowStatus } from './flows';
 import { getPlanAndUsage } from './plan-and-usage';
 import { getSchedulerStatus } from './scheduler';
 import { getTemplatesStatus } from './templates';
@@ -39,6 +40,8 @@ function seed(): Record<string, Row[]> {
     broadcast_recipients: [],
     automations: [],
     automation_logs: [],
+    flows: [],
+    flow_runs: [],
   };
   for (const acct of [A, B]) {
     const tag = acct === A ? 'A' : 'B';
@@ -141,6 +144,46 @@ function seed(): Record<string, Row[]> {
       steps_executed: [{ body: PII }],
       created_at: ago(30),
     });
+    rows.flows.push(
+      {
+        id: `flow-${tag}`,
+        account_id: acct,
+        name: `Triagem ${tag}`,
+        status: 'active',
+        trigger_type: 'keyword',
+        trigger_config: { keywords: [PII] },
+        channel_id: `ch-${tag}`,
+        execution_count: 4,
+        last_executed_at: ago(15),
+        updated_at: ago(20),
+      },
+      {
+        id: `flow-draft-${tag}`,
+        account_id: acct,
+        name: `Rascunho ${tag}`,
+        status: 'draft',
+        trigger_type: 'manual',
+        channel_id: null,
+        execution_count: 0,
+        last_executed_at: null,
+        updated_at: ago(10),
+      }
+    );
+    for (const [status, end_reason, min] of [
+      ['completed', 'end_node', 15],
+      ['failed', 'send_text_failed', 40],
+      ['failed', `Falhou para ${PII}`, 50],
+    ] as const) {
+      rows.flow_runs.push({
+        flow_id: `flow-${tag}`,
+        account_id: acct,
+        contact_id: `contact-${tag}`,
+        status,
+        end_reason,
+        vars: { resposta: PII },
+        started_at: ago(min),
+      });
+    }
   }
   return rows;
 }
@@ -151,7 +194,7 @@ function expectClean(result: unknown) {
   expect(json).not.toMatch(/98765|987654321/);
   expect(json).not.toContain(EMAIL);
   expect(json).not.toMatch(/529\.982|52998224725/);
-  expect(json).not.toMatch(/contact-|ch-A|ch-B|bc-|auto-A|auto-B/);
+  expect(json).not.toMatch(/contact-|ch-A|ch-B|bc-|auto-A|auto-B|flow-/);
   expect(json).not.toMatch(/\bB\b"|_B"| B"/);
 }
 
@@ -263,6 +306,123 @@ describe('get_recent_automation_failures', () => {
     });
     expectClean(out);
     expectScopedToA();
+  });
+});
+
+describe('get_flow_status', () => {
+  it('situação, ativos e falhas com motivo em código; nunca contato nem respostas', async () => {
+    const out = await getFlowStatus(ctx());
+    expect(out).toMatchObject({
+      total: 2,
+      by_status: { active: 1, draft: 1 },
+      active: [
+        {
+          flow: 'Triagem A',
+          trigger: 'keyword',
+          channels: 'one',
+          runs: 4,
+          minutes_since_last_run: 15,
+        },
+      ],
+      failures: [
+        { flow: 'Triagem A', reason: 'send_text_failed' },
+        { flow: 'Triagem A', reason: 'other' },
+      ],
+    });
+    expect(out).not.toHaveProperty('on_screen');
+    expectClean(out);
+    expectScopedToA();
+  });
+});
+
+describe('registro aberto na tela (SPEC 093 E-11)', () => {
+  const CASES = [
+    [
+      'canal',
+      getChannelsStatus,
+      'channel_id',
+      'ch',
+      { status: 'error', minutes_since_last_seen: 90 },
+    ],
+    [
+      'disparo sem falha, fora da lista',
+      getRecentBroadcastFailures,
+      'broadcast_id',
+      'bc-next',
+      { name: 'Natal A', status: 'scheduled', source: 'dashboard' },
+    ],
+    [
+      'automação',
+      getRecentAutomationFailures,
+      'automation_id',
+      'auto',
+      {
+        automation: 'Boas-vindas A',
+        active: true,
+        trigger: 'time_based',
+        channels: 'all',
+        last_runs: [{ status: 'failed' }],
+      },
+    ],
+    [
+      'fluxo',
+      getFlowStatus,
+      'flow_id',
+      'flow',
+      { flow: 'Triagem A', status: 'active', last_runs: [{}, {}, {}] },
+    ],
+    [
+      'template',
+      getTemplatesStatus,
+      'template_id',
+      'tpl',
+      { name: 'promo_A', status: 'REJECTED', quality: 'RED' },
+    ],
+  ] as const;
+
+  beforeEach(() => {
+    const rows = seed();
+    for (const t of rows.message_templates) {
+      if (t.status !== 'REJECTED') continue;
+      t.id = `tpl-${t.account_id === A ? 'A' : 'B'}`;
+      t.quality_score = 'RED';
+      t.submission_error = `Recusado ${PII}`;
+    }
+    fake = assistantFakeDb(rows);
+  });
+
+  it.each(CASES)('%s: `on_screen` descreve o da conta', async (...c) => {
+    const [, run, key, id, expected] = c;
+    const out = await run({ ...ctx(), refs: { [key]: `${id}-A` } });
+    expect(out.on_screen).toMatchObject(expected);
+    expectClean(out);
+    expect(JSON.stringify(out)).not.toContain('tpl-');
+    expectScopedToA();
+  });
+
+  it.each(CASES)('%s de OUTRA conta = null, nada lido dela', async (...c) => {
+    const [, run, key, id] = c;
+    const out = await run({ ...ctx(), refs: { [key]: `${id}-B` } });
+    expect(out.on_screen).toBeNull();
+    expectClean(out);
+    expectScopedToA();
+    // Nem os destinatários do disparo alheio foram consultados.
+    expect(JSON.stringify(fake.calls)).not.toContain(
+      '"broadcast_id","value":"bc-next-B"'
+    );
+  });
+
+  it('apelido sai no lugar do id, e só quando há quem o dê', async () => {
+    const aliasFor = vi.fn((kind: string) => `${kind}!`);
+    const all = { ...ctx(), aliasFor };
+    const bc = await getRecentBroadcastFailures(all);
+    const au = await getRecentAutomationFailures(all);
+    const fl = await getFlowStatus(all);
+    expect(bc.broadcasts).toMatchObject([{ record: 'broadcast!' }]);
+    expect(au.failures).toMatchObject([{ record: 'automation_logs!' }]);
+    expect(fl.active).toMatchObject([{ record: 'flow!' }]);
+    expect(aliasFor).toHaveBeenCalledWith('broadcast', 'bc-fail-A');
+    for (const out of [bc, au, fl]) expectClean(out);
   });
 });
 

@@ -46,7 +46,7 @@ export function finalStreamEvent(
   return {
     type: 'done',
     thread_id: out.threadId,
-    message: { ...out.message, actions: [] },
+    message: out.message,
     escalated: out.escalated,
     quota: out.quota,
     replaced: out.replaced === true,

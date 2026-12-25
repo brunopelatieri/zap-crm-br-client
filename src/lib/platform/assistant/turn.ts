@@ -70,10 +70,13 @@ import {
 } from './quota';
 import type { AssistantContext } from './session';
 import {
-  assistantFinalizer,
-  createStreamGate,
+  readProposedActions,
   stripActionMarkers,
-} from './stream-gate';
+  type AssistantAction,
+} from './screen/actions';
+import { parseScreenContext } from './screen/catalog';
+import { createRecordRegistry } from './screen/records';
+import { assistantFinalizer, createStreamGate } from './stream-gate';
 import type { AssistantStreamEvent } from './stream-protocol';
 import {
   buildTurnTelemetry,
@@ -90,7 +93,12 @@ import {
   type RecordTurnArgs,
   type RecordTurnResult,
 } from './thread-store';
-import { buildPlatformTools, loadEnabledDiagnostics } from './tools';
+import {
+  buildPlatformTools,
+  loadEnabledDiagnostics,
+  RECORD_DIAGNOSTICS,
+  SCREEN_DIAGNOSTIC,
+} from './tools';
 import type { PlatformDiagnosticTool } from './diagnostic-tools';
 
 /** Tamanho máximo da pergunta (caracteres). */
@@ -115,6 +123,17 @@ export interface PlatformTurnInput {
    * Markdown e citações (`output-format.ts`).
    */
   onEvent?: (event: AssistantStreamEvent) => void;
+  /**
+   * SPEC 093 E-11: `screen` do corpo, CRU. Só é olhado com a chave
+   * `screen_context` ligada, e o que não estiver no catálogo some.
+   */
+  screen?: unknown;
+  /**
+   * SPEC 093 E-12: o cliente desenha botões. Sem isso (o painel de antes da
+   * F5, uma aba velha) nenhuma ação é oferecida ao modelo, ainda que a chave
+   * `actions` esteja ligada: ele anunciaria um botão que não aparece.
+   */
+  acceptsActions?: boolean;
 }
 
 export type PlatformTurnOutcome =
@@ -126,6 +145,7 @@ export type PlatformTurnOutcome =
         role: 'assistant';
         content: string;
         sources: AssistantSource[];
+        actions: AssistantAction[];
       };
       escalated: boolean;
       quota: { used: number | null; limit: number | null };
@@ -341,6 +361,12 @@ async function afterClaim(
     input.onEvent !== undefined
   );
   const citations = format.citations ? createCitationRegistry() : null;
+  const screen = config.features.screen_context
+    ? parseScreenContext(input.screen)
+    : null;
+  const offersActions =
+    config.features.actions && input.acceptsActions === true;
+  const records = offersActions ? createRecordRegistry(screen) : null;
 
   // 4. Mascarar antes de qualquer coisa sair do servidor.
   const question = maskAssistantText(input.message, maskOpts);
@@ -374,7 +400,11 @@ async function afterClaim(
     citations,
     userName: ctx.userName,
     now,
+    refs: screen?.refs,
+    records,
   });
+  // O diagnóstico que lê o registro aberto na tela, se o proprietário o ligou.
+  const itemTool = screen ? SCREEN_DIAGNOSTIC[screen.module] : null;
   const composed = await composePlatformTurn({
     messages,
     context: { planCode: claim.planCode, role: ctx.role, locale: input.locale },
@@ -384,6 +414,13 @@ async function afterClaim(
     toolsEnabled: tools.length > 0,
     markdown: format.markdown,
     citations,
+    screen: screen && {
+      context: screen,
+      itemTool: itemTool && enabled.includes(itemTool) ? itemTool : null,
+    },
+    actions: offersActions
+      ? { records: enabled.some((t) => RECORD_DIAGNOSTICS.includes(t)) }
+      : null,
   });
 
   const agentConfig = toAgentConfig(config);
@@ -453,6 +490,7 @@ async function afterClaim(
       latencyMs: now().getTime() - startedAt,
       firstTextMs: firstTextAt === null ? null : firstTextAt - startedAt,
       streamed: emit !== null,
+      screenModule: screen?.module ?? null,
     });
 
   // 6. Provedor.
@@ -517,8 +555,8 @@ async function afterClaim(
 
   // 7. Coberto ou não.
   const verdict = judgeReply(
-    // O mesmo corte da comporta; sem ela nem citações, o texto de sempre.
-    gate || citations
+    // O mesmo corte da comporta; sem ela, citações nem ações, o de sempre.
+    gate || citations || offersActions
       ? { ...result, text: withoutMarkers(result.text).trim() }
       : result,
     trusted
@@ -528,6 +566,11 @@ async function afterClaim(
     'reason' in verdict
       ? input.notCoveredText
       : maskAssistantText(verdict.text, maskOpts);
+  // Do texto cru: os marcadores já saíram de `answer`.
+  const actions =
+    notCovered || !offersActions
+      ? []
+      : readProposedActions(result.text, { screen, records });
   // Solta o que falta da resposta; o texto fixo vai só no evento final.
   const replaced = gate?.finish(notCovered ? null : answer).replaced;
   // Só os trechos citados; sem nenhuma marca, os títulos recuperados.
@@ -545,6 +588,7 @@ async function afterClaim(
     userText: question,
     assistantText: answer,
     sources,
+    actions,
     toolCalls: (result.toolCalls ?? []).map((c) => ({
       name: c.name.replace(/[^a-z0-9_]/gi, '').slice(0, 64),
       status: c.status,
@@ -621,6 +665,7 @@ async function afterClaim(
       role: 'assistant',
       content: answer,
       sources,
+      actions,
     },
     escalated,
     quota: { used: claim.used, limit: claim.limit },

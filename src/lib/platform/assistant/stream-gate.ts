@@ -29,13 +29,7 @@ import { extractLinks } from '@/lib/ai/output-guard';
 
 import { guardAssistantLinks } from './link-guard';
 import { maskAssistantText, type AssistantMaskOptions } from './mask';
-
-/** Marcador de ação (§5.6): `[[ACTION:nome:argumento]]`, numa linha só. */
-const ACTION_MARKER_RE = /\[\[ACTION:[^\]\n]*\]\]/g;
-
-export function stripActionMarkers(text: string): string {
-  return text.replace(ACTION_MARKER_RE, '');
-}
+import { stripActionMarkers } from './screen/actions';
 
 /**
  * Do texto cru do modelo ao texto que pode sair, ou `null` quando ele não

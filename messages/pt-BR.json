@@ -5211,6 +5211,10 @@
           "get_recent_automation_failures": {
             "label": "Falhas recentes de automação",
             "description": "Contagens e códigos de erro das últimas falhas de automação."
+          },
+          "get_flow_status": {
+            "label": "Fluxos",
+            "description": "Os fluxos por situação, os ativos e as execuções recentes que falharam."
           }
         }
       },
