@@ -11,6 +11,7 @@ Prompt do sistema, base de conhecimento, avaliação e pendências do **Assisten
 | `base/` | 46 documentos da base de conhecimento | **Sim**, aba **Conhecimento** |
 | `manifesto.json` | Ordem, etiquetas e público de cada documento | Usado pelo script |
 | `ferramentas/carregar-base.mjs` | Carga em lote pela API de plataforma | Não |
+| `ferramentas/exportar-casos.mjs` | Baixa em `.jsonl` as respostas aprovadas no console; o arquivo fica **fora** do repositório | Não |
 | [`avaliacao-30-perguntas.md`](./avaliacao-30-perguntas.md) | 30 perguntas essenciais e 11 casos de segurança | Não |
 | [`avaliacao/`](./avaliacao/) | Casos completos por área, conjunto reservado (`reservado.json`) e o registro da última medição do prompt | Não |
 | [`ferramentas/medir/`](./ferramentas/medir/README.md) | Banco de medição do prompt fora do produto e verificador da base (`verificar-base.mjs`) | Não |

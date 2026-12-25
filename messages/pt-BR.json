@@ -4950,6 +4950,7 @@
         "knowledge": "Conhecimento",
         "tools": "Ferramentas",
         "threads": "Conversas",
+        "quality": "Qualidade",
         "usage": "Uso"
       },
       "errors": {
@@ -5241,8 +5242,7 @@
       },
       "threads": {
         "title": "Conversas",
-        "hint": "Somente leitura. Use para melhorar a base de conhecimento e o prompt. As conversas ficam guardadas por 90 dias.",
-        "onlyEscalated": "Só as escaladas",
+        "hint": "A conversa é somente leitura; você pode marcar respostas para exportar. As conversas ficam 90 dias.",
         "empty": "Nenhuma conversa.",
         "loadMore": "Carregar mais",
         "deletedAccount": "(conta excluída)",
@@ -5259,6 +5259,14 @@
           "user": "Usuário",
           "assistant": "Assistente",
           "tool": "Ferramenta"
+        },
+        "filterLabel": "Filtrar conversas",
+        "filters": {
+          "escalated": "Escaladas ao suporte",
+          "all": "Todas",
+          "down": "Com 👎",
+          "not_covered": "Com resposta encaminhada",
+          "approved": "Aprovadas"
         }
       },
       "usage": {
@@ -5275,10 +5283,88 @@
         "colTurns": "Respostas",
         "colTokens": "Tokens",
         "colCost": "Custo",
-        "deletedAccount": "(conta excluída)",
+        "deletedAccount": "(sem conta: avaliador ou conta excluída)",
         "truncated": "Há mais uso do que a tela consegue somar: os totais estão incompletos.",
         "partialCost": "* O provedor não informou o custo de algumas respostas; o valor cobre só as que informou.",
         "timezoneNote": "Os dias seguem America/Sao_Paulo, o mesmo do orçamento diário."
+      },
+      "quality": {
+        "period": "Período",
+        "lastDays": "Últimos {count} dias",
+        "model": "Modelo",
+        "allModels": "Todos os modelos",
+        "promptVersion": "Versão do prompt",
+        "allVersions": "Todas as versões",
+        "summary": "{turns} turnos com medição no período. Nenhum texto de conversa é usado aqui.",
+        "truncated": "Há mais uso do que a tela consegue somar: os números estão incompletos.",
+        "seconds": "{value} s",
+        "upTitle": "Taxa de 👍",
+        "downTitle": "Taxa de 👎",
+        "votesDetail": "{count, plural, one {# voto} other {# votos}} em {total} respostas",
+        "handoffTitle": "Taxa de encaminhamento",
+        "handoffDetail": "{count, plural, one {# resposta encaminhada} other {# respostas encaminhadas}}",
+        "noHitsTitle": "Sem trecho recuperado",
+        "noHitsDetail": "{count, plural, one {# turno} other {# turnos}} sem nenhum trecho da base",
+        "latencyTitle": "Tempo de resposta (mediana)",
+        "latencyDetail": "95% terminam em até {p95}",
+        "firstText": "Primeiro texto: mediana {p50}, 95% em até {p95}",
+        "noStream": "Nenhuma resposta com stream no período.",
+        "replacedTitle": "Trocadas durante o stream",
+        "replacedDetail": "{replaced} de {streamed} respostas com stream",
+        "toolsTitle": "Passos e ferramentas",
+        "toolsDetail": "Por turno: {steps} passos do modelo e {calls} chamadas de ferramenta.",
+        "toolCounts": "{calls} chamadas, {errors} erros",
+        "topDocsTitle": "Documentos mais recuperados",
+        "neverTitle": "Nunca recuperados ({count})",
+        "neverEmpty": "Todo documento ligado foi recuperado ao menos uma vez.",
+        "deletedDocument": "(documento excluído)",
+        "empty": "Nada neste período.",
+        "flaggedTitle": "Respostas para ler",
+        "flaggedHint": "Respostas com 👎 e encaminhadas, da mais nova para a mais antiga. A conversa abre enquanto existir (até 90 dias).",
+        "flaggedEmpty": "Nenhuma resposta com 👎 ou encaminhada.",
+        "flaggedMore": "Mostrando {shown} de {total}.",
+        "downBadge": "👎",
+        "handoffBadge": "Encaminhada",
+        "openThread": "Abrir conversa",
+        "threadGone": "A conversa não existe mais",
+        "voteReasons": {
+          "wrong": "Errada",
+          "incomplete": "Incompleta",
+          "not_understood": "Não entendeu a pergunta",
+          "outdated": "Desatualizada",
+          "other": "Outro motivo"
+        },
+        "handoffReasons": {
+          "handoff": "O modelo pediu o suporte",
+          "step_limit": "Limite de passos",
+          "empty": "Resposta vazia",
+          "link_guard": "Trava de links"
+        },
+        "export": {
+          "title": "Exportar respostas aprovadas",
+          "hint": "Baixa um arquivo .jsonl com toda resposta aprovada cuja conversa ainda existe, mascarada de novo. O período e os filtros acima não valem aqui. Leia o arquivo antes de guardar: ele sai da retenção de 90 dias do produto.",
+          "eval": "Casos de avaliação (.jsonl)",
+          "chat": "Formato de conversa (.jsonl)",
+          "nothing": "Nenhuma resposta aprovada para exportar.",
+          "done": "{count, plural, one {{total} linha exportada.} other {{total} linhas exportadas.}}",
+          "changed": "{count, plural, one {# linha mudou} other {# linhas mudaram}} na segunda máscara: leia com cuidado.",
+          "skipped": "{count, plural, one {# aprovada ficou de fora} other {# aprovadas ficaram de fora}} (sem pergunta ou com texto vazio).",
+          "truncated": "Há mais aprovadas do que cabe num arquivo: saíram só as mais recentes."
+        }
+      },
+      "review": {
+        "votedUp": "Voto 👍",
+        "votedDown": "Voto 👎",
+        "approved": "Aprovar para exportar",
+        "rejected": "Rejeitar",
+        "clear": "Retirar marca",
+        "addIdeal": "Escrever resposta ideal",
+        "idealAnswer": "Resposta ideal (opcional)",
+        "idealHint": "Vai na exportação junto da resposta. É apagada com a conversa.",
+        "idealNeedsVerdict": "Aprove ou rejeite para guardar a resposta ideal.",
+        "saveIdeal": "Salvar resposta ideal",
+        "saved": "Marca gravada.",
+        "removed": "Marca retirada."
       }
     },
     "settings": {

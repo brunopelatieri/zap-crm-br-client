@@ -197,9 +197,21 @@ export class PlatformClient {
     return this.http.call('GET', '/assistant/usage', { query: { days } });
   }
 
+  getAssistantQuality(query: {
+    from?: string;
+    to?: string;
+    model?: string;
+    prompt_version?: string;
+  }): Promise<{ data: unknown }> {
+    return this.http.call('GET', '/assistant/quality', { query });
+  }
+
   listAssistantThreads(query: {
     escalated?: boolean;
     status?: string;
+    rating?: string;
+    outcome?: string;
+    review?: string;
     limit?: number;
     offset?: number;
   }): Promise<{ data: unknown }> {
@@ -208,6 +220,9 @@ export class PlatformClient {
         escalated:
           query.escalated === undefined ? undefined : String(query.escalated),
         status: query.status,
+        rating: query.rating,
+        outcome: query.outcome,
+        review: query.review,
         limit: query.limit,
         offset: query.offset,
       },

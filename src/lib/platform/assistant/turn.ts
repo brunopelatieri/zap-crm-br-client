@@ -197,7 +197,7 @@ function isLimited(
  * O texto que pode ir ao usuário (ainda sem máscara), ou o motivo de a
  * resposta não servir (o fio vai ao suporte).
  */
-function judgeReply(
+export function judgeReply(
   result: Pick<GenerateResult, 'text' | 'handoff' | 'stopReason'>,
   trusted: { systemPrompt: string; userMessages: readonly string[] }
 ): { text: string } | { reason: NotCoveredReason } {

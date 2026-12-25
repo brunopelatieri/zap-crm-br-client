@@ -1,7 +1,8 @@
 // ============================================================
 // GET    /api/assistant/threads/{id}  (owner/admin, sessão, dono do fio)
-//   200 { thread, messages: [{ id, role, content, sources, createdAt }] }
-//   (texto já mascarado). Fio de outro usuário ou conta = 404.
+//   200 { thread, messages: [{ id, role, content, sources, createdAt,
+//   feedback: { rating, reason, comment } | null }] } (texto já mascarado;
+//   a nota é a do próprio dono, SPEC 093). Fio de outro usuário ou conta = 404.
 //
 // DELETE /api/assistant/threads/{id}  (sessão + dono do fio)
 //   Gate MÍNIMO (decisão 9 do controle): apagar a própria conversa vale
@@ -26,7 +27,7 @@ import {
   deleteThread,
   getThread,
   isUuid,
-  listMessages,
+  listMessagesWithFeedback,
 } from '@/lib/platform/assistant/thread-store';
 import { writePlatformAudit } from '@/lib/platform/audit';
 import { supabaseAdmin } from '@/lib/supabase/admin';
@@ -42,7 +43,7 @@ export async function GET(_request: Request, { params }: Ctx) {
     const owner = { accountId: ctx.accountId, userId: ctx.userId };
     const thread = await getThread(admin, owner, id);
     if (!thread) return assistantNotFound();
-    const messages = await listMessages(admin, owner, thread.id);
+    const messages = await listMessagesWithFeedback(admin, owner, thread.id);
     return NextResponse.json({ thread, messages });
   } catch (err) {
     return assistantErrorResponse(err);

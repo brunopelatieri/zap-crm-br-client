@@ -33,6 +33,8 @@ import {
 import { DELETE as deleteDocument } from './knowledge/documents/[id]/route';
 import { POST as postSearch } from './knowledge/search/route';
 import { GET as getThreads } from './threads/route';
+import { GET as getQuality } from './quality/route';
+import { GET as getExport } from './quality/export/route';
 import { POST as postTest } from './test/route';
 import { GET as getEscalations } from './escalations/route';
 import { PATCH as patchEscalation } from './escalations/[id]/route';
@@ -64,6 +66,8 @@ const READS: [string, Call][] = [
     (a) => postSearch(req(a, 'POST', { query: 'x' }), none),
   ],
   ['GET /threads', (a) => getThreads(req(a), none)],
+  ['GET /quality', (a) => getQuality(req(a), none)],
+  ['GET /quality/export', (a) => getExport(req(a), none)],
   ['GET /escalations', (a) => getEscalations(req(a), none)],
 ];
 const WRITES: [string, Call][] = [
@@ -91,11 +95,14 @@ const WRITES: [string, Call][] = [
   ],
 ];
 
+// Um id por chave instalada: o limite de taxa é por chave e, com um id só, o
+// arquivo inteiro dividiria o mesmo balde.
+let installed = 0;
 function installKey(scopes: string[], overrides: Record<string, unknown> = {}) {
   const key = generatePlatformKey();
   const lookup: FakeResult = {
     data: {
-      id: '11111111-1111-4111-8111-111111111111',
+      id: `11111111-1111-4111-8111-${String(++installed).padStart(12, '0')}`,
       key_prefix: key.prefix,
       key_hash: key.hash,
       scopes,

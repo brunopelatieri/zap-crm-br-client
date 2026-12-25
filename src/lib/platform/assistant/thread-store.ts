@@ -16,6 +16,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import type { AiProvider, AiUsage, ChatMessage } from '@/lib/ai/types';
 
 import { parseAssistantSources, type AssistantSource } from './citations';
+import { loadThreadFeedback, type MessageFeedback } from './feedback';
 import { ASSISTANT_HISTORY_MESSAGES } from './limits';
 import type { TurnTelemetry } from './telemetry';
 
@@ -186,6 +187,30 @@ export async function listMessages(
     content: r.content,
     sources: toStoredSources(r.sources),
     createdAt: r.created_at,
+  }));
+}
+
+export type ThreadMessageWithFeedback = ThreadMessage & {
+  /** A nota do dono nesta resposta (SPEC 093 §5.3); null nas perguntas. */
+  feedback: MessageFeedback | null;
+};
+
+/**
+ * `listMessages` com a nota de cada mensagem, para o widget. O histórico que
+ * vai ao modelo não precisa dela e não paga a consulta a mais.
+ */
+export async function listMessagesWithFeedback(
+  db: Db,
+  owner: ThreadOwner,
+  threadId: string
+): Promise<ThreadMessageWithFeedback[]> {
+  const [messages, feedback] = await Promise.all([
+    listMessages(db, owner, threadId),
+    loadThreadFeedback(db, owner, threadId),
+  ]);
+  return messages.map((m) => ({
+    ...m,
+    feedback: feedback.get(m.id) ?? null,
   }));
 }
 

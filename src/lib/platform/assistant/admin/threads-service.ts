@@ -1,7 +1,8 @@
 // ============================================================
 // Conversas do assistente, lado do console (SPEC 091 A-11, §5.3).
 // SOMENTE LEITURA: o proprietário lista e lê para melhorar a base e o
-// prompt; não há rota que escreva ou apague conversa aqui.
+// prompt; não há rota que escreva ou apague conversa aqui (a marca de
+// revisão da SPEC 093 é outra tabela, `review-service.ts`).
 //
 // O texto das mensagens é dado do usuário e da IA: sai como string e a tela
 // o renderiza como TEXTO (nunca HTML). Esta camada não o interpreta.
@@ -11,10 +12,30 @@
 import { isUuid } from '@/lib/api/uuid';
 import { fail, type ConsoleResult } from '@/lib/platform/console-result';
 
+import {
+  FEEDBACK_TABLE,
+  toFeedbackRating,
+  toFeedbackReason,
+  type FeedbackRating,
+  type MessageFeedback,
+} from '../feedback';
 import type { AssistantAdminCtx } from './context';
+import type { MessageReview } from './review-service';
+import { REVIEW_VERDICTS, type ReviewVerdict } from './shared';
 
 export const THREADS_TABLE = 'platform_assistant_threads';
 export const MESSAGES_TABLE = 'platform_assistant_messages';
+const REVIEWS_TABLE = 'platform_assistant_reviews';
+const USAGE_TABLE = 'platform_assistant_usage';
+
+/** Filtro `outcome`: os valores do CHECK da 128. */
+export const THREAD_OUTCOMES = [
+  'answered',
+  'not_covered',
+  'provider_failed',
+  'record_failed',
+] as const;
+export type ThreadOutcome = (typeof THREAD_OUTCOMES)[number];
 
 export const THREADS_DEFAULT_LIMIT = 25;
 export const THREADS_MAX_LIMIT = 100;
@@ -41,6 +62,12 @@ export interface ThreadListInput {
   /** Só as escaladas. Tem precedência sobre `status`. */
   escalated?: boolean;
   status?: ThreadStatus;
+  /** Conversas com ao menos um voto assim (SPEC 093 §5.8). */
+  rating?: FeedbackRating;
+  /** Conversas com ao menos um turno com este desfecho. */
+  outcome?: ThreadOutcome;
+  /** Conversas com ao menos uma resposta marcada assim. */
+  review?: ReviewVerdict;
   limit: number;
   offset: number;
 }
@@ -67,6 +94,35 @@ export function parseThreadListQuery(
       );
     }
     out.status = status as ThreadStatus;
+  }
+  const rating = params.get('rating');
+  if (rating !== null) {
+    if (rating !== 'up' && rating !== 'down') {
+      return fail(400, 'bad_request', "'rating' must be up or down");
+    }
+    out.rating = rating;
+  }
+  const outcome = params.get('outcome');
+  if (outcome !== null) {
+    if (!(THREAD_OUTCOMES as readonly string[]).includes(outcome)) {
+      return fail(
+        400,
+        'bad_request',
+        `'outcome' must be one of: ${THREAD_OUTCOMES.join(', ')}`
+      );
+    }
+    out.outcome = outcome as ThreadOutcome;
+  }
+  const review = params.get('review');
+  if (review !== null) {
+    if (!(REVIEW_VERDICTS as readonly string[]).includes(review)) {
+      return fail(
+        400,
+        'bad_request',
+        `'review' must be one of: ${REVIEW_VERDICTS.join(', ')}`
+      );
+    }
+    out.review = review as ReviewVerdict;
   }
   const limit = params.get('limit');
   if (limit !== null) {
@@ -99,16 +155,45 @@ export async function listAssistantThreads(
   ctx: AssistantAdminCtx,
   input: ThreadListInput
 ): Promise<ConsoleResult<{ threads: ThreadListItem[]; hasMore: boolean }>> {
+  // Filtro por tabela relacionada: `!inner` descarta o fio sem linha que
+  // case, no banco, sem trazer ids para o app. A revisão pendura na
+  // mensagem, por isso o embed de dois níveis.
+  const joins = [
+    input.rating ? `${FEEDBACK_TABLE}!inner(rating)` : null,
+    input.outcome ? `${USAGE_TABLE}!inner(outcome)` : null,
+    input.review
+      ? `${MESSAGES_TABLE}!inner(${REVIEWS_TABLE}!inner(verdict))`
+      : null,
+  ].filter(Boolean);
+
   let query = ctx.db
     .from(THREADS_TABLE)
     .select(
-      'id, account_id, user_id, status, escalated_at, last_message_at, created_at, accounts:account_id (name)'
+      [
+        'id, account_id, user_id, status, escalated_at, last_message_at, created_at, accounts:account_id (name)',
+        ...joins,
+      ].join(', ')
     )
     .order('last_message_at', { ascending: false, nullsFirst: false })
     .order('created_at', { ascending: false })
     .range(input.offset, input.offset + input.limit);
   if (input.escalated === true) query = query.eq('status', 'escalated');
   else if (input.status) query = query.eq('status', input.status);
+  if (input.rating) {
+    query = query.eq(
+      `${FEEDBACK_TABLE}.rating`,
+      input.rating === 'up' ? 1 : -1
+    );
+  }
+  if (input.outcome) {
+    query = query.eq(`${USAGE_TABLE}.outcome`, input.outcome);
+  }
+  if (input.review) {
+    query = query.eq(
+      `${MESSAGES_TABLE}.${REVIEWS_TABLE}.verdict`,
+      input.review
+    );
+  }
 
   const { data, error } = await query;
   if (error) {
@@ -173,6 +258,60 @@ export interface ThreadMessage {
   sources: unknown[];
   tool_calls: unknown[];
   created_at: string;
+  /** A nota do dono da conversa (comentário já mascarado). */
+  feedback: MessageFeedback | null;
+  /** A marca do proprietário (sem quem marcou: é o e-mail dele). */
+  review: MessageReview | null;
+}
+
+/** `message_id` → voto e marca das respostas de uma conversa. */
+async function loadMarks(
+  ctx: AssistantAdminCtx,
+  threadId: string,
+  messageIds: string[]
+): Promise<{
+  feedback: Map<string, MessageFeedback>;
+  reviews: Map<string, MessageReview>;
+} | null> {
+  const feedback = new Map<string, MessageFeedback>();
+  const reviews = new Map<string, MessageReview>();
+  if (messageIds.length === 0) return { feedback, reviews };
+  const [votes, marks] = await Promise.all([
+    ctx.db
+      .from(FEEDBACK_TABLE)
+      .select('message_id, rating, reason, comment')
+      .eq('thread_id', threadId),
+    ctx.db
+      .from(REVIEWS_TABLE)
+      .select('message_id, verdict, ideal_answer')
+      .in('message_id', messageIds),
+  ]);
+  if (votes.error || marks.error) return null;
+  for (const v of (Array.isArray(votes.data) ? votes.data : []) as {
+    message_id: string;
+    rating: unknown;
+    reason: unknown;
+    comment: string | null;
+  }[]) {
+    const rating = toFeedbackRating(v.rating);
+    if (!rating) continue;
+    feedback.set(v.message_id, {
+      rating,
+      reason: toFeedbackReason(v.reason),
+      comment: v.comment ?? null,
+    });
+  }
+  for (const m of (Array.isArray(marks.data) ? marks.data : []) as {
+    message_id: string;
+    verdict: ReviewVerdict;
+    ideal_answer: string | null;
+  }[]) {
+    reviews.set(m.message_id, {
+      verdict: m.verdict,
+      ideal_answer: m.ideal_answer ?? null,
+    });
+  }
+  return { feedback, reviews };
 }
 
 export async function getAssistantThread(
@@ -225,6 +364,14 @@ export async function getAssistantThread(
     return fail(500, 'internal_error', 'Failed to load the messages');
   }
 
+  const rows = (messages ?? []) as unknown as ThreadMessage[];
+  const marks = await loadMarks(
+    ctx,
+    input.id,
+    rows.filter((m) => m.role === 'assistant').map((m) => m.id)
+  );
+  if (!marks) return fail(500, 'internal_error', 'Failed to load the messages');
+
   return {
     ok: true,
     data: {
@@ -240,13 +387,15 @@ export async function getAssistantThread(
         last_message_at: row.last_message_at,
         created_at: row.created_at,
       },
-      messages: ((messages ?? []) as unknown as ThreadMessage[]).map((m) => ({
+      messages: rows.map((m) => ({
         id: m.id,
         role: m.role,
         content: typeof m.content === 'string' ? m.content : '',
         sources: Array.isArray(m.sources) ? m.sources : [],
         tool_calls: Array.isArray(m.tool_calls) ? m.tool_calls : [],
         created_at: m.created_at,
+        feedback: marks.feedback.get(m.id) ?? null,
+        review: marks.reviews.get(m.id) ?? null,
       })),
     },
   };
