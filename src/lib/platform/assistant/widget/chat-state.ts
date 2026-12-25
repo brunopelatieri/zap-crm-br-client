@@ -19,6 +19,7 @@ import {
   type AssistantStreamPhase,
   type AssistantStreamState,
 } from '../stream-protocol';
+import { parseVote, type Vote } from './feedback';
 import { parseSources, type WidgetSource } from './sources';
 
 export type ChatErrorCode =
@@ -49,6 +50,8 @@ export interface ChatMessage {
   role: 'user' | 'assistant';
   content: string;
   sources: WidgetSource[];
+  /** O voto da própria pessoa, só em resposta. */
+  feedback?: Vote;
   /**
    * A pessoa parou o desenho aqui: a tela mostra este trecho até ela pedir a
    * resposta inteira.
@@ -110,6 +113,7 @@ export interface LoadedMessage {
   role: 'user' | 'assistant';
   content: string;
   sources?: unknown;
+  feedback?: unknown;
   actions?: unknown;
 }
 
@@ -133,7 +137,9 @@ export type ChatAction =
       thread: LoadedThread | null;
       messages: LoadedMessage[];
     }
-  | { type: 'escalated' };
+  | { type: 'escalated' }
+  /** O voto como a tela deve mostrá-lo (`widget/feedback.ts` decide). */
+  | { type: 'vote'; messageId: string; vote: Vote };
 
 export function chatReducer(state: ChatState, action: ChatAction): ChatState {
   switch (action.type) {
@@ -254,12 +260,23 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
           role: m.role,
           content: m.content,
           sources: parseSources(m.sources),
+          feedback: parseVote(m.feedback),
           ...withActions(m.actions),
         })),
       };
 
     case 'escalated':
       return { ...state, escalated: true };
+
+    case 'vote':
+      // Resposta de outra conversa (a pessoa trocou no meio): nada muda.
+      if (!state.messages.some((m) => m.id === action.messageId)) return state;
+      return {
+        ...state,
+        messages: state.messages.map((m) =>
+          m.id === action.messageId ? { ...m, feedback: action.vote } : m
+        ),
+      };
   }
 }
 
@@ -271,6 +288,7 @@ export interface ViewMessage {
   content: string;
   sources: WidgetSource[];
   status: ViewStatus;
+  feedback?: Vote;
   /** Só na resposta mostrada inteira. */
   actions?: AssistantAction[];
   /** Só na resposta em andamento. */
@@ -300,6 +318,7 @@ export function viewMessages(
     content: m.held ?? m.content,
     sources: m.held === undefined ? m.sources : [],
     status: m.held === undefined ? 'done' : 'stopped',
+    ...(m.feedback ? { feedback: m.feedback } : {}),
     ...(m.held === undefined ? {} : { held: true }),
     ...(m.held === undefined && m.actions ? { actions: m.actions } : {}),
   }));

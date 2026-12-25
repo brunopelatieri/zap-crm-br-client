@@ -461,7 +461,7 @@ O que o código faz diferente do texto acima, e por quê.
 19. **A trava de links lê o texto como o Markdown o lê** (`link-guard.ts`), com ou sem as chaves. Sem isso, um link permitido em negrito (`**https://…**`) ou com a citação colada (`[guia](https://…)[1]`) descartava a resposta inteira, e um proibido escrito com escape ou entidade (`https\://evil\.example`) passava e virava link clicável na tela. A trava não vê endereço relativo nem `mailto:`: quem desenha só deve aceitar `http` e `https`.
 20. **Limite conhecido:** o texto gravado guarda a marcação. Com `ui_v2` desligada depois de usada, o widget atual mostra `[1]` e `**` crus nas conversas antigas.
 
-**Ajustes feitos na F3 (servidor e console, 2026-12-25).** Os botões 👍/👎 do widget ficaram para depois da F2, porque dependem do painel novo; `feedback` continua fora de `IMPLEMENTED_ASSISTANT_FEATURES`.
+**Ajustes feitos na F3 (servidor e console, 2026-12-25).** Os botões 👍/👎 do widget ficaram para depois da F2, porque dependem do painel novo; entraram em seguida, no mesmo dia (itens 57 a 64).
 
 21. **Voto: corpo inválido é `400`, o resto é `404`.** O §5.3 diz "qualquer outro caso é `404`". Sem sessão continua `401`; assistente desligado, fora do plano, chave desligada, mensagem que não existe, que é do usuário ou que é de outra pessoa dão o mesmo `404`. Só depois dessas travas um corpo malformado recebe `400`, e o limite de taxa (30 por minuto por usuário) recebe `429`.
 22. **`GET /api/assistant/threads/{id}` devolve `feedback` mesmo com a chave desligada.** É o voto da própria pessoa. A lista (`GET /threads`) não muda: ela não traz mensagens.
@@ -508,6 +508,17 @@ O que o código faz diferente do texto acima, e por quê.
 54. **Fatos que hoje não chegam ao Assistente.** O template aberto (`template_id`, `dialog`, situação) e as telas de conectar, criar e detalhar do QRCode vivem em diálogos modais, e com um modal aberto o botão do Assistente não é clicável (conferido no navegador). Ficam declarados como a D-7 pediu; só terão uso se houver um botão dentro do diálogo.
 55. **A confirmação de saída cobre só o botão do Assistente.** Menu, voltar do navegador e fechar a aba seguem como eram. Automação antiga de palavra-chave sem `match_type` conta como alterada ao abrir, porque o editor completa o campo.
 56. **A tela foi conferida com API e banco simulados** (o worktree não tem as variáveis de ambiente). O roteiro com o servidor real está em `docs/spec-093-teste-manual.md`.
+
+**F3, botões do widget e Markdown no console (2026-12-25).**
+
+57. **O clique passa pelo adaptador do pacote, mas o que se desenha é o voto do widget (§5.4).** Os botões são `ActionBarPrimitive.FeedbackPositive` e `FeedbackNegative`, com `adapters.feedback` no runtime, e o voto gravado vai em `metadata.submittedFeedback`. O pacote marca sozinho, não desfaz, só conhece positivo e negativo e não retira; por isso o estado pressionado vem do estado do widget, e a troca, a retirada e a restauração ficam em `widget/feedback.ts`. O motivo e o comentário vão ao mesmo `PUT`, sem passar pelo adaptador.
+58. **O 👎 grava no clique**; motivo e comentário são um segundo `PUT`, opcional. Clicar de novo no mesmo voto retira, também quando já há detalhes. Para mudar os detalhes, a pessoa retira e marca outra vez.
+59. **Um pedido por vez em cada resposta.** A tela volta ao último voto confirmado pelo servidor, e só o clique mais novo decide o que fica. O `PUT` desiste em 15 s; um pedido abandonado pode ter sido gravado, e reabrir a conversa mostra o que valeu. Se o envio dos detalhes falha, a caixa fica aberta com o texto.
+60. **`feedback-types.ts`** guarda os tipos e as listas fechadas, sem código de servidor; `feedback.ts` os reexporta. O contrato da rota não mudou.
+61. **Cada chave vale sozinha, como antes:** sem `ui_v2` não há botões, porque o painel antigo não mudou.
+62. **Console (resolve o item 39).** `thread-answer.tsx` usa o mesmo `AssistantMarkdown` do painel, por `TextMessagePartProvider`, e a mesma lista de fontes; a pergunta do usuário continua texto puro. Limite: quem revisa não vê o que o renderizador descarta (HTML cru, imagem, endereço de link que não é `http`), e a exportação leva o texto gravado inteiro. A chave `Platform.assistant.threads.sources` saiu.
+63. **E-mail de escalada: conferido, sem mudança.** A resposta passa por `plainAssistantText`, que tira negrito, itálico com asterisco, código, links e `[n]`. Marcadores de lista e itálico com sublinhado ficam como texto.
+64. **A tela foi conferida com a API simulada** (página temporária, apagada antes do commit, com o `next dev` sobre valores falsos): votar, trocar, retirar, falha com restauração, reabrir, teclado, tema escuro, 375 px e a aba Conversas. Falta o roteiro F3-1 a F3-9 com o servidor real.
 
 
 ---

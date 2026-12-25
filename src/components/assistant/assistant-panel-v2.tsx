@@ -40,10 +40,15 @@ import {
   fetchAssistantAvailability,
   fetchAssistantThread,
   fetchAssistantThreads,
+  putAssistantFeedback,
   streamAssistantMessage,
   type AssistantErrorCode,
   type AssistantThreadSummary,
 } from '@/hooks/use-assistant';
+import type {
+  FeedbackRating,
+  MessageFeedback,
+} from '@/lib/platform/assistant/feedback-types';
 import {
   assistantActionHref,
   type AssistantAction,
@@ -54,7 +59,13 @@ import {
   chatReducer,
   phaseKey,
   viewMessages,
+  type ViewMessage,
 } from '@/lib/platform/assistant/widget/chat-state';
+import {
+  createVoteSender,
+  toggleVote,
+  type Vote,
+} from '@/lib/platform/assistant/widget/feedback';
 import { markdownToPlainText } from '@/lib/platform/assistant/widget/plain-text';
 
 import { useAssistantWidget } from './assistant-provider';
@@ -95,6 +106,7 @@ export default function AssistantPanelV2({
   const { availability, setQuota, markUnavailable } = useAssistantWidget();
   const markdown = availability?.features?.markdown === true;
   const citations = availability?.features?.citations === true;
+  const feedback = availability?.features?.feedback === true;
   const screenContext = availability?.features?.screen_context === true;
   const actions = availability?.features?.actions === true;
   const router = useRouter();
@@ -259,19 +271,48 @@ export default function AssistantPanelV2({
     [registry, onOpenChange, router, t]
   );
 
+  const [voteSender] = useState(() =>
+    createVoteSender({
+      put: putAssistantFeedback,
+      apply: (messageId, vote) => dispatch({ type: 'vote', messageId, vote }),
+    })
+  );
+  const sendVote = useCallback(
+    async (messageId: string, shown: Vote, next: Vote) => {
+      const result = await voteSender.send(messageId, shown, next);
+      if (result === 'failed') toast.error(t('feedback.failed'));
+      return result;
+    },
+    [voteSender, t]
+  );
+  const onVote = useCallback(
+    (message: ViewMessage, clicked: FeedbackRating) => {
+      const shown = message.feedback ?? null;
+      void sendVote(message.id, shown, toggleVote(shown, clicked));
+    },
+    [sendVote]
+  );
+  const onVoteDetails = useCallback(
+    (message: ViewMessage, vote: MessageFeedback) =>
+      sendVote(message.id, message.feedback ?? null, vote),
+    [sendVote]
+  );
+
   const handlers = useMemo<MessageHandlers>(
     () => ({
       onRetry: (question) => void send(question),
       // Conversa nova não tem id: a lista mostra se ela foi gravada.
       onReload: () => (threadId ? void openThread(threadId, true) : openList()),
       onReveal: (messageId) => dispatch({ type: 'reveal', messageId }),
+      onVote,
+      onVoteDetails,
       onAction,
     }),
-    [send, threadId, openThread, openList, onAction]
+    [send, threadId, openThread, openList, onVote, onVoteDetails, onAction]
   );
   const options = useMemo<MessageOptions>(
-    () => ({ markdown, citations, actions }),
-    [markdown, citations, actions]
+    () => ({ markdown, citations, feedback, actions }),
+    [markdown, citations, feedback, actions]
   );
 
   const { messages: stored, turn, failure, answered } = state;
@@ -386,6 +427,7 @@ export default function AssistantPanelV2({
           isSendDisabled={locked || state.loading}
           onSend={send}
           onStop={stop}
+          onVote={feedback ? onVote : undefined}
           runtimeRef={runtimeRef}
         >
           {showList ? (

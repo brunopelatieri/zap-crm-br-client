@@ -14,12 +14,13 @@ import {
 const OFF = Object.fromEntries(ASSISTANT_FEATURES.map((k) => [k, false]));
 
 describe('chaves no console', () => {
-  it('F1, F2 e F5 têm efeito; as outras levam a marca', () => {
+  it('F1, F2, F3 e F5 têm efeito: as sete chaves', () => {
     expect(IMPLEMENTED_ASSISTANT_FEATURES).toEqual([
       'streaming',
       'ui_v2',
       'markdown',
       'citations',
+      'feedback',
       'screen_context',
       'actions',
     ]);

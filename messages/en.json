@@ -5065,7 +5065,7 @@
           },
           "feedback": {
             "label": "Answer voting",
-            "hint": "Users vote 👍 or 👎 on each answer, with an optional reason. Turn it on only after the privacy notice covers it."
+            "hint": "New panel only: users vote 👍 or 👎 on each answer; on 👎, reason and comment are optional. Turn it on only after the privacy notice covers the vote."
           },
           "screen_context": {
             "label": "Screen context",
@@ -5252,7 +5252,6 @@
         "deletedAccount": "(deleted account)",
         "unknownUser": "(unknown user)",
         "noMessages": "This conversation has no messages.",
-        "sources": "Sources: {list}",
         "toolCalls": "Tools: {list}",
         "status": {
           "open": "Open",
@@ -6580,6 +6579,24 @@
       "budget_exhausted": "The Assistant reached its daily capacity. Try again tomorrow or talk to support.",
       "quota_exceeded": "Your plan's monthly Assistant messages are used up. Talk to support or upgrade your plan.",
       "connection_lost": "The connection dropped before the end. The answer may have been saved: reload the conversation before asking again."
+    },
+    "feedback": {
+      "up": "Helpful answer",
+      "down": "Unhelpful answer",
+      "detailsTitle": "What went wrong? (optional)",
+      "reasons": {
+        "wrong": "Wrong",
+        "incomplete": "Incomplete",
+        "not_understood": "Misunderstood the question",
+        "outdated": "Outdated",
+        "other": "Other reason"
+      },
+      "comment": "Comment (optional)",
+      "commentCount": "{count} of {max} characters",
+      "send": "Send details",
+      "sending": "Sending…",
+      "thanks": "Thanks, your feedback was recorded.",
+      "failed": "We couldn't record your vote. Try again."
     },
     "actions": {
       "label": "Suggested actions",

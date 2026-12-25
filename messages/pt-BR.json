@@ -5065,7 +5065,7 @@
           },
           "feedback": {
             "label": "Voto nas respostas",
-            "hint": "Quem usa vota 👍 ou 👎 em cada resposta, com motivo opcional. Ligue só depois que o aviso de privacidade falar disso."
+            "hint": "Só no painel novo: quem usa vota 👍 ou 👎 em cada resposta; no 👎, motivo e comentário são opcionais. Ligue só depois que o aviso de privacidade falar do voto."
           },
           "screen_context": {
             "label": "Contexto da tela",
@@ -5252,7 +5252,6 @@
         "deletedAccount": "(conta excluída)",
         "unknownUser": "(usuário desconhecido)",
         "noMessages": "Esta conversa não tem mensagens.",
-        "sources": "Fontes: {list}",
         "toolCalls": "Ferramentas: {list}",
         "status": {
           "open": "Aberta",
@@ -6580,6 +6579,24 @@
       "budget_exhausted": "O Assistente atingiu a capacidade de hoje. Tente amanhã ou fale com o suporte.",
       "quota_exceeded": "As mensagens do Assistente do seu plano acabaram neste mês. Fale com o suporte ou troque de plano.",
       "connection_lost": "A conexão caiu antes do fim. A resposta pode ter sido gravada: recarregue a conversa antes de perguntar de novo."
+    },
+    "feedback": {
+      "up": "Resposta útil",
+      "down": "Resposta não ajudou",
+      "detailsTitle": "O que houve? (opcional)",
+      "reasons": {
+        "wrong": "Errada",
+        "incomplete": "Incompleta",
+        "not_understood": "Não entendeu a pergunta",
+        "outdated": "Desatualizada",
+        "other": "Outro motivo"
+      },
+      "comment": "Comentário (opcional)",
+      "commentCount": "{count} de {max} caracteres",
+      "send": "Enviar detalhes",
+      "sending": "Enviando…",
+      "thanks": "Obrigado, seu retorno foi registrado.",
+      "failed": "Não foi possível registrar seu voto. Tente de novo."
     },
     "actions": {
       "label": "Ações sugeridas",
