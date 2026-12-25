@@ -115,7 +115,8 @@ export type ChatAction =
   | { type: 'stop' }
   | { type: 'reveal'; messageId: string }
   | { type: 'clear' }
-  | { type: 'loading'; load: number }
+  /** `keep`: releitura da conversa aberta, sem limpar a tela enquanto vem. */
+  | { type: 'loading'; load: number; keep?: boolean }
   | {
       type: 'loaded';
       load: number;
@@ -224,7 +225,9 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       return CHAT_INITIAL;
 
     case 'loading':
-      return { ...CHAT_INITIAL, loading: true, load: action.load };
+      return action.keep
+        ? { ...state, load: action.load }
+        : { ...CHAT_INITIAL, loading: true, load: action.load };
 
     case 'loaded':
       // Chegou depois de a pessoa enviar ou trocar de conversa: descarta.
@@ -232,6 +235,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
       return {
         ...state,
         loading: false,
+        failure: null,
         threadId: action.thread?.id ?? null,
         escalated: action.thread?.status === 'escalated',
         messages: action.messages.map((m) => ({

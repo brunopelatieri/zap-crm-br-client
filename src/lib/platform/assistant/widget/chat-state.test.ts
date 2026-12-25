@@ -201,6 +201,25 @@ describe('chatReducer: carga', () => {
     expect(s.messages).toEqual([]);
   });
 
+  it('reler a conversa aberta não apaga a tela; ao chegar, tira a falha', () => {
+    const antes = run(send, {
+      type: 'failed',
+      turnId: 1,
+      code: 'connection_lost',
+    });
+    const lendo = chatReducer(antes, { type: 'loading', load: 3, keep: true });
+    expect(lendo.failure).toEqual(antes.failure);
+    expect(lendo.loading).toBe(false);
+    const lida = chatReducer(lendo, {
+      type: 'loaded',
+      load: 3,
+      thread: { id: 't1', status: 'open' },
+      messages: [],
+    });
+    expect(lida.failure).toBeNull();
+    expect(lida.threadId).toBe('t1');
+  });
+
   it('clear começa uma conversa nova', () => {
     const s = run(loading, loaded(1), { type: 'clear' });
     expect(s.messages).toEqual([]);

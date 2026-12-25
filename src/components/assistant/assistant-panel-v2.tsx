@@ -119,11 +119,14 @@ export default function AssistantPanelV2({
     [markUnavailable, t]
   );
 
-  /** Abre uma conversa; sem id, a aberta mais recente. */
+  /**
+   * Abre uma conversa; sem id, a aberta mais recente. Com `keep`, relê a que
+   * já está na tela: se a leitura falhar, nada some.
+   */
   const openThread = useCallback(
-    async (id: string | null) => {
+    async (id: string | null, keep = false) => {
       const load = ++loadSeq.current;
-      dispatch({ type: 'loading', load });
+      dispatch({ type: 'loading', load, keep });
       try {
         const target =
           id ??
@@ -137,7 +140,9 @@ export default function AssistantPanelV2({
           messages: data?.messages ?? [],
         });
       } catch (err) {
-        dispatch({ type: 'loaded', load, thread: null, messages: [] });
+        if (!keep) {
+          dispatch({ type: 'loaded', load, thread: null, messages: [] });
+        }
         fail(err);
       }
     },
@@ -184,8 +189,10 @@ export default function AssistantPanelV2({
         if (code === 'not_found') fail(err);
         else dispatch({ type: 'failed', turnId, code });
         // Sem "tentar de novo", o texto volta ao campo para não se perder.
-        if (!canRetry(code)) {
-          runtimeRef.current?.thread.composer.setText(question);
+        // Um rascunho novo, escrito durante a resposta, não é sobrescrito.
+        const composer = runtimeRef.current?.thread.composer;
+        if (!canRetry(code) && !composer?.getState().text.trim()) {
+          composer?.setText(question);
         }
       } finally {
         sendingRef.current = false;
@@ -200,7 +207,7 @@ export default function AssistantPanelV2({
     () => ({
       onRetry: (question) => void send(question),
       // Conversa nova não tem id: a lista mostra se ela foi gravada.
-      onReload: () => (threadId ? void openThread(threadId) : openList()),
+      onReload: () => (threadId ? void openThread(threadId, true) : openList()),
       onReveal: (messageId) => dispatch({ type: 'reveal', messageId }),
     }),
     [send, threadId, openThread, openList]
@@ -250,6 +257,12 @@ export default function AssistantPanelV2({
       toast.success(t('deleted'));
       setThreads((prev) => prev?.filter((th) => th.id !== id) ?? prev);
     } catch (err) {
+      // Outra conversa que já não existe: sai da lista e a aberta fica.
+      if (id !== threadId && codeOf(err) === 'not_found') {
+        toast.error(t('errors.not_found'));
+        setThreads((prev) => prev?.filter((th) => th.id !== id) ?? prev);
+        return;
+      }
       fail(err);
     }
   };

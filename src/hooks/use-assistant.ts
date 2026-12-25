@@ -173,6 +173,8 @@ export async function streamAssistantMessage(
   const type = res.headers.get('content-type') ?? '';
   if (!type.includes(ASSISTANT_STREAM_CONTENT_TYPE)) {
     const body = (await res.json().catch(() => null)) as object | null;
+    // O 200 chegou pela metade: o turno pode ter sido gravado.
+    if (!body) throw new AssistantRequestError('connection_lost');
     const event = parseAssistantStreamEvent(
       JSON.stringify({ ...body, type: 'done' })
     );

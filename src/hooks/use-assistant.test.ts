@@ -100,6 +100,15 @@ describe('streamAssistantMessage', () => {
     });
   });
 
+  it('JSON cortado no meio é conexão perdida: o turno pode ter sido gravado', async () => {
+    stub(
+      new Response('{"thread_id":', {
+        headers: { 'content-type': 'application/json' },
+      })
+    );
+    await expect(collect()).rejects.toMatchObject({ code: 'connection_lost' });
+  });
+
   it('recusa antes do provedor lança o código da rota', async () => {
     stub(Response.json({ code: 'quota_exceeded' }, { status: 429 }));
     await expect(collect()).rejects.toEqual(
