@@ -4,6 +4,7 @@ import en from '../../../../messages/en.json';
 import ptBR from '../../../../messages/pt-BR.json';
 
 import {
+  ASSISTANT_FEATURE_PHASE,
   ASSISTANT_FEATURES,
   IMPLEMENTED_ASSISTANT_FEATURES,
   parseAssistantFeatures,
@@ -12,16 +13,29 @@ import {
 
 const OFF = Object.fromEntries(ASSISTANT_FEATURES.map((k) => [k, false]));
 
-describe('IMPLEMENTED_ASSISTANT_FEATURES (as que o console mostra)', () => {
-  it('hoje só `streaming` tem efeito', () => {
+describe('chaves no console', () => {
+  it('hoje só `streaming` tem efeito; as outras levam a marca', () => {
     expect(IMPLEMENTED_ASSISTANT_FEATURES).toEqual(['streaming']);
   });
 
-  it('cada uma tem rótulo e ajuda nos dois dicionários', () => {
+  it('cada chave aponta a fase da SPEC 093 em que passa a valer', () => {
+    expect(ASSISTANT_FEATURE_PHASE).toEqual({
+      streaming: 'F1',
+      ui_v2: 'F2',
+      markdown: 'F2',
+      citations: 'F2',
+      feedback: 'F3',
+      screen_context: 'F5',
+      actions: 'F5',
+    });
+  });
+
+  it('as sete têm rótulo e ajuda nos dois dicionários', () => {
     for (const messages of [en, ptBR]) {
       const texts: Record<string, { label?: string; hint?: string }> =
         messages.Platform.assistant.config.features;
-      for (const key of IMPLEMENTED_ASSISTANT_FEATURES) {
+      expect(Object.keys(texts)).toEqual([...ASSISTANT_FEATURES]);
+      for (const key of ASSISTANT_FEATURES) {
         expect(texts[key]?.label).toBeTruthy();
         expect(texts[key]?.hint).toBeTruthy();
       }
