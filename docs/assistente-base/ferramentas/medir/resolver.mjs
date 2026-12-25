@@ -31,5 +31,10 @@ export async function resolve(specifier, context, next) {
     );
   }
   if (alvo) return { url: pathToFileURL(alvo).href, shortCircuit: true };
+  // `next/server` e afins sem extensão só resolvem no empacotador do Next; o
+  // laço de ferramentas chega nele por tabela (capturar-turnos.mjs).
+  if (/^next\/[a-z-]+$/.test(specifier)) {
+    return next(`${specifier}.js`, context);
+  }
   return next(specifier, context);
 }

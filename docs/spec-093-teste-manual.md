@@ -1,6 +1,6 @@
 # SPEC 093: roteiro de teste manual
 
-Roteiro da [SPEC 093](./spec-093-evolucao-assistente-ui-rag-finetune.md) (evolução do Assistente da plataforma). Esta versão cobre a **F1**: migração 128, stream e telemetria. As fases seguintes acrescentam as seções delas.
+Roteiro da [SPEC 093](./spec-093-evolucao-assistente-ui-rag-finetune.md) (evolução do Assistente da plataforma). Esta versão cobre a **F1** (migração 128, stream e telemetria) e a metade de servidor da **F2** (§9 e §10). As fases seguintes acrescentam as seções delas.
 
 Nada aqui muda o que o cliente vê: o widget atual não pede stream, e toda chave de recurso nasce desligada.
 
@@ -71,7 +71,7 @@ node docs/assistente-base/ferramentas/medir/observar-stream.mjs https://SEU_DOMI
 | Veredito                 | "chegou aos poucos"                                                                         |
 | Conversa no widget       | a pergunta e a resposta aparecem na lista de conversas                                      |
 
-O veredito olha só a chegada dos pedaços. Uma resposta de uma linha só sai num pedaço único de texto e pode dar "de uma vez" sem que nada esteja segurando: repita com uma pergunta que peça passos.
+O veredito olha só a chegada dos pedaços. O texto começa a aparecer depois de 160 caracteres conferidos (SPEC §5.12, item 11). Uma resposta menor que isso, ou de uma linha só, sai num pedaço único de texto e pode dar "de uma vez" sem que nada esteja segurando: repita com uma pergunta que peça passos.
 
 Se der "chegou de uma vez" com resposta longa, procure compressão ou buffering nos argumentos do serviço `traefik_traefik` (peça autorização antes de ler).
 
@@ -128,6 +128,49 @@ node --import ./registrar.mjs linha-de-base.mjs --real --em-20 --saida PASTA_FOR
 ```
 
 São 430 consultas, a 30 por minuto: cerca de 16 minutos. Registrar o número em [`spec-093-f0-medicoes.md`](./spec-093-f0-medicoes.md) §3.5.
+
+## 9. F2, servidor: medir o prompt novo e as citações
+
+**Situação: não medido** (o comando precisa de uma chave do OpenRouter). O critério de saída da F2 pede as duas coisas: prompt novo não pior que o atual no conjunto reservado, e a precisão das citações registrada.
+
+São 39 casos, dois prompts, duas repetições: 156 turnos com o modelo de produção e 156 julgamentos às cegas. Estimativa: poucos minutos e menos de US$ 2. Nada vai ao Supabase, à cota nem ao e-mail. A partir da raiz do repositório, no terminal do mantenedor:
+
+```powershell
+$env:OPENROUTER_API_KEY = Read-Host 'Chave OpenRouter'
+```
+
+```powershell
+Push-Location docs/assistente-base/ferramentas/medir; node --experimental-transform-types --import ./registrar.mjs medir-f2.mjs --saida "$env:TEMP\medicao-093-f2"; Pop-Location
+```
+
+```powershell
+Remove-Item Env:OPENROUTER_API_KEY
+```
+
+Colar o que sai depois de "cole daqui para baixo". Se houver falhas, repetir o segundo comando: ele refaz só o que faltou.
+
+| O que ler | Critério |
+| --- | --- |
+| `aprovadas`, `novo` contra `atual` | `novo` não menor. Diferença de 1 ou 2 em 78 é ruído: repetir com `--repeticoes 4` antes de reprovar |
+| `encaminhou sem dever` | `novo` não maior |
+| `PRECISÃO` | Registrar. Comparar com `referência`: é o que daria citar tudo o que a busca trouxe |
+| `respostas com citação` | Registrar. Muito baixo quer dizer que o modelo ignora o pedido de `[n]` |
+| `marcação que a tela não desenha` | 0, ou perto disso |
+
+Se `novo` perder, rodar com `--variantes novo-texto`: diz se a perda vem da troca do prompt ou do Markdown com citações.
+
+O que esta medição não prova: a busca é só por palavras (não a do banco) e o juiz é um modelo.
+
+## 10. F2, servidor: conferir em produção
+
+**Publicar só com as duas metades da F2 na `main`.** Com esta metade sozinha nada muda na tela (passo 1), mas também não há o que testar nos passos 2 a 5.
+
+1. **O widget atual não muda.** Com as chaves em `on` e sem o painel novo: perguntar "como conecto meu número" e conferir a resposta sem `[1]` nem asteriscos, com "Fontes" só com títulos. Na rede, o pedido não tem `Accept: text/event-stream`.
+2. **Citação.** No painel novo, a mesma pergunta: `[n]` no texto, e em `done` (ou no JSON) `sources` com `n`, `title`, `section` e `document_id`. Todo `[n]` do texto tem uma fonte com o mesmo número.
+3. **Recarregar a página e reabrir a conversa:** as fontes voltam com número e seção.
+4. **Conversa de duas perguntas sobre assuntos diferentes:** os números da segunda resposta são dos guias da segunda.
+5. **Encaminhamento** (botão "Falar com o suporte"): o resumo no console não tem asteriscos nem `[n]`.
+6. **Prompt.** Se a medição do §9 passar: com o código publicado, aba **Prompt**, colar `docs/assistente-base/prompt/prompt-sistema-f2.txt` e salvar. Nunca antes do código. Para voltar, **Versões** → **Restaurar**.
 
 ## Resultado da execução em produção (2026-12-25)
 
@@ -197,6 +240,12 @@ Código em `be5577b`, banco `vn`, modelo `deepseek/deepseek-v4.1-flash` (OpenRou
 - Observado: 12,9%. O modelo escreve a resposta e põe o sinal de encaminhamento depois; as linhas já liberadas são trocadas pelo texto fixo.
 - Onde olhar: `src/lib/platform/assistant/stream-gate.ts` e a instrução de encaminhamento (roteiro fixo e prompt).
 - Hoje não afeta cliente, porque o painel atual não pede stream. O painel da F2 vai pedir, e `STREAMING` e `UI_V2` já estão em `on` na stack: resolver antes de publicar a F2, ou pôr as duas em `off`.
+
+**Correção do D-2 (2026-12-25), ainda não conferida em produção.** A comporta passou a segurar os primeiros 160 caracteres (SPEC §5.12, item 11). Ela só cumpre o critério **com o prompt do console**: medido fora do produto, 0,6% com os dois, 5,0% só com o prompt e 11,9% só com a comporta ([medições](./spec-093-f0-medicoes.md) §10.1). Para fechar:
+
+1. Publicar o código.
+2. Em `/admin/assistant`, aba **Prompt**, colar o conteúdo de [`prompt-sistema.txt`](./assistente-base/prompt/prompt-sistema.txt) e salvar.
+3. Rodar de novo o §6. O prompt dobra os tokens por turno (cerca de 7,4 mil): conferir se o orçamento diário comporta os testes.
 
 ### Observações
 

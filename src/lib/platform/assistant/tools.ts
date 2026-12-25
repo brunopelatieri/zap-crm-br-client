@@ -22,6 +22,7 @@ import { asObject, readString } from '@/lib/ai/tools/input';
 import type { AgentTool } from '@/lib/ai/tools/types';
 import type { EmbeddingsTarget, KnowledgeSource } from '@/lib/ai/types';
 
+import type { CitationRegistry } from './citations';
 import {
   PLATFORM_DIAGNOSTIC_TOOLS,
   isPlatformDiagnosticTool,
@@ -71,6 +72,8 @@ export function platformSearchTool(args: {
   admin: SupabaseClient;
   planCode: string | null;
   embeddingsTarget: EmbeddingsTarget | null;
+  /** SPEC 093 E-9: continua a numeração dos trechos do prompt. */
+  citations?: CitationRegistry | null;
 }): AgentTool<{ query: string }> {
   const store = platformKnowledgeStore(args.admin);
   return {
@@ -121,11 +124,15 @@ export function platformSearchTool(args: {
       return {
         ok: true,
         data: {
-          results: search.hits.map((h) => ({
-            title: h.title,
-            section: h.heading,
-            excerpt: h.content,
-          })),
+          results: search.hits.map((h) => {
+            const n = args.citations?.numberFor(h) ?? null;
+            return {
+              ...(n === null ? {} : { n }),
+              title: h.title,
+              section: h.heading,
+              excerpt: h.content,
+            };
+          }),
         },
         sources,
       };
@@ -183,6 +190,7 @@ export function buildPlatformTools(args: {
   planCode: string | null;
   embeddingsTarget: EmbeddingsTarget | null;
   enabledDiagnostics: readonly PlatformDiagnosticTool[];
+  citations?: CitationRegistry | null;
   userName?: string | null;
   now?: () => Date;
 }): AgentTool[] {

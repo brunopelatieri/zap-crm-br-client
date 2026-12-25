@@ -212,6 +212,13 @@ describe('mensagens', () => {
       { title: 'T3' },
     ]);
   });
+
+  it('toStoredSources: a citada volta com número, seção e documento', () => {
+    const cited = { n: 2, title: 'A', section: 'S', document_id: T_A_U1 };
+    expect(toStoredSources([{ ...cited, chunkId: 'secreto' }])).toEqual([
+      cited,
+    ]);
+  });
 });
 
 describe('recordTurn', () => {

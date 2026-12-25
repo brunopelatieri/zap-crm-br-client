@@ -683,11 +683,14 @@ describe('stream (SPEC 093 E-4 a E-7)', () => {
     return { out, events, h };
   }
 
+  /** Passa do mínimo que segura o começo (`stream-gate.ts`). */
+  const LONG = 'Abra a tela de canais e confira o estado. '.repeat(5).trim();
+
   it('start, status e texto por linha, já mascarado; o gravado é o que saiu', async () => {
     const { out, events, h } = await play(
       script(
-        [['Oi, Mar', 'ia!\nAbra Con', 'figurações.']],
-        answer('Oi, Maria!\nAbra Configurações.')
+        [['Oi, Mar', `ia!\n${LONG}\nAbra Con`, 'figurações.']],
+        answer(`Oi, Maria!\n${LONG}\nAbra Configurações.`)
       )
     );
     expect(events.map((e) => e.type)).toEqual([
@@ -718,11 +721,27 @@ describe('stream (SPEC 093 E-4 a E-7)', () => {
     });
   });
 
-  it('texto antes da ferramenta: reset, estado só com o nome do catálogo', async () => {
+  it('frase curta antes da ferramenta não aparece: sem reset e sem troca', async () => {
+    const { events, out } = await play(
+      script(
+        [['Vou ver.\n', 'tool:get_channels_status'], ['Pronto.']],
+        answer('Pronto.')
+      )
+    );
+    expect(events.slice(2)).toEqual([
+      { type: 'status', phase: 'answering' },
+      { type: 'status', phase: 'tool', tool: 'get_channels_status' },
+      { type: 'status', phase: 'answering' },
+      { type: 'text', delta: 'Pronto.' },
+    ]);
+    expect(out).toMatchObject({ replaced: false });
+  });
+
+  it('texto longo antes da ferramenta: reset, estado só com o nome do catálogo', async () => {
     const { events, out } = await play(
       script(
         [
-          ['Vou ver.\n', 'tool:get_channels_status'],
+          [`${LONG}\n`, 'tool:get_channels_status'],
           ['tool:apaga_tudo com segredo'],
           ['Pronto.'],
         ],
@@ -731,7 +750,7 @@ describe('stream (SPEC 093 E-4 a E-7)', () => {
     );
     expect(events.slice(2)).toEqual([
       { type: 'status', phase: 'answering' },
-      { type: 'text', delta: 'Vou ver.' },
+      { type: 'text', delta: LONG },
       { type: 'reset' },
       { type: 'status', phase: 'tool', tool: 'get_channels_status' },
       { type: 'status', phase: 'answering' },
@@ -743,20 +762,16 @@ describe('stream (SPEC 093 E-4 a E-7)', () => {
   });
 
   it.each([
-    [
-      'handoff',
-      ['Uma linha.\n', '[[HANDOFF]]'],
-      answer('Uma linha.', { handoff: true }),
-    ],
+    ['handoff', [`${LONG}\n`, '[[HANDOFF]]'], answer(LONG, { handoff: true })],
     [
       'link_guard',
-      ['Uma linha.\n', 'Veja https://evil.example/x'],
-      answer('Uma linha.\nVeja https://evil.example/x'),
+      [`${LONG}\n`, 'Veja https://evil.example/x'],
+      answer(`${LONG}\nVeja https://evil.example/x`),
     ],
     [
       'step_limit',
-      ['Uma linha.\n'],
-      answer('Uma linha.', { handoff: true, stopReason: 'step_limit' }),
+      [`${LONG}\n`],
+      answer(LONG, { handoff: true, stopReason: 'step_limit' }),
     ],
   ] as const)(
     'não coberto (%s) depois de texto: o final troca, e o motivo é gravado',
@@ -781,11 +796,11 @@ describe('stream (SPEC 093 E-4 a E-7)', () => {
 
   it('provedor cai no meio: quota devolvida, nada gravado no fio', async () => {
     const { out, events, h } = await play(async (args) => {
-      args.onDelta?.('Uma linha.\nOutra');
+      args.onDelta?.(`${LONG}\nOutra`);
       throw new AiError('cut', { code: 'network_error' });
     });
     expect(out).toEqual({ status: 'provider_failed' });
-    expect(events.at(-1)).toEqual({ type: 'text', delta: 'Uma linha.' });
+    expect(events.at(-1)).toEqual({ type: 'text', delta: LONG });
     expect(h.release).toHaveBeenCalledTimes(1);
     expect(h.record).not.toHaveBeenCalled();
   });
@@ -882,5 +897,173 @@ describe('telemetria (SPEC 093 E-15)', () => {
     expect(h.admin.tables.platform_assistant_usage).toEqual([
       expect.objectContaining({ outcome: 'record_failed', streamed: false }),
     ]);
+  });
+});
+
+describe('formato e citações (SPEC 093 E-8, E-9)', () => {
+  const DOC = 'eeeeeeee-0000-4000-8000-000000000001';
+  const ALL_ON = {
+    streaming: true,
+    ui_v2: true,
+    markdown: true,
+    citations: true,
+  };
+  /** Uma linha longa, para o texto sair no meio do stream. */
+  const LONG = 'Abra a tela de canais e confira o estado. '.repeat(5).trim();
+
+  const guideStore = () =>
+    ({
+      scope: { kind: 'platform' },
+      ingest: vi.fn(),
+      search: vi.fn(async () => ({
+        hits: ['Conectar', 'Reconectar'].map((s, i) => ({
+          chunkId: `c${i}`,
+          documentId: DOC,
+          title: 'Canais',
+          heading: `Canais › ${s}`,
+          content: `Passo ${s}`,
+          distance: null,
+          lexicalRank: null,
+          score: 1,
+          origin: 'lexical' as const,
+        })),
+        searchFailed: false,
+        usedEmbedding: false,
+        embeddingFailed: false,
+        knowledgeEmpty: false,
+      })),
+    }) as unknown as KnowledgeStore<PlatformSearchOptions>;
+
+  async function play(
+    text: string,
+    opts: {
+      features?: Record<string, boolean>;
+      /** O painel novo manda `Accept: text/event-stream`. */
+      newPanel?: boolean;
+      threadId?: string;
+      deps?: Partial<TurnDeps>;
+    } = {}
+  ) {
+    const events: AssistantStreamEvent[] = [];
+    let shown = '';
+    const h = harness({
+      loadConfig: async () => ({
+        ...CONFIG,
+        features: parseAssistantFeatures(opts.features ?? ALL_ON),
+      }),
+      storeFor: guideStore,
+      generate: (async (args: GenerateArgs) => {
+        args.onProgress?.onStep?.(1);
+        for (const f of text.match(/[\s\S]{1,7}/g) ?? []) args.onDelta?.(f);
+        return answer(text);
+      }) as unknown as TurnDeps['generate'],
+      ...opts.deps,
+    });
+    const spy = vi.fn(h.deps.generate as (a: GenerateArgs) => unknown);
+    h.deps.generate = spy as unknown as TurnDeps['generate'];
+    const out = await runPlatformTurn(
+      {
+        ...INPUT,
+        threadId: opts.threadId ?? null,
+        ctx: ctx(),
+        ...(opts.newPanel === false
+          ? {}
+          : {
+              onEvent: (e: AssistantStreamEvent) => {
+                events.push(e);
+                if (e.type === 'text') shown += e.delta;
+              },
+            }),
+      },
+      h.deps
+    );
+    if (out.status !== 'ok') throw new Error(out.status);
+    const rec = h.record.mock.calls[0]?.[0] as RecordTurnArgs;
+    const call = spy.mock.calls[0][0] as GenerateArgs;
+    return { out, rec, call, events, shown };
+  }
+
+  it('widget atual com TODAS as chaves ligadas: prompt em texto puro, sem números, só títulos', async () => {
+    const { out, rec, call } = await play('Abra Canais.', { newPanel: false });
+    expect(call.systemPrompt).toContain('Plain text');
+    expect(call.systemPrompt).not.toContain('**bold**');
+    expect(call.systemPrompt).not.toContain('[1]');
+    expect(call.systemPrompt).not.toContain(' n="');
+    expect(out.message.sources).toEqual([{ title: 'Canais' }]);
+    expect(rec.sources).toEqual([{ title: 'Canais' }]);
+  });
+
+  it('painel novo sem `ui_v2`: igual ao de hoje', async () => {
+    const { out, call } = await play('Abra Canais.', {
+      features: { ...ALL_ON, ui_v2: false },
+    });
+    expect(call.systemPrompt).toContain('Plain text');
+    expect(call.systemPrompt).not.toContain(' n="');
+    expect(out.message.sources).toEqual([{ title: 'Canais' }]);
+  });
+
+  it('cita: só os trechos citados, e a marca inventada some do stream e do gravado', async () => {
+    const { out, rec, call, shown } = await play(
+      `[9] ${LONG} [2].\nDepois salve [2, 7].\nFim [8].`
+    );
+    expect(call.systemPrompt).toContain('**bold**');
+    expect(call.systemPrompt).toContain(
+      '<knowledge_excerpt n="2" title="Canais">'
+    );
+    const text = `${LONG} [2].\nDepois salve [2].\nFim.`;
+    expect(out.message.content).toBe(text);
+    expect(rec.assistantText).toBe(text);
+    expect(shown).toBe(text);
+    expect(out.replaced).toBe(false);
+    const cited = [
+      { n: 2, title: 'Canais', section: 'Reconectar', document_id: DOC },
+    ];
+    expect(out.message.sources).toEqual(cited);
+    expect(rec.sources).toEqual(cited);
+  });
+
+  it('sem marca válida cai nos títulos recuperados', async () => {
+    const { out } = await play('Abra Canais [9].');
+    expect(out.message.content).toBe('Abra Canais.');
+    expect(out.message.sources).toEqual([{ title: 'Canais' }]);
+  });
+
+  it('`streaming` desligada: JSON com citações, nenhum evento', async () => {
+    const { out, events } = await play('Abra Canais [1][9].', {
+      features: { ...ALL_ON, streaming: false },
+    });
+    expect(events).toEqual([]);
+    expect(out.message.content).toBe('Abra Canais [1].');
+    expect(out.message.sources).toMatchObject([{ n: 1, section: 'Conectar' }]);
+  });
+
+  it('só `markdown`: sem números e `[n]` não é tocado', async () => {
+    const { out, call } = await play('Digite [9].', {
+      features: { ...ALL_ON, citations: false },
+    });
+    expect(call.systemPrompt).toContain('**bold**');
+    expect(call.systemPrompt).not.toContain(' n="');
+    expect(out.message.content).toBe('Digite [9].');
+  });
+
+  it('resposta que era só uma marca inventada não é resposta', async () => {
+    const { out } = await play('[9]');
+    expect(out.message).toMatchObject({
+      content: INPUT.notCoveredText,
+      sources: [],
+    });
+  });
+
+  it('o histórico vai ao modelo sem os números do turno anterior', async () => {
+    const seed = adminSeed();
+    seed.platform_assistant_messages[1].content = 'resposta antiga [2].';
+    const { call } = await play('ok', {
+      threadId: T1,
+      deps: { admin: assistantFakeDb(seed).db },
+    });
+    expect(call.messages[1]).toEqual({
+      role: 'assistant',
+      content: 'resposta antiga.',
+    });
   });
 });

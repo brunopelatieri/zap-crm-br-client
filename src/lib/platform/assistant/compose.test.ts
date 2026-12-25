@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest';
 import type { KnowledgeStore } from '@/lib/ai/knowledge-store';
 import type { PlatformSearchOptions } from '@/lib/ai/platform-store';
 
+import { createCitationRegistry } from './citations';
 import {
   PLATFORM_OWNER_HEADER,
   PLATFORM_SCAFFOLD,
@@ -142,5 +143,60 @@ describe('composePlatformTurn', () => {
       'plan code unknown; user role unknown; interface language pt-BR.'
     );
     expect(out.sources).toEqual([]);
+  });
+});
+
+describe('formato e citações (SPEC 093 §5.5)', () => {
+  const HITS = [
+    { title: 'Canais', content: 'Passo 1' },
+    { title: 'Planos', content: 'Passo 2' },
+  ];
+
+  it('sem as opções: texto puro, trechos sem número, nenhum pedido de [n]', async () => {
+    const { store: s } = store(HITS);
+    const out = await composePlatformTurn({
+      ...BASE,
+      store: s,
+      ownerPrompt: null,
+    });
+    for (const p of [out.systemPrompt, out.fallbackSystemPrompt]) {
+      expect(p).toContain('Plain text');
+      expect(p).toContain('<knowledge_excerpt title="Canais">');
+      expect(p).not.toContain(' n="');
+      expect(p).not.toContain('[1]');
+    }
+  });
+
+  it('com citações: trechos numerados na ordem, iguais nos dois prompts', async () => {
+    const { store: s } = store(HITS);
+    const citations = createCitationRegistry();
+    const out = await composePlatformTurn({
+      ...BASE,
+      store: s,
+      ownerPrompt: null,
+      markdown: true,
+      citations,
+    });
+    for (const p of [out.systemPrompt, out.fallbackSystemPrompt]) {
+      expect(p).toContain('**bold**');
+      expect(p).toContain('<knowledge_excerpt n="1" title="Canais">');
+      expect(p).toContain('<knowledge_excerpt n="2" title="Planos">');
+      expect(p).toContain('[1]');
+    }
+    expect(citations.citedIn('x [2]')).toMatchObject([
+      { n: 2, title: 'Planos' },
+    ]);
+  });
+
+  it('a regra de formato vem antes do prompt do proprietário', async () => {
+    const { store: s } = store([]);
+    const out = await composePlatformTurn({
+      ...BASE,
+      store: s,
+      ownerPrompt: 'Seja cordial.',
+    });
+    expect(out.systemPrompt.indexOf('Format of the reply:')).toBeLessThan(
+      out.systemPrompt.indexOf(PLATFORM_OWNER_HEADER)
+    );
   });
 });
