@@ -12,11 +12,17 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
+import { isUuid } from '@/lib/api/uuid';
+import type {
+  FeedbackRating,
+  MessageFeedback,
+} from '@/lib/platform/assistant/feedback-types';
 import {
   canRetry,
   phaseKey,
   type ViewMessage,
 } from '@/lib/platform/assistant/widget/chat-state';
+import type { VoteResult } from '@/lib/platform/assistant/widget/feedback';
 import { markdownToPlainText } from '@/lib/platform/assistant/widget/plain-text';
 import {
   citationNumbers,
@@ -25,18 +31,27 @@ import {
 } from '@/lib/platform/assistant/widget/sources';
 import { cn } from '@/lib/utils';
 
+import { VoteActions } from './feedback';
 import { AssistantMarkdown } from './markdown';
 import { CitationMarker, SourceList } from './sources';
 
 export interface MessageOptions {
   markdown: boolean;
   citations: boolean;
+  feedback: boolean;
 }
 
 export interface MessageHandlers {
   onRetry: (question: string) => void;
   onReload: () => void;
   onReveal: (messageId: string) => void;
+  /** Clique em 👍 ou 👎, pelo adaptador do pacote. */
+  onVote: (message: ViewMessage, clicked: FeedbackRating) => void;
+  /** Motivo e comentário do 👎. */
+  onVoteDetails: (
+    message: ViewMessage,
+    vote: MessageFeedback
+  ) => Promise<VoteResult>;
 }
 
 const NO_NUMBERS: ReadonlySet<number> = new Set();
@@ -225,8 +240,7 @@ export function ChatMessageView({
             sources={message.sources}
             numbered={options.citations}
           />
-          {/* Barra de ações: a F3 acrescenta o voto aqui. */}
-          <div className="flex items-center gap-1">
+          <div className="flex w-full flex-wrap items-center gap-1">
             <CopyButton
               text={
                 options.markdown
@@ -236,6 +250,13 @@ export function ChatMessageView({
                   : stripCitations(message.content, numbers)
               }
             />
+            {options.feedback && isUuid(message.id) ? (
+              <VoteActions
+                key={message.id}
+                vote={message.feedback ?? null}
+                onDetails={(vote) => handlers.onVoteDetails(message, vote)}
+              />
+            ) : null}
           </div>
         </>
       ) : null}

@@ -176,7 +176,7 @@ O que esta medição não prova: a busca é só por palavras (não a do banco) e
 
 A F3 não tem migração. Antes de publicar, decida o voto: a stack de produção está com `PLATFORM_ASSISTANT_FEATURE_FEEDBACK=on`, e a SPEC (PD-3) só libera o voto com o aviso de privacidade do Assistente falando dele, depois de revisão jurídica. Sem o aviso, ponha a variável em `off` e use **Update the stack**.
 
-Com a variável em `on`, a rota de voto passa a aceitar chamadas no deploy. O widget ainda não mostra os botões (eles vêm depois da F2), então o voto abaixo é feito por chamada.
+Com a variável em `on`, no deploy a rota de voto passa a aceitar chamadas **e o painel novo (`ui_v2`) mostra os botões 👍 e 👎 para todas as contas**. A seção 12 confere a rota por chamada; os botões estão no roteiro "F3 (widget)", no fim deste arquivo.
 
 ## 12. Voto nas respostas
 
@@ -381,3 +381,20 @@ Precisa do código publicado (ou do `next dev`), do login como `owner` ou `admin
 | F2-13 | Só teclado: abrir, perguntar, copiar, abrir a lista, fechar com Esc | Tudo alcançável; Esc fecha o painel (não "para" a resposta) |
 | F2-14 | Leitor de tela | A resposta é anunciada uma vez, quando termina |
 | F2-15 | Tema escuro e largura de celular (375 px) | Legível; o painel ocupa a largura toda no celular; nada rola na horizontal |
+
+## F3 (widget): botões de voto e Markdown no console
+
+Precisa das chaves `ui_v2` e `feedback` e do login como `owner` ou `admin`. **Cada pergunta gasta cota real**: uma ou duas bastam. Sem dado de cliente no comentário. Só publique com `feedback` ligada depois do aviso de privacidade (§11).
+
+| Passo | Como fazer | Esperado |
+| ----- | ---------- | -------- |
+| F3-1  | Perguntar e olhar a barra da resposta; depois clicar 👍 | Há **Copiar**, 👍 e 👎; o 👍 fica marcado |
+| F3-2  | Clicar 👍 de novo; depois 👍 e em seguida 👎 | O voto sai; depois troca, nunca ficam os dois |
+| F3-3  | No 👎, escolher um motivo, escrever um comentário e **Enviar detalhes** | A caixa fecha, aparece o agradecimento; no console, a conversa mostra o voto, o motivo e o comentário |
+| F3-4  | Na aba Rede, bloquear `*/feedback` e clicar num voto | A tela volta ao estado anterior e aparece o aviso de erro. No envio de detalhes, a caixa fica com o texto |
+| F3-5  | Recarregar a página e abrir a mesma conversa | O voto gravado volta marcado, sem abrir a caixa |
+| F3-6  | Só teclado: Tab até 👎, Enter, escolher o motivo, Esc | A caixa abre com o foco no primeiro motivo; Esc fecha só a caixa e o foco volta ao 👎 |
+| F3-7  | Tema escuro e 375 px | Caixa legível; nada rola na horizontal |
+| F3-8  | Apagar a conversa | O voto some junto (a aba Qualidade mantém só a contagem, sem motivo nem comentário) |
+| F3-9  | `/admin/assistant` → Conversas → abrir | A resposta aparece formatada, com `[n]` e a lista de fontes; a pergunta, em texto puro |
+

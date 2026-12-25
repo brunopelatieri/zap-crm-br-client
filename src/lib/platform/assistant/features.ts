@@ -47,6 +47,7 @@ export const IMPLEMENTED_ASSISTANT_FEATURES: readonly AssistantFeature[] = [
   'ui_v2',
   'markdown',
   'citations',
+  'feedback',
 ];
 
 /**

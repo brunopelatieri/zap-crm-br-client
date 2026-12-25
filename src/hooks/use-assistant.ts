@@ -7,6 +7,7 @@
 // ============================================================
 
 import type { AssistantSource } from '@/lib/platform/assistant/citations';
+import type { MessageFeedback } from '@/lib/platform/assistant/feedback-types';
 import type { AssistantFeatures } from '@/lib/platform/assistant/features';
 import {
   ASSISTANT_STREAM_CONTENT_TYPE,
@@ -31,6 +32,8 @@ export interface AssistantMessageView {
   role: 'user' | 'assistant';
   content: string;
   sources: AssistantSource[];
+  /** Só na leitura de um fio: o voto da própria pessoa (SPEC 093). */
+  feedback?: MessageFeedback | null;
   /** Só no navegador: mensagem ainda não confirmada pelo servidor. */
   pending?: boolean;
 }
@@ -202,6 +205,26 @@ export async function streamAssistantMessage(
   }
   // Acabou sem `done` nem `error`: falha de conexão.
   throw new AssistantRequestError('connection_lost');
+}
+
+/** Passou disso, o voto é dado como não gravado e a tela volta. */
+const FEEDBACK_TIMEOUT_MS = 15_000;
+
+/** Grava, troca ou retira (`null`) o voto numa resposta (SPEC 093 §5.3). */
+export async function putAssistantFeedback(
+  messageId: string,
+  vote: MessageFeedback | null
+): Promise<void> {
+  const res = await fetch(
+    `/api/assistant/messages/${encodeURIComponent(messageId)}/feedback`,
+    {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(vote ?? { rating: null }),
+      signal: AbortSignal.timeout(FEEDBACK_TIMEOUT_MS),
+    }
+  );
+  if (!res.ok) throw await toError(res);
 }
 
 export async function deleteAssistantThread(id: string): Promise<void> {
