@@ -5053,15 +5053,15 @@
           },
           "ui_v2": {
             "label": "Painel novo do assistente",
-            "hint": "Troca o painel atual do assistente pelo novo, com lista de conversas, copiar a resposta e indicação do que ele está fazendo."
+            "hint": "Troca o painel atual do assistente pelo novo, com lista de conversas, copiar a resposta, indicação do que ele está fazendo e botão de parar. Desligado, vale o painel antigo."
           },
           "markdown": {
             "label": "Resposta formatada",
-            "hint": "A resposta pode usar negrito, itálico, listas, código e links, em vez de texto puro. Ligue junto com o painel novo."
+            "hint": "A resposta pode usar negrito, itálico, listas, código e links, em vez de texto puro. Só vale com o painel novo ligado."
           },
           "citations": {
             "label": "Citações numeradas",
-            "hint": "A resposta marca cada afirmação com um número que aponta para o guia e a seção usados. Ligue junto com o painel novo."
+            "hint": "A resposta marca com um número de onde veio cada informação, e o rodapé mostra o guia e a seção. Só no painel novo."
           },
           "feedback": {
             "label": "Voto nas respostas",
@@ -6528,6 +6528,45 @@
     "notCovered": "Não encontrei isso nos guias do ZAP CRM BR, então encaminhei sua pergunta à equipe de suporte. A resposta chega por e-mail.",
     "confirm": "Confirmar",
     "cancel": "Cancelar",
+    "phase": {
+      "thinking": "Pensando…",
+      "retrieving": "Consultando os guias…",
+      "answering": "Escrevendo a resposta…",
+      "tool": "Verificando sua conta…",
+      "tools": {
+        "search_knowledge": "Pesquisando nos guias…",
+        "get_plan_and_usage": "Verificando seu plano e uso…",
+        "get_channels_status": "Verificando os canais…",
+        "get_templates_status": "Verificando os modelos…",
+        "get_scheduler_status": "Verificando os agendamentos…",
+        "get_recent_broadcast_failures": "Verificando as falhas de disparo…",
+        "get_recent_automation_failures": "Verificando as falhas de automação…"
+      }
+    },
+    "close": "Fechar",
+    "messagesLabel": "Conversa com o assistente",
+    "announceAnswer": "Resposta do assistente: {answer}",
+    "copy": "Copiar",
+    "copied": "Copiado",
+    "copyAnswer": "Copiar a resposta",
+    "copyFailed": "Não foi possível copiar.",
+    "retry": "Tentar de novo",
+    "reload": "Recarregar conversa",
+    "stop": "Parar",
+    "stoppedNote": "Você parou a resposta na tela. Ela continua sendo preparada e fica salva nesta conversa.",
+    "stoppedReady": "A resposta completa já está salva.",
+    "showFull": "Ver resposta completa",
+    "scrollToBottom": "Ir para o fim da conversa",
+    "citation": "Fonte {n}",
+    "conversations": "Conversas",
+    "conversationsEmpty": "Nenhuma conversa ainda.",
+    "conversationUntitled": "Conversa sem título",
+    "conversationOpen": "Abrir a conversa “{title}”",
+    "conversationDelete": "Apagar a conversa “{title}”",
+    "conversationCurrent": "Aberta agora",
+    "conversationEscalated": "No suporte",
+    "conversationClosed": "Encerrada",
+    "backToChat": "Voltar",
     "errors": {
       "generic": "Algo deu errado. Tente de novo.",
       "not_found": "O Assistente não está disponível agora.",
@@ -6538,7 +6577,8 @@
       "user_daily_limit": "Você atingiu o limite de mensagens de hoje do Assistente. Tente amanhã ou fale com o suporte.",
       "account_budget_exhausted": "Sua conta atingiu o uso diário do Assistente. Tente amanhã ou fale com o suporte.",
       "budget_exhausted": "O Assistente atingiu a capacidade de hoje. Tente amanhã ou fale com o suporte.",
-      "quota_exceeded": "As mensagens do Assistente do seu plano acabaram neste mês. Fale com o suporte ou troque de plano."
+      "quota_exceeded": "As mensagens do Assistente do seu plano acabaram neste mês. Fale com o suporte ou troque de plano.",
+      "connection_lost": "A conexão caiu antes do fim. A resposta pode ter sido gravada: recarregue a conversa antes de perguntar de novo."
     }
   }
 }
