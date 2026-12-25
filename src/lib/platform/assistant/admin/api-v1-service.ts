@@ -177,6 +177,7 @@ export function toV1State(state: AssistantAdminState) {
     dailyTokenBudget: state.dailyTokenBudget,
     providerOptions: state.providerOptions,
     features: state.features,
+    featureLocks: state.featureLocks,
     updatedAt: state.updatedAt,
     defaults: state.defaults,
   };

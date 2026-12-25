@@ -46,6 +46,14 @@ export const IMPLEMENTED_ASSISTANT_FEATURES: readonly AssistantFeature[] = [
   'streaming',
 ];
 
+/**
+ * Variável de ambiente que fixa a chave na stack (`features-env.ts`):
+ * `streaming` → `PLATFORM_ASSISTANT_FEATURE_STREAMING`.
+ */
+export function assistantFeatureEnvName(key: AssistantFeature): string {
+  return `PLATFORM_ASSISTANT_FEATURE_${key.toUpperCase()}`;
+}
+
 function isFeature(key: string): key is AssistantFeature {
   return (ASSISTANT_FEATURES as readonly string[]).includes(key);
 }

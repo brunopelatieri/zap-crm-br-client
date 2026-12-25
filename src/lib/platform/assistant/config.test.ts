@@ -1,4 +1,4 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest';
+import { describe, it, expect, vi, afterEach, beforeEach } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 vi.mock('@/lib/supabase/admin', () => ({
@@ -200,6 +200,51 @@ describe('loadPlatformEmbeddingsTarget', () => {
     expect(
       await loadPlatformEmbeddingsTarget(makeDb(null, { code: 'x' }).db)
     ).toEqual({ target: null, corrupt: false });
+  });
+});
+
+describe('chaves de recurso com a trava da stack (SPEC 093 E-19)', () => {
+  afterEach(() => {
+    vi.unstubAllEnvs();
+  });
+
+  it('sem variável, vale o banco e nada fica travado', async () => {
+    const { db } = makeDb({ ...FULL, features: { streaming: true } });
+    const status = await getPlatformAssistantStatus(db);
+    expect(status.features.streaming).toBe(true);
+    expect(status.features.ui_v2).toBe(false);
+    expect(status.featureLocks).toEqual({});
+    const cfg = await loadPlatformAssistantConfig(db);
+    expect(cfg!.features.streaming).toBe(true);
+  });
+
+  it('variável "on" liga o que o banco tem desligado, no status e no turno', async () => {
+    vi.stubEnv('PLATFORM_ASSISTANT_FEATURE_STREAMING', 'on');
+    const { db } = makeDb({ ...FULL, features: {} });
+    const status = await getPlatformAssistantStatus(db);
+    expect(status.features.streaming).toBe(true);
+    expect(status.featureLocks).toEqual({ streaming: true });
+    const cfg = await loadPlatformAssistantConfig(db);
+    expect(cfg!.features.streaming).toBe(true);
+  });
+
+  it('variável "off" desliga o que o banco tem ligado', async () => {
+    vi.stubEnv('PLATFORM_ASSISTANT_FEATURE_STREAMING', 'off');
+    const { db } = makeDb({ ...FULL, features: { streaming: true } });
+    const status = await getPlatformAssistantStatus(db);
+    expect(status.features.streaming).toBe(false);
+    expect(status.featureLocks).toEqual({ streaming: false });
+    const cfg = await loadPlatformAssistantConfig(db);
+    expect(cfg!.features.streaming).toBe(false);
+  });
+
+  it('a variável não liga o assistente: sem linha, segue não configurado', async () => {
+    vi.stubEnv('PLATFORM_ASSISTANT_FEATURE_STREAMING', 'on');
+    const { db } = makeDb(null);
+    const status = await getPlatformAssistantStatus(db);
+    expect(status.configured).toBe(false);
+    expect(status.active).toBe(false);
+    expect(await loadPlatformAssistantConfig(db)).toBeNull();
   });
 });
 

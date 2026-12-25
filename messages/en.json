@@ -5043,6 +5043,8 @@
         "featureOff": "Feature turned off.",
         "featureOnPending": "Saved. It only takes effect when {phase} is published.",
         "featurePending": "No effect yet · arrives in {phase}",
+        "featureLockedBadge": "Set by the stack",
+        "featureLocked": "Fixed by the {variable} environment variable, so this switch is locked. To change it, edit the variable in the stack and recreate the container; remove the variable to hand control back to this screen.",
         "features": {
           "streaming": {
             "label": "Streamed answers",

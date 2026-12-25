@@ -32,6 +32,11 @@ import { supabaseAdmin } from '@/lib/supabase/admin';
 import { decrypt } from '@/lib/whatsapp/encryption';
 
 import { parseAssistantFeatures, type AssistantFeatures } from './features';
+import {
+  applyAssistantFeatureLocks,
+  readAssistantFeatureLocks,
+  type AssistantFeatureLocks,
+} from './features-env';
 import { DEFAULT_PLATFORM_DAILY_TOKEN_BUDGET } from './limits';
 
 export { DEFAULT_PLATFORM_DAILY_TOKEN_BUDGET };
@@ -74,7 +79,10 @@ export interface PlatformAssistantConfig {
   embeddingsTarget: EmbeddingsTarget | null;
   providerOptions: AiProviderOptions;
   dailyTokenBudget: number;
-  /** Chaves de recurso (SPEC 093 E-19); ausente no banco = desligada. */
+  /**
+   * Chaves de recurso (SPEC 093 E-19), já com a trava da stack aplicada
+   * (`features-env.ts`); ausente no banco e sem variável = desligada.
+   */
   features: AssistantFeatures;
 }
 
@@ -92,7 +100,10 @@ export interface PlatformAssistantStatus {
   systemPrompt: string | null;
   dailyTokenBudget: number;
   providerOptions: AiProviderOptions;
+  /** O valor que vale: o do banco, com a trava da stack por cima. */
   features: AssistantFeatures;
+  /** Chaves fixadas por variável de ambiente; o console não as muda. */
+  featureLocks: AssistantFeatureLocks;
   updatedAt: string | null;
 }
 
@@ -174,7 +185,7 @@ export async function loadPlatformAssistantConfig(
     }),
     providerOptions: parseProviderOptions(row.provider_options),
     dailyTokenBudget: parseDailyTokenBudget(row.daily_token_budget),
-    features: parseAssistantFeatures(row.features),
+    features: applyAssistantFeatureLocks(parseAssistantFeatures(row.features)),
   };
 }
 
@@ -248,6 +259,7 @@ export async function getPlatformAssistantStatus(
   const model = row?.model?.trim() || null;
   const hasKey = !!row?.api_key;
   const configured = !!(provider && model && hasKey);
+  const featureLocks = readAssistantFeatureLocks();
   return {
     configured,
     active: configured && row?.is_active === true,
@@ -259,7 +271,11 @@ export async function getPlatformAssistantStatus(
     systemPrompt: row?.system_prompt ?? null,
     dailyTokenBudget: parseDailyTokenBudget(row?.daily_token_budget),
     providerOptions: parseProviderOptions(row?.provider_options),
-    features: parseAssistantFeatures(row?.features),
+    features: applyAssistantFeatureLocks(
+      parseAssistantFeatures(row?.features),
+      featureLocks
+    ),
+    featureLocks,
     updatedAt: row?.updated_at ?? null,
   };
 }

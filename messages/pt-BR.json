@@ -5043,6 +5043,8 @@
         "featureOff": "Recurso desligado.",
         "featureOnPending": "Gravado. Só terá efeito quando a {phase} for publicada.",
         "featurePending": "Sem efeito ainda · chega na {phase}",
+        "featureLockedBadge": "Fixado na stack",
+        "featureLocked": "Fixado pela variável de ambiente {variable}; por isso este interruptor está travado. Para mudar, edite a variável na stack e recrie o container; para devolver o controle a esta tela, remova a variável.",
         "features": {
           "streaming": {
             "label": "Resposta em stream",

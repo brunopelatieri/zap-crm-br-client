@@ -22,6 +22,7 @@ import {
   ASSISTANT_FEATURE_PHASE,
   ASSISTANT_FEATURES,
   IMPLEMENTED_ASSISTANT_FEATURES,
+  assistantFeatureEnvName,
   type AssistantFeature,
   type AssistantFeatures,
 } from '@/lib/platform/assistant/features';
@@ -397,6 +398,7 @@ export function ConfigTab({
           {ASSISTANT_FEATURES.map((key) => {
             const id = `assistant-feature-${key}`;
             const noEffect = !IMPLEMENTED_ASSISTANT_FEATURES.includes(key);
+            const locked = state.featureLocks?.[key] !== undefined;
             return (
               <div
                 key={key}
@@ -414,6 +416,11 @@ export function ConfigTab({
                         })}
                       </Badge>
                     ) : null}
+                    {locked ? (
+                      <Badge variant="secondary">
+                        {t('featureLockedBadge')}
+                      </Badge>
+                    ) : null}
                   </div>
                   <p
                     id={`${id}-hint`}
@@ -421,14 +428,32 @@ export function ConfigTab({
                   >
                     {t(`features.${key}.hint`)}
                   </p>
+                  {locked ? (
+                    <p
+                      id={`${id}-locked`}
+                      className="text-muted-foreground max-w-xl text-xs"
+                    >
+                      {t('featureLocked', {
+                        variable: assistantFeatureEnvName(key),
+                      })}
+                    </p>
+                  ) : null}
                 </div>
                 <Switch
                   aria-labelledby={id}
-                  aria-describedby={
-                    noEffect ? `${id}-pending ${id}-hint` : `${id}-hint`
+                  aria-describedby={[
+                    noEffect ? `${id}-pending` : null,
+                    `${id}-hint`,
+                    locked ? `${id}-locked` : null,
+                  ]
+                    .filter(Boolean)
+                    .join(' ')}
+                  checked={
+                    locked
+                      ? state.features[key]
+                      : (pending[key] ?? state.features[key])
                   }
-                  checked={pending[key] ?? state.features[key]}
-                  disabled={saving || togglingFeature}
+                  disabled={locked || saving || togglingFeature}
                   onCheckedChange={(checked) => toggleFeature(key, checked)}
                 />
               </div>

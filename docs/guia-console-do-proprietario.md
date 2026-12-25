@@ -1133,6 +1133,8 @@ No topo da página há o título **Assistente Virtual** e um selo de estado: **L
 
 **Recursos sem efeito ainda.** O interruptor grava, a tela mostra a marca "Sem efeito ainda" e nada muda. **Se ficar ligado, passa a valer sozinho quando a fase for publicada**, para todas as contas.
 
+**Recurso fixado na stack.** Cada recurso também pode ser fixado por variável de ambiente na stack do deploy: `PLATFORM_ASSISTANT_FEATURE_<CHAVE>=on` liga e `=off` desliga, qualquer que seja o interruptor. Quando a variável existe, o interruptor aparece **travado**, com a marca "Fixado na stack" e o nome da variável, e mostra o valor que ela impõe. Para mudar, edite a variável na stack e use **Update the stack** no Portainer (recria o container; não precisa de imagem nova). Para devolver o controle a esta tela, comente a linha na stack. A variável não liga o Assistente: provedor, chave, **Assistente ligado** e o plano da conta continuam valendo. Na stack de produção só `PLATFORM_ASSISTANT_FEATURE_STREAMING=on` está ativa; as outras seis ficam comentadas até a fase de cada uma.
+
 | Interruptor               | O que vai fazer                                   | Fase | Antes de ligar em produção            |
 | ------------------------- | ------------------------------------------------- | ---- | ------------------------------------- |
 | Painel novo do assistente | Troca o painel, com lista de conversas e copiar   | F2   | conta piloto                          |

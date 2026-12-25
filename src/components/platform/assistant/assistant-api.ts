@@ -82,6 +82,8 @@ export interface AssistantState {
   providerOptions: { denyDataCollection: boolean };
   /** Chaves de recurso (SPEC 093 E-19): sempre as sete. */
   features: AssistantFeatures;
+  /** Chaves fixadas por variável de ambiente da stack; o console não as muda. */
+  featureLocks: Partial<AssistantFeatures>;
   updatedAt: string | null;
   defaults: {
     provider: 'openai' | 'anthropic' | 'openrouter';
