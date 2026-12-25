@@ -12,6 +12,7 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
+import type { AssistantAction } from '@/lib/platform/assistant/screen/actions';
 import {
   canRetry,
   phaseKey,
@@ -25,18 +26,22 @@ import {
 } from '@/lib/platform/assistant/widget/sources';
 import { cn } from '@/lib/utils';
 
+import { ActionButtons } from './actions';
 import { AssistantMarkdown } from './markdown';
 import { CitationMarker, SourceList } from './sources';
 
 export interface MessageOptions {
   markdown: boolean;
   citations: boolean;
+  actions: boolean;
 }
 
 export interface MessageHandlers {
   onRetry: (question: string) => void;
   onReload: () => void;
   onReveal: (messageId: string) => void;
+  /** Clique num botão proposto. */
+  onAction: (action: AssistantAction) => void;
 }
 
 const NO_NUMBERS: ReadonlySet<number> = new Set();
@@ -220,6 +225,12 @@ export function ChatMessageView({
 
       {!isUser && message.status === 'done' ? (
         <>
+          {options.actions && message.actions ? (
+            <ActionButtons
+              actions={message.actions}
+              onAction={handlers.onAction}
+            />
+          ) : null}
           <SourceList
             messageId={message.id}
             sources={message.sources}

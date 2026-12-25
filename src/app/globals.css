@@ -229,6 +229,23 @@ html[data-theme='rose'] {
   }
 }
 
+/* O elemento que o Assistente apontou (SPEC 093 F5, `highlight.ts`). */
+[data-assistant-highlight] {
+  outline: 3px solid var(--primary);
+  outline-offset: 4px;
+  animation: assistant-highlight 1s ease-in-out 3;
+}
+@keyframes assistant-highlight {
+  50% {
+    outline-offset: 8px;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  [data-assistant-highlight] {
+    animation: none;
+  }
+}
+
 /* react-phone-number-input (SPEC 050 F2): the country `<select>` is a
  * transparent overlay over the flag icon — when opened, the browser
  * renders its OWN native popup, which is NOT part of our component

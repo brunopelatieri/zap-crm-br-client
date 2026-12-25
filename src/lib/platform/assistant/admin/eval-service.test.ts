@@ -595,18 +595,20 @@ describe('tela e botões nos casos (SPEC 093 F5)', () => {
       actions: [{ name: 'navigate', args: { to: 'plan' } }],
     });
     expect(gen.mock.calls[0][0].systemPrompt).toContain('status failed');
-    // Sem pedir, vale o painel publicado, que ainda não desenha botões,
-    // mesmo com a chave ligada na stack.
-    const keyOn = setup(
-      async () => reply({ text: 'Abra o plano.\n[[ACTION:navigate:plan]]' }),
-      {
-        deps: {
-          loadConfig: async () =>
-            ({ ...CONFIG, features: { actions: true } }) as never,
-        },
-      }
-    );
-    expect((await okData<Report>(keyOn.run(input))).run.actions).toBe(false);
+    // Sem pedir, vale o que o widget mostraria: a chave ligada e o painel
+    // novo, o único que desenha botões.
+    for (const ui_v2 of [true, false]) {
+      const keyOn = setup(
+        async () => reply({ text: 'Abra o plano.\n[[ACTION:navigate:plan]]' }),
+        {
+          deps: {
+            loadConfig: async () =>
+              ({ ...CONFIG, features: { actions: true, ui_v2 } }) as never,
+          },
+        }
+      );
+      expect((await okData<Report>(keyOn.run(input))).run.actions).toBe(ui_v2);
+    }
     const off = await okData<Report>(run(input));
     expect(off.results[0]).toMatchObject({
       answer: 'Abra o plano.',

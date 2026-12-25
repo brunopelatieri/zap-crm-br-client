@@ -36,6 +36,11 @@ import {
   List,
 } from 'lucide-react';
 
+import { AssistantButton } from '@/components/assistant/assistant-button';
+import {
+  useScreenContext,
+  useUnsavedChanges,
+} from '@/components/assistant/screen-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
@@ -61,6 +66,7 @@ import {
   blankButtonsPayload,
   blankListPayload,
 } from '@/components/interactive/interactive-builder';
+import { automationFacts } from '@/lib/platform/assistant/screen/facts';
 import { interactivePayloadPreviewText } from '@/lib/whatsapp/interactive';
 import {
   MARGIN_WARN_ABOVE_MINUTES,
@@ -983,8 +989,24 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
   const [state, setState] = useState<BuilderInitial>(() =>
     normalizeInitial(initial)
   );
+  // O que está gravado (ou o ponto de partida, numa automação nova).
+  const [saved, setSaved] = useState<BuilderInitial>(state);
   const [saving, setSaving] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
+
+  const unsaved = useMemo(
+    () => JSON.stringify(state) !== JSON.stringify(saved),
+    [state, saved]
+  );
+  useUnsavedChanges(unsaved);
+  // Numa automação que já existe vale o gravado: é ele que explica por que
+  // ela não dispara, e é o que o diagnóstico lê.
+  const declared = isEditing ? saved : state;
+  useScreenContext({
+    module: 'automation',
+    facts: automationFacts(declared, { steps: declared.steps }),
+    refs: { automation_id: initial.id },
+  });
 
   function patchTop<K extends keyof BuilderInitial>(
     key: K,
@@ -1102,6 +1124,7 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
         return;
       }
       toast.success(isEditing ? t('toasts.saved') : t('toasts.created'));
+      setSaved(state);
       if (!isEditing && body?.automation?.id) {
         router.replace(`/automations/${body.automation.id}/edit`);
       }
@@ -1139,6 +1162,8 @@ export function AutomationBuilder({ initial }: { initial: BuilderInitial }) {
               aria-label={t('activeAria')}
             />
           </div>
+          {/* Esta tela cobre o header, onde o botão do Assistente fica. */}
+          <AssistantButton />
           <Button
             onClick={save}
             disabled={saving}

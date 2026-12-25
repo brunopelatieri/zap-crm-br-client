@@ -8,6 +8,7 @@ import { createClient } from '@/lib/supabase/client';
 import { EMAIL_RE } from '@/lib/auth/email';
 import { useAuth } from '@/hooks/use-auth';
 import { EmailSpamNotice } from '@/components/email-spam-notice';
+import { useUnsavedChanges } from '@/components/assistant/screen-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -187,6 +188,7 @@ export function ProfileForm() {
       email.trim().toLowerCase() !== (profile.email ?? '').toLowerCase() ||
       pendingAvatar !== null ||
       removeAvatar);
+  useUnsavedChanges(dirty);
 
   const joined = user?.created_at
     ? new Date(user.created_at).toLocaleDateString(undefined, {

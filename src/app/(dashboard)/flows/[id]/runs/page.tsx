@@ -20,7 +20,9 @@ import { format, formatDistanceToNow } from 'date-fns';
 import { useTranslations, useLocale } from 'next-intl';
 import { getDateFnsLocale } from '@/lib/i18n/date-fns-locale';
 
+import { useScreenContext } from '@/components/assistant/screen-context';
 import { Badge } from '@/components/ui/badge';
+import { flowRunsFacts } from '@/lib/platform/assistant/screen/facts';
 import { cn } from '@/lib/utils';
 
 /**
@@ -108,6 +110,16 @@ export default function FlowRunsPage() {
   const [loading, setLoading] = useState(true);
   const [expanded, setExpanded] = useState<Set<string>>(new Set());
   const [notFound, setNotFound] = useState(false);
+
+  useScreenContext(
+    flow
+      ? {
+          module: 'flow',
+          facts: flowRunsFacts(runs),
+          refs: { flow_id: flow.id },
+        }
+      : null
+  );
 
   useEffect(() => {
     if (!params.id) return;

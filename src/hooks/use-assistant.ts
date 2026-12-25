@@ -8,6 +8,7 @@
 
 import type { AssistantSource } from '@/lib/platform/assistant/citations';
 import type { AssistantFeatures } from '@/lib/platform/assistant/features';
+import type { ScreenPayload } from '@/lib/platform/assistant/screen/catalog';
 import {
   ASSISTANT_STREAM_CONTENT_TYPE,
   createAssistantStreamParser,
@@ -158,7 +159,9 @@ export async function sendAssistantMessage(
 export async function streamAssistantMessage(
   threadId: string | null,
   message: string,
-  onEvent: (event: AssistantStreamEvent) => void
+  onEvent: (event: AssistantStreamEvent) => void,
+  /** SPEC 093 F5: a tela atual e se este painel desenha botões. */
+  context: { screen: ScreenPayload | null; acceptsActions: boolean }
 ): Promise<void> {
   const res = await fetch('/api/assistant/messages', {
     method: 'POST',
@@ -166,7 +169,12 @@ export async function streamAssistantMessage(
       'Content-Type': 'application/json',
       Accept: ASSISTANT_STREAM_CONTENT_TYPE,
     },
-    body: JSON.stringify({ thread_id: threadId, message }),
+    body: JSON.stringify({
+      thread_id: threadId,
+      message,
+      ...(context.screen ? { screen: context.screen } : {}),
+      ...(context.acceptsActions ? { accepts_actions: true } : {}),
+    }),
   });
   if (!res.ok) throw await toError(res);
 

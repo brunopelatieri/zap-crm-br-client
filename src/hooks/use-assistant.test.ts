@@ -44,15 +44,41 @@ const stub = (res: Response) => {
   return fetchMock;
 };
 
-const collect = async () => {
+const collect = async (
+  context: Parameters<typeof streamAssistantMessage>[3] = {
+    screen: null,
+    acceptsActions: false,
+  }
+) => {
   const events: AssistantStreamEvent[] = [];
-  await streamAssistantMessage(null, 'oi', (e) => events.push(e));
+  await streamAssistantMessage(null, 'oi', (e) => events.push(e), context);
   return events;
 };
 
 afterEach(() => vi.unstubAllGlobals());
 
 describe('streamAssistantMessage', () => {
+  it('a tela e os botões só vão no corpo quando há', async () => {
+    const bodyOf = (mock: ReturnType<typeof stub>) => {
+      const [, init] = mock.mock.calls[0] as unknown as [string, RequestInit];
+      return JSON.parse(String(init.body));
+    };
+    const json = () => new Response(JSON.stringify(DONE));
+    const plain = stub(json());
+    await collect();
+    expect(bodyOf(plain)).toEqual({ thread_id: null, message: 'oi' });
+
+    const screen = { module: 'shell', route: '/plan' } as const;
+    const full = stub(json());
+    await collect({ screen, acceptsActions: true });
+    expect(bodyOf(full)).toEqual({
+      thread_id: null,
+      message: 'oi',
+      screen,
+      accepts_actions: true,
+    });
+  });
+
   it('pede stream e entrega os eventos, inclusive acentos partidos', async () => {
     const fetchMock = stub(
       streamResponse(

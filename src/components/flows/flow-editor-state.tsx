@@ -50,9 +50,14 @@ import {
   type ValidationIssue,
 } from '@/lib/flows/validate';
 import { useTranslations } from 'next-intl';
+import {
+  useScreenContext,
+  useUnsavedChanges,
+} from '@/components/assistant/screen-context';
 import { flowEditorErrorKey } from '@/lib/flows/editor-errors';
 import { unlinkNodeReferences } from '@/lib/flows/edges';
 import type { FlowNodeRow, FlowRow } from '@/lib/flows/types';
+import { flowEditorFacts } from '@/lib/platform/assistant/screen/facts';
 import { NODE_META, slugify, type BuilderNode, type NodeType } from './shared';
 
 // ============================================================
@@ -270,6 +275,19 @@ export function FlowEditorProvider({
     setStateRaw(updaterOrValue);
   }, []);
 
+  useUnsavedChanges(dirty);
+  // Gatilho e nós do último salvamento: com edição pendente, o que está na
+  // tela não é o que o fluxo faz.
+  const [saved, setSaved] = useState({
+    trigger_type: state.trigger_type,
+    nodes: state.nodes,
+  });
+  useScreenContext({
+    module: 'flow',
+    facts: flowEditorFacts({ ...saved, status: state.status }),
+    refs: { flow_id: initialFlow.id },
+  });
+
   // Cross-view "look here" signal (see FlowEditorContextValue docs).
   // Tracked via a ref alongside state so a rapid second click on a
   // different issue cancels the previous timeout instead of letting
@@ -356,6 +374,7 @@ export function FlowEditorProvider({
         );
       }
       setDirty(false);
+      setSaved({ trigger_type: state.trigger_type, nodes: state.nodes });
       toast.success(t('saved'));
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Save failed';

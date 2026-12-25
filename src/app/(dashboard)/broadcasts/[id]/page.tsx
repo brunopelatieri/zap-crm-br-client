@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useParams, useRouter } from 'next/navigation';
 import { createClient } from '@/lib/supabase/client';
 import { Broadcast, BroadcastRecipient, RecipientStatus } from '@/types';
+import { useScreenContext } from '@/components/assistant/screen-context';
 import { Button } from '@/components/ui/button';
 import {
   Table,
@@ -40,6 +41,7 @@ import {
 import { toast } from 'sonner';
 import { getBroadcastStatus, getRecipientStatus } from '@/lib/broadcast-status';
 import { useTranslations } from 'next-intl';
+import { broadcastFacts } from '@/lib/platform/assistant/screen/facts';
 import { StatCard } from '@/components/broadcasts/stat-card';
 import {
   FunnelChart,
@@ -112,6 +114,16 @@ export default function BroadcastDetailPage() {
   );
   const [confirmDelete, setConfirmDelete] = useState(false);
   const [deleting, setDeleting] = useState(false);
+
+  const facts = useMemo(
+    () => (broadcast ? broadcastFacts(broadcast, recipients) : null),
+    [broadcast, recipients]
+  );
+  useScreenContext(
+    facts
+      ? { module: 'broadcast', facts, refs: { broadcast_id: broadcastId } }
+      : null
+  );
 
   const fetchData = useCallback(async () => {
     try {

@@ -5069,11 +5069,11 @@
           },
           "screen_context": {
             "label": "Screen context",
-            "hint": "The assistant receives the current screen as fixed codes and counts, never names, phones or messages. In production, turn it on only after the security review (F7)."
+            "hint": "New panel only: the assistant receives the current screen as fixed codes and counts, never names, phones or messages. In production, turn it on only after the security review (F7)."
           },
           "actions": {
             "label": "Action buttons",
-            "hint": "The assistant offers buttons that open a screen or a pre-filled form; nothing is saved without the user. In production, turn it on only after the security review (F7)."
+            "hint": "New panel only: the assistant offers up to two buttons that open a screen or a pre-filled form, or point at a button on the screen; nothing is saved without the user. In production, turn it on only after the security review (F7)."
           }
         }
       },
@@ -6540,7 +6540,8 @@
         "get_templates_status": "Checking your templates…",
         "get_scheduler_status": "Checking scheduled jobs…",
         "get_recent_broadcast_failures": "Checking broadcast failures…",
-        "get_recent_automation_failures": "Checking automation failures…"
+        "get_recent_automation_failures": "Checking automation failures…",
+        "get_flow_status": "Checking your flows…"
       }
     },
     "close": "Close",
@@ -6579,6 +6580,73 @@
       "budget_exhausted": "The Assistant reached its daily capacity. Try again tomorrow or talk to support.",
       "quota_exceeded": "Your plan's monthly Assistant messages are used up. Talk to support or upgrade your plan.",
       "connection_lost": "The connection dropped before the end. The answer may have been saved: reload the conversation before asking again."
+    },
+    "actions": {
+      "label": "Suggested actions",
+      "numbered": "{label} ({n})",
+      "unsavedConfirm": "This screen has unsaved changes. Leave and lose them?",
+      "highlightMissing": "That button isn't on this screen right now.",
+      "navigate": {
+        "dashboard": "Open the Dashboard",
+        "inbox": "Open the Inbox",
+        "notifications": "Open Notifications",
+        "contacts": "Open Contacts",
+        "contacts_import": "Import contacts",
+        "contacts_harvested": "Open contacts imported from phone",
+        "pipelines": "Open Pipelines",
+        "broadcasts": "Open Broadcasts",
+        "broadcasts_new": "Create a broadcast",
+        "automations": "Open Automations",
+        "flows": "Open Flows",
+        "forms": "Open Forms",
+        "agents": "Open AI Agents",
+        "agents_knowledge": "Open the AI agent's setup",
+        "activity": "Open Activity",
+        "plan": "Open Plan & usage",
+        "settings": "Open Settings",
+        "settings_whatsapp": "Open the WhatsApp settings",
+        "settings_whatsapp_qrcode": "Open the WhatsApp QRCode settings",
+        "settings_templates": "Open Templates",
+        "settings_quick_replies": "Open Quick replies",
+        "settings_fields": "Open Fields & tags",
+        "settings_deals": "Open Deals & currency",
+        "settings_members": "Open Team members",
+        "settings_contact_portal": "Open the Contact area settings",
+        "settings_forms": "Open the Forms settings",
+        "settings_api": "Open API keys",
+        "settings_webhook_log": "Open the Webhook log",
+        "settings_profile": "Open Your profile",
+        "settings_security": "Open Login & security"
+      },
+      "open_record": {
+        "broadcast": "Open the broadcast",
+        "automation": "Open the automation",
+        "automation_logs": "See the automation's logs",
+        "flow": "Open the flow",
+        "flow_runs": "See the flow's runs"
+      },
+      "apply_filter": {
+        "inbox_unassigned": "See conversations with no agent",
+        "inbox_mine": "See my conversations",
+        "inbox_board": "See the team's conversations"
+      },
+      "open_form_preset": {
+        "automation_welcome": "Create a welcome automation",
+        "automation_out_of_office": "Create an out-of-office automation",
+        "automation_lead_qualifier": "Create a lead qualifier automation",
+        "automation_follow_up": "Create a follow-up automation",
+        "automation_reengagement": "Create a re-engagement automation"
+      },
+      "highlight": {
+        "broadcasts_new": "Show the new broadcast button",
+        "automations_new": "Show the new automation button",
+        "flows_new": "Show the new flow button",
+        "contacts_import": "Show the import button",
+        "templates_new": "Show the new template button",
+        "templates_sync": "Show the sync button",
+        "channels_diagnose": "Show the connection test",
+        "channels_qr_new": "Show the new instance button"
+      }
     }
   }
 }

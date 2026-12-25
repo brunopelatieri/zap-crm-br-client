@@ -14,6 +14,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '@/hooks/use-auth';
 import { canEditSettings } from '@/lib/auth/roles';
+import { useUnsavedChanges } from '@/components/assistant/screen-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -103,9 +104,12 @@ export function AiConfig() {
   // refetches instead of showing the previous account's config. Mirrors
   // the loadedAccountIdRef pattern in whatsapp-config.tsx.
   const loadedAccountIdRef = useRef<string | null>(null);
+  // The form as last loaded; null = take it again from what is on screen.
+  const [savedForm, setSavedForm] = useState<string | null>(null);
 
   const fetchConfig = useCallback(async () => {
     setLoading(true);
+    setSavedForm(null);
     try {
       const res = await fetch('/api/ai/config');
       const data = await res.json();
@@ -183,6 +187,15 @@ export function AiConfig() {
     deny_data_collection: denyDataCollection,
   });
 
+  // Focusing the key field empties it: only a typed key counts as a change.
+  const currentForm = JSON.stringify({
+    ...buildBody(),
+    api_key: keyPayload() || undefined,
+    embeddings_api_key: embeddingsKeyPayload() || undefined,
+  });
+  if (!loading && savedForm === null) setSavedForm(currentForm);
+  useUnsavedChanges(savedForm !== null && savedForm !== currentForm);
+
   const handleTest = async () => {
     setTesting(true);
     try {
@@ -252,6 +265,7 @@ export function AiConfig() {
         setDenyDataCollection(false);
         setEmbeddingsProvider('openai');
         setHandoffAgentId('');
+        setSavedForm(null);
       } else {
         const data = await res.json();
         toast.error(data.error ?? t('removeFailed'));

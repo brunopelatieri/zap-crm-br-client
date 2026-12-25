@@ -11,6 +11,7 @@
 // Puro: sem React, sem rede.
 // ============================================================
 
+import { parseAssistantActions, type AssistantAction } from '../screen/actions';
 import {
   ASSISTANT_STREAM_INITIAL,
   applyAssistantStreamEvent,
@@ -53,6 +54,14 @@ export interface ChatMessage {
    * resposta inteira.
    */
   held?: string;
+  /** Botões propostos (SPEC 093 E-12); ausente = nenhum. */
+  actions?: AssistantAction[];
+}
+
+/** `actions` só entra na mensagem quando há botão. */
+function withActions(raw: unknown): { actions?: AssistantAction[] } {
+  const actions = parseAssistantActions(raw);
+  return actions.length > 0 ? { actions } : {};
 }
 
 export interface PendingTurn {
@@ -101,6 +110,7 @@ export interface LoadedMessage {
   role: 'user' | 'assistant';
   content: string;
   sources?: unknown;
+  actions?: unknown;
 }
 
 export interface LoadedThread {
@@ -174,6 +184,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
         role: 'assistant',
         content,
         sources: parseSources(done.message.sources),
+        ...withActions(done.message.actions),
         ...(held !== undefined ? { held } : {}),
       };
       return {
@@ -243,6 +254,7 @@ export function chatReducer(state: ChatState, action: ChatAction): ChatState {
           role: m.role,
           content: m.content,
           sources: parseSources(m.sources),
+          ...withActions(m.actions),
         })),
       };
 
@@ -259,6 +271,8 @@ export interface ViewMessage {
   content: string;
   sources: WidgetSource[];
   status: ViewStatus;
+  /** Só na resposta mostrada inteira. */
+  actions?: AssistantAction[];
   /** Só na resposta em andamento. */
   phase?: AssistantStreamPhase | null;
   tool?: string | null;
@@ -287,6 +301,7 @@ export function viewMessages(
     sources: m.held === undefined ? m.sources : [],
     status: m.held === undefined ? 'done' : 'stopped',
     ...(m.held === undefined ? {} : { held: true }),
+    ...(m.held === undefined && m.actions ? { actions: m.actions } : {}),
   }));
   const { turn, failure } = state;
   if (turn) {
@@ -324,6 +339,7 @@ const TOOL_LABELS = [
   'get_scheduler_status',
   'get_recent_broadcast_failures',
   'get_recent_automation_failures',
+  'get_flow_status',
 ] as const;
 
 export type PhaseKey =

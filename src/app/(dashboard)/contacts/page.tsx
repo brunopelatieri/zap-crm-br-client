@@ -119,6 +119,9 @@ function ContactsListView() {
       : 'details'
   );
   const [importOpen, setImportOpen] = useState(false);
+  // Link profundo `/contacts?import=1` (SPEC 093 F5): abre a importação, com
+  // a tela já aberta ou não. Quem não pode importar vê só a lista.
+  const deepImport = canEdit && searchParams.get('import') === '1';
   const [exportOpen, setExportOpen] = useState(false);
   const [customFieldsOpen, setCustomFieldsOpen] = useState(false);
   const [deleteConfirmOpen, setDeleteConfirmOpen] = useState(false);
@@ -437,6 +440,7 @@ function ContactsListView() {
             canAct={canEdit}
             gateReason="add or import contacts"
             onClick={() => setImportOpen(true)}
+            data-assistant-anchor="contacts.import"
             className="border-border text-muted-foreground hover:bg-muted"
           >
             <Upload className="size-4" />
@@ -975,8 +979,11 @@ function ContactsListView() {
 
       {/* Import Modal */}
       <ImportModal
-        open={importOpen}
-        onOpenChange={setImportOpen}
+        open={importOpen || deepImport}
+        onOpenChange={(open) => {
+          setImportOpen(open);
+          if (!open && deepImport) router.replace('/contacts');
+        }}
         onImported={fetchContacts}
       />
 

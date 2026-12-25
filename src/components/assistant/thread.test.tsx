@@ -7,6 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it } from 'vitest';
 
+import type { AssistantAction } from '@/lib/platform/assistant/screen/actions';
 import {
   viewMessages,
   type ChatMessage,
@@ -33,13 +34,15 @@ const noop = () => {};
 function render(
   content: string,
   sources: unknown,
-  options: MessageOptions = { markdown: true, citations: true }
+  options: MessageOptions = { markdown: true, citations: true, actions: false },
+  extra: Partial<ChatMessage> = {}
 ): string {
   const answer: ChatMessage = {
     id: 'm1',
     role: 'assistant',
     content,
     sources: parseSources(sources),
+    ...extra,
   };
   const messages = viewMessages({
     messages: [answer],
@@ -58,7 +61,12 @@ function render(
       >
         <AssistantThread
           options={options}
-          handlers={{ onRetry: noop, onReload: noop, onReveal: noop }}
+          handlers={{
+            onRetry: noop,
+            onReload: noop,
+            onReveal: noop,
+            onAction: noop,
+          }}
           isEmpty={false}
           loading={false}
           announcement=""
@@ -86,6 +94,7 @@ describe('painel novo: fontes e citações', () => {
     const html = render('Leia. [2]', NEW_SOURCES, {
       markdown: true,
       citations: false,
+      actions: false,
     });
     expect(html).toContain('Leia. [2]');
     expect(html).not.toContain('aria-label="Fonte 2"');
@@ -96,6 +105,7 @@ describe('painel novo: fontes e citações', () => {
     const html = render('**Leia.** [2]', NEW_SOURCES, {
       markdown: false,
       citations: true,
+      actions: false,
     });
     expect(html).toContain('**Leia.**');
     expect(html).toContain('aria-label="Fonte 2"');
@@ -154,8 +164,53 @@ describe('painel novo: Markdown restrito', () => {
     const html = render('**a** [x](https://exemplo.com)', [], {
       markdown: false,
       citations: false,
+      actions: false,
     });
     expect(html).toContain('**a** [x](https://exemplo.com)');
     expect(html).not.toContain('<a ');
+  });
+});
+
+describe('painel novo: botões de ação', () => {
+  const ID = '0b0f8a4e-5a0e-4d52-9a55-2f4f9f0c9a11';
+  const on: MessageOptions = { markdown: true, citations: true, actions: true };
+  const plan: AssistantAction = {
+    id: 'act_1',
+    name: 'navigate',
+    args: { to: 'plan' },
+  };
+  const broadcast = (id: string): AssistantAction => ({
+    id,
+    name: 'open_record',
+    args: { kind: 'broadcast', id: ID },
+  });
+
+  it('desenha o botão com o texto traduzido, sem endereço nem id', () => {
+    const html = render('Veja.', [], on, {
+      actions: [plan, broadcast('act_2')],
+    });
+    expect(html).toContain('aria-label="Ações sugeridas"');
+    expect(html).toContain('Abrir Plano e uso');
+    expect(html).toContain('Abrir o disparo');
+    expect(html).not.toContain('/plan');
+    expect(html).not.toContain(ID);
+  });
+
+  it('dois registros do mesmo tipo levam número', () => {
+    const html = render('Veja.', [], on, {
+      actions: [broadcast('act_1'), broadcast('act_2')],
+    });
+    expect(html).toContain('Abrir o disparo (1)');
+    expect(html).toContain('Abrir o disparo (2)');
+  });
+
+  it('sem a chave, sem ação ou com a resposta parada, não há botão', () => {
+    const label = 'Ações sugeridas';
+    const off = { ...on, actions: false };
+    expect(render('Veja.', [], off, { actions: [plan] })).not.toContain(label);
+    expect(render('Veja.', [], on)).not.toContain(label);
+    expect(
+      render('Veja.', [], on, { actions: [plan], held: 'Ve' })
+    ).not.toContain(label);
   });
 });
