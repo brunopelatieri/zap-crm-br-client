@@ -1086,7 +1086,7 @@ O que o assistente **faz**: responde em português (ou na língua da interface d
 
 O que ele **não faz**, por desenho:
 
-- **Não altera nada na conta.** As seis ferramentas são de leitura. Ações na conta (A-9, fase F5) não existem.
+- **Não altera nada na conta.** As sete ferramentas são de leitura. Ações na conta (A-9, fase F5) não existem.
 - **Não lê contatos nem mensagens** de nenhuma conta, e não enxerga outra conta além da de quem pergunta. Os diagnósticos rodam com o cliente de **sessão** do usuário (RLS), nunca com `service_role`.
 - **Não existe exclusão de conta, usuário ou membro** por assistente, MCP ou API de plataforma (A-19, ratificada em 2026-11-26).
 - **Não liga sozinho.** Sem chave do provedor, sem o interruptor "Assistente ligado" **e** sem o recurso no plano da conta, o botão não aparece em lugar nenhum (A-18).
@@ -1129,20 +1129,20 @@ No topo da página há o título **Assistente Virtual** e um selo de estado: **L
 | **Testar provedor**                                  | Valida a chave (guardada ou digitada) e, no OpenRouter, faz uma geração mínima com o modelo. **Gasta alguns tokens** da chave da plataforma                                                                                                                                                             |
 | **Reindexar todos os documentos**                    | Aparece depois de trocar provedor ou chave de embeddings: os trechos já indexados continuam só por palavras até reindexar                                                                                                                                                                               |
 | **Assistente ligado** (interruptor)                  | Só liga se provedor, modelo e chave já estiverem salvos ("Salve antes o provedor, o modelo e a chave"). Desligado = o botão some de todas as contas e as rotas do widget respondem 404                                                                                                                  |
-| **Recursos** (sete interruptores) | Cada um grava no clique e vale para todas as contas, sem deploy. Todos nascem desligados. Hoje só **Resposta em stream** tem efeito (a rota responde em pedaços só para quem pede o stream e só com o OpenRouter; o widget atual não pede). Os outros seis estão na tabela abaixo |
+| **Recursos** (sete interruptores) | Cada um grava no clique e vale para todas as contas, sem deploy. Todos nascem desligados. **Resposta em stream** responde em pedaços só para quem pede o stream e só com o OpenRouter. Os outros seis estão na tabela abaixo |
 
-**Recursos sem efeito ainda.** O interruptor grava, a tela mostra a marca "Sem efeito ainda" e nada muda. **Se ficar ligado, passa a valer sozinho quando a fase for publicada**, para todas as contas.
+**Recursos sem efeito ainda.** Hoje, só **Voto nas respostas**. O interruptor grava, a tela mostra a marca "Sem efeito ainda" e nada muda. **Se ficar ligado, passa a valer sozinho quando a fase for publicada**, para todas as contas.
 
-**Recurso fixado na stack.** Cada recurso também pode ser fixado por variável de ambiente na stack do deploy: `PLATFORM_ASSISTANT_FEATURE_<CHAVE>=on` liga e `=off` desliga, qualquer que seja o interruptor. Quando a variável existe, o interruptor aparece **travado**, com a marca "Fixado na stack" e o nome da variável, e mostra o valor que ela impõe. Para mudar, edite a variável na stack e use **Update the stack** no Portainer (recria o container; não precisa de imagem nova). Para devolver o controle a esta tela, comente a linha na stack. A variável não liga o Assistente: provedor, chave, **Assistente ligado** e o plano da conta continuam valendo. **Na stack de produção as sete estão em `on`** (decisão de 2026-12-25), então os sete interruptores aparecem ligados e travados. Hoje só **Resposta em stream** tem efeito. Cada um dos outros seis passa a valer na hora, para todas as contas, no deploy da fase dele: antes de publicar a F3 sem o aviso de privacidade, ponha `FEEDBACK` em `off`; antes de publicar a F5 sem a revisão de segurança, ponha `SCREEN_CONTEXT` e `ACTIONS` em `off`.
+**Recurso fixado na stack.** Cada recurso também pode ser fixado por variável de ambiente na stack do deploy: `PLATFORM_ASSISTANT_FEATURE_<CHAVE>=on` liga e `=off` desliga, qualquer que seja o interruptor. Quando a variável existe, o interruptor aparece **travado**, com a marca "Fixado na stack" e o nome da variável, e mostra o valor que ela impõe. Para mudar, edite a variável na stack e use **Update the stack** no Portainer (recria o container; não precisa de imagem nova). Para devolver o controle a esta tela, comente a linha na stack. A variável não liga o Assistente: provedor, chave, **Assistente ligado** e o plano da conta continuam valendo. **Na stack de produção as sete estão em `on`** (decisão de 2026-12-25), então os sete interruptores aparecem ligados e travados. Cada um passa a valer na hora, para todas as contas, no deploy da fase dele: antes de publicar a F3 sem o aviso de privacidade, ponha `FEEDBACK` em `off`; antes de publicar a F5 sem a revisão de segurança, ponha `SCREEN_CONTEXT` e `ACTIONS` em `off`.
 
-| Interruptor               | O que vai fazer                                   | Fase | Antes de ligar em produção            |
+| Interruptor               | O que faz                                         | Fase | Antes de ligar em produção            |
 | ------------------------- | ------------------------------------------------- | ---- | ------------------------------------- |
 | Painel novo do assistente | Troca o painel, com lista de conversas e copiar   | F2   | conta piloto                          |
 | Resposta formatada        | Negrito, itálico, listas, código e links          | F2   | junto com o painel novo               |
 | Citações numeradas        | Número que aponta para o guia e a seção           | F2   | junto com o painel novo               |
 | Voto nas respostas        | 👍 ou 👎 em cada resposta. A rota de voto já existe (F3); os botões no widget vêm depois da F2 | F3   | aviso de privacidade publicado (PD-3) |
-| Contexto da tela          | Envia a tela atual em códigos e contagens         | F5   | revisão de segurança (F7)             |
-| Botões de ação            | Botões que abrem tela ou formulário preenchido    | F5   | revisão de segurança (F7)             |
+| Contexto da tela          | Envia a tela atual em códigos e contagens, nunca nome, telefone ou mensagem. Precisa do painel novo | F5   | revisão de segurança (F7)             |
+| Botões de ação            | Até dois botões por resposta, que abrem uma tela, um formulário preenchido (sem salvar) ou mostram onde está um botão. Precisa do painel novo | F5   | revisão de segurança (F7)             |
 
 Duas armadilhas desta aba:
 
@@ -1190,10 +1190,11 @@ Seis **ferramentas de diagnóstico**, todas **desligadas por padrão**. Cada uma
 | `get_scheduler_status`           | Agendador                    | Disparos agendados vencidos há mais de 10 min, disparos em envio parados há mais de 30 min, próximos agendados, automações por tempo ativas e um veredito (`ok` ou `overdue_items`) | A saúde do **cron em si** (a sessão do usuário não lê as tabelas do agendador) |
 | `get_recent_broadcast_failures`  | Falhas recentes de disparo   | Até 10 disparos dos últimos 30 dias com falha: contadores e até 5 mensagens de erro agregadas (mascaradas e cortadas)                                                               | Contato, telefone, id de contato, corpo da mensagem                            |
 | `get_recent_automation_failures` | Falhas recentes de automação | Até 10 execuções `failed` ou `partial` dos últimos 30 dias: nome da automação, gatilho (código), data, erro mascarado e cortado                                                     | Contato, passos executados, payload                                            |
+| `get_flow_status` | Fluxos | Fluxos por situação, até 10 ativos (nome, gatilho, última execução) e até 10 execuções `failed` dos últimos 30 dias, com o motivo em código | Contato, conversa, respostas coletadas e eventos da execução |
 
-Garantias que valem para as seis: rodam com a **sessão do usuário** (RLS); o modelo **não escolhe** conta, usuário ou canal (qualquer `account_id` que apareça num documento ou mensagem é ignorado); todo resultado é **mascarado** antes de voltar ao modelo; falha ao ler quais ferramentas estão ligadas = nenhuma ligada (o assistente responde só pela base).
+Garantias que valem para as sete: rodam com a **sessão do usuário** (RLS); o modelo **não escolhe** conta, usuário ou canal (qualquer `account_id` que apareça num documento ou mensagem é ignorado); todo resultado é **mascarado** antes de voltar ao modelo; falha ao ler quais ferramentas estão ligadas = nenhuma ligada (o assistente responde só pela base).
 
-Cada linha tem também **Configuração (JSON)** (objeto JSON, até 2.000 caracteres). Hoje nenhuma das seis ferramentas lê essa configuração (veja Pontos a confirmar): deixe em `{}`.
+Cada linha tem também **Configuração (JSON)** (objeto JSON, até 2.000 caracteres). Hoje nenhuma das sete ferramentas lê essa configuração (veja Pontos a confirmar): deixe em `{}`.
 
 Recomendação: ligue **uma a uma** na conta interna (§31), peça ao assistente um diagnóstico real e confira, na aba Conversas, o que ele recebeu.
 

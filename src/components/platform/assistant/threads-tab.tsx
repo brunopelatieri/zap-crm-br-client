@@ -33,6 +33,7 @@ import {
   type MessageReviewState,
   type MessageVote,
 } from './review-controls';
+import { ThreadAnswer } from './thread-answer';
 
 type Status = 'open' | 'escalated' | 'closed';
 
@@ -84,8 +85,8 @@ function labelOf(item: unknown, keys: string[]): string | null {
 /**
  * Aba Conversas (SPEC 091 A-11): lista e leitura. A conversa é SOMENTE
  * leitura; o que se grava aqui é a marca de revisão (SPEC 093). O texto das
- * mensagens é do usuário e da IA: é renderizado como TEXTO (um nó de texto
- * do React, nunca HTML), com quebra de linha preservada por CSS.
+ * mensagens é do usuário e da IA, e nunca vira HTML: o do usuário é um nó de
+ * texto do React, e a resposta usa o Markdown restrito do painel.
  */
 export function ThreadsTab() {
   const t = useTranslations('Platform.assistant.threads');
@@ -292,9 +293,6 @@ export function ThreadDialog({
               <p className="text-muted-foreground text-sm">{t('noMessages')}</p>
             ) : null}
             {data.messages.map((m) => {
-              const sources = m.sources
-                .map((s) => labelOf(s, ['title', 'name']))
-                .filter((s): s is string => !!s);
               const calls = m.tool_calls
                 .map((c) => labelOf(c, ['name', 'tool']))
                 .filter((s): s is string => !!s);
@@ -319,15 +317,18 @@ export function ThreadDialog({
                       {format(parseISO(m.created_at), 'PPp', { locale })}
                     </span>
                   </div>
-                  {/* Texto puro: um nó de texto do React, jamais HTML. */}
-                  <p className="text-foreground break-words whitespace-pre-wrap">
-                    {m.content}
-                  </p>
-                  {sources.length > 0 ? (
-                    <p className="text-muted-foreground mt-2 text-xs">
-                      {t('sources', { list: sources.join(' · ') })}
+                  {m.role === 'assistant' ? (
+                    <ThreadAnswer
+                      messageId={m.id}
+                      content={m.content}
+                      sources={m.sources}
+                    />
+                  ) : (
+                    // Texto puro: um nó de texto do React, jamais HTML.
+                    <p className="text-foreground break-words whitespace-pre-wrap">
+                      {m.content}
                     </p>
-                  ) : null}
+                  )}
                   {calls.length > 0 ? (
                     <p className="text-muted-foreground mt-1 text-xs">
                       {t('toolCalls', { list: calls.join(' · ') })}

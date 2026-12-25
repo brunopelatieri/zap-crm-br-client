@@ -76,7 +76,12 @@ import {
 } from '../output-format';
 import { loadPromptVersionId } from '../prompt-version';
 import { logAssistantUsage } from '../quota';
-import { stripActionMarkers } from '../stream-gate';
+import {
+  readProposedActions,
+  stripActionMarkers,
+  type AssistantAction,
+} from '../screen/actions';
+import { parseScreenContext, type ScreenContext } from '../screen/catalog';
 import { knownToolName, type NotCoveredReason } from '../telemetry';
 import { MAX_MESSAGES_PER_THREAD } from '../thread-store';
 import { buildPlatformTools } from '../tools';
@@ -108,22 +113,33 @@ export interface EvalCase {
   id: string;
   /** Histórico e, por último, a pergunta. */
   messages: ChatMessage[];
+  /** A tela simulada (SPEC 093 E-11). Vale mesmo com a chave desligada. */
+  screen?: ScreenContext;
 }
 
 export interface EvalRunInput {
   cases: EvalCase[];
   promptVersionId: string | null;
   planCode: string;
+  /** Oferecer botões; ausente = como o painel publicado. */
+  actions?: boolean;
 }
 
-const RUN_FIELDS = ['cases', 'confirm', 'prompt_version_id', 'plan_code'];
+const RUN_FIELDS = [
+  'cases',
+  'confirm',
+  'prompt_version_id',
+  'plan_code',
+  'actions',
+];
+const CASE_FIELDS = ['id', 'messages', 'screen'];
 
 function parseCase(raw: unknown, index: number): ConsoleResult<EvalCase> {
   const at = `'cases[${index}]'`;
   const bad = (what: string) => fail(400, 'bad_request', `${at} ${what}`);
   if (!isPlainObject(raw)) return bad('must be an object');
   for (const key of Object.keys(raw)) {
-    if (key !== 'id' && key !== 'messages') {
+    if (!CASE_FIELDS.includes(key)) {
       return bad(`has an unknown field '${key}'`);
     }
   }
@@ -161,7 +177,13 @@ function parseCase(raw: unknown, index: number): ConsoleResult<EvalCase> {
   if (messages[messages.length - 1].role !== 'user') {
     return bad("must end with a 'user' message");
   }
-  return { ok: true, data: { id, messages } };
+  // No widget a tela inválida some calada; numa medição ela tem de aparecer.
+  let screen: ScreenContext | undefined;
+  if (raw.screen !== undefined && raw.screen !== null) {
+    screen = parseScreenContext(raw.screen) ?? undefined;
+    if (!screen) return bad("has a 'screen' outside the catalog");
+  }
+  return { ok: true, data: { id, messages, ...(screen ? { screen } : {}) } };
 }
 
 /** Corpo do `POST …/eval/run`. */
@@ -222,7 +244,19 @@ export function parseEvalRun(body: unknown): ConsoleResult<EvalRunInput> {
     }
     planCode = code;
   }
-  return { ok: true, data: { cases, promptVersionId: versionId, planCode } };
+  const actions = body.actions;
+  if (actions !== undefined && typeof actions !== 'boolean') {
+    return fail(400, 'bad_request', "'actions' must be a boolean");
+  }
+  return {
+    ok: true,
+    data: {
+      cases,
+      promptVersionId: versionId,
+      planCode,
+      ...(actions === undefined ? {} : { actions }),
+    },
+  };
 }
 
 export interface EvalChunk {
@@ -251,6 +285,8 @@ export interface EvalCaseResult {
   error_code: string | null;
   /** Com a chave `citations`: os trechos que a resposta citou, por número. */
   sources: AssistantSource[];
+  /** Os botões que a pessoa veria. */
+  actions: AssistantAction[];
   /**
    * A busca que abre o turno: `lexical_only` = o embedding falhou; `failed` =
    * a busca não rodou, e a nota deste caso não vale.
@@ -284,6 +320,8 @@ export interface EvalRunReport {
     locale: string;
     /** Formato que o painel novo receberia com as chaves em vigor. */
     format: AssistantOutputFormat;
+    /** Botões oferecidos ao modelo nesta rodada. */
+    actions: boolean;
   };
   results: EvalCaseResult[];
   stopped_reason: EvalStopReason | null;
@@ -412,6 +450,7 @@ async function runCase(
     planCode: string;
     locale: string;
     notCoveredText: string;
+    actions: boolean;
   },
   deps: EvalDeps
 ): Promise<EvalCaseResult> {
@@ -459,6 +498,9 @@ async function runCase(
     toolsEnabled: true,
     markdown: format.markdown,
     citations,
+    // Sem sessão de cliente não há diagnóstico: nem registro nem apelido.
+    screen: item.screen ? { context: item.screen, itemTool: null } : null,
+    actions: env.actions ? { records: false } : null,
   });
 
   const agentConfig = toAgentConfig(config);
@@ -522,6 +564,7 @@ async function runCase(
       discarded_answer: null,
       error_code: (err as { code?: string } | null)?.code ?? 'unknown',
       sources: [],
+      actions: [],
       retrieval,
       chunks: await describeChunks(db, composed.hits, []),
       tools: toTools(partial?.toolCalls),
@@ -559,6 +602,13 @@ async function runCase(
       reason && result.text.trim() ? maskAssistantText(result.text) : null,
     error_code: null,
     sources: reason ? [] : (citations?.citedIn(answer) ?? []),
+    actions:
+      reason || !env.actions
+        ? []
+        : readProposedActions(result.text, {
+            screen: item.screen ?? null,
+            records: null,
+          }),
     retrieval,
     chunks: await describeChunks(db, composed.hits, result.toolSources ?? []),
     tools: toTools(result.toolCalls),
@@ -629,6 +679,9 @@ export async function runAssistantEval(
     planCode: input.planCode,
     locale: opts.locale,
     notCoveredText: opts.notCoveredText,
+    // Como no widget: só o painel novo desenha botões.
+    actions:
+      input.actions ?? (config.features.actions && config.features.ui_v2),
   };
   const results: EvalCaseResult[] = [];
   let stopped: EvalStopReason | null = null;
@@ -695,6 +748,7 @@ export async function runAssistantEval(
         plan_code: input.planCode,
         locale: opts.locale,
         format: resolveOutputFormat(config.features, true),
+        actions: env.actions,
       },
       results,
       stopped_reason: stopped,

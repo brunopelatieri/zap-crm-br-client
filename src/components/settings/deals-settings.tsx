@@ -7,6 +7,7 @@ import { Coins, Loader2 } from 'lucide-react';
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { CURRENCIES } from '@/lib/currency';
+import { useUnsavedChanges } from '@/components/assistant/screen-context';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
 import {
@@ -50,6 +51,7 @@ export function DealsSettings() {
   }, [defaultCurrency]);
 
   const dirty = selected !== defaultCurrency;
+  useUnsavedChanges(dirty);
 
   async function handleSave() {
     if (!accountId || !dirty) return;

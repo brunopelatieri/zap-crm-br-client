@@ -19,6 +19,7 @@ import {
 import { toast } from 'sonner';
 
 import { Badge } from '@/components/ui/badge';
+import { useUnsavedChanges } from '@/components/assistant/screen-context';
 import { Button, buttonVariants } from '@/components/ui/button';
 import {
   Card,
@@ -556,6 +557,7 @@ function ExampleEditor({
 }) {
   const t = useTranslations('Agents.tuning.examples');
   const [draft, setDraft] = useState(initial);
+  useUnsavedChanges(JSON.stringify(draft) !== JSON.stringify(initial));
   const [saving, setSaving] = useState(false);
   const valid =
     draft.customerMessage.trim().length > 0 &&

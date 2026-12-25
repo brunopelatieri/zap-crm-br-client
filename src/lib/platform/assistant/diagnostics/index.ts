@@ -2,6 +2,7 @@ import type { PlatformDiagnosticTool } from '../diagnostic-tools';
 import { getRecentAutomationFailures } from './automation-failures';
 import { getRecentBroadcastFailures } from './broadcast-failures';
 import { getChannelsStatus } from './channels';
+import { getFlowStatus } from './flows';
 import { getPlanAndUsage } from './plan-and-usage';
 import { getSchedulerStatus } from './scheduler';
 import { getTemplatesStatus } from './templates';
@@ -23,6 +24,7 @@ export const DIAGNOSTICS: Readonly<
   get_scheduler_status: getSchedulerStatus,
   get_recent_broadcast_failures: getRecentBroadcastFailures,
   get_recent_automation_failures: getRecentAutomationFailures,
+  get_flow_status: getFlowStatus,
 });
 
 /** Descrição em inglês (lida pelo modelo) de cada diagnóstico. */
@@ -41,4 +43,6 @@ export const DIAGNOSTIC_DESCRIPTIONS: Readonly<
     "Read the user's own broadcasts with failures in the last 30 days: counters and the most common error messages.",
   get_recent_automation_failures:
     "Read the user's own automation runs that failed or partially failed in the last 30 days, with the error message.",
+  get_flow_status:
+    "Read the user's own conversation flows (the visual chatbot, not automations): how many are draft, active or archived, when each active one last ran, and the runs that failed in the last 30 days with a reason code.",
 });

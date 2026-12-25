@@ -18,6 +18,7 @@ import {
   useRef,
   useState,
 } from 'react';
+import { useRouter } from 'next/navigation';
 import type { AssistantRuntime } from '@assistant-ui/react';
 import { XIcon } from 'lucide-react';
 import { useTranslations } from 'next-intl';
@@ -39,25 +40,42 @@ import {
   fetchAssistantAvailability,
   fetchAssistantThread,
   fetchAssistantThreads,
+  putAssistantFeedback,
   streamAssistantMessage,
   type AssistantErrorCode,
   type AssistantThreadSummary,
 } from '@/hooks/use-assistant';
+import type {
+  FeedbackRating,
+  MessageFeedback,
+} from '@/lib/platform/assistant/feedback-types';
+import {
+  assistantActionHref,
+  type AssistantAction,
+} from '@/lib/platform/assistant/screen/actions';
 import {
   CHAT_INITIAL,
   canRetry,
   chatReducer,
   phaseKey,
   viewMessages,
+  type ViewMessage,
 } from '@/lib/platform/assistant/widget/chat-state';
+import {
+  createVoteSender,
+  toggleVote,
+  type Vote,
+} from '@/lib/platform/assistant/widget/feedback';
 import { markdownToPlainText } from '@/lib/platform/assistant/widget/plain-text';
 
 import { useAssistantWidget } from './assistant-provider';
 import { AssistantComposer } from './composer';
 import { ConfirmBox } from './confirm-box';
+import { findAnchor, highlightElement } from './highlight';
 import type { MessageHandlers, MessageOptions } from './message';
 import { PrivacyNotice } from './privacy-notice';
 import { AssistantWidgetRuntime } from './runtime';
+import { currentScreen, useScreenRegistry } from './screen-context';
 import { AssistantThread } from './thread';
 import { AssistantThreadList } from './thread-list';
 
@@ -88,6 +106,11 @@ export default function AssistantPanelV2({
   const { availability, setQuota, markUnavailable } = useAssistantWidget();
   const markdown = availability?.features?.markdown === true;
   const citations = availability?.features?.citations === true;
+  const feedback = availability?.features?.feedback === true;
+  const screenContext = availability?.features?.screen_context === true;
+  const actions = availability?.features?.actions === true;
+  const router = useRouter();
+  const registry = useScreenRegistry();
 
   const [state, dispatch] = useReducer(chatReducer, CHAT_INITIAL);
   const [threads, setThreads] = useState<AssistantThreadSummary[] | null>(null);
@@ -102,6 +125,15 @@ export default function AssistantPanelV2({
   const turnSeq = useRef(0);
   const loadSeq = useRef(0);
   const loadedRef = useRef(false);
+  /**
+   * O elemento a destacar assim que o painel terminar de fechar. Só é limpo
+   * ao reabrir: o Dialog pede o `finalFocus` depois do
+   * `onOpenChangeComplete`.
+   */
+  const highlightRef = useRef<HTMLElement | null>(null);
+  useEffect(() => {
+    if (open) highlightRef.current = null;
+  }, [open]);
 
   const fail = useCallback(
     (err: unknown) => {
@@ -180,10 +212,18 @@ export default function AssistantPanelV2({
       setConfirming(null);
       dispatch({ type: 'send', turnId, question });
       try {
-        await streamAssistantMessage(threadId, question, (event) => {
-          dispatch({ type: 'event', turnId, event });
-          if (event.type === 'done') setQuota(event.quota);
-        });
+        await streamAssistantMessage(
+          threadId,
+          question,
+          (event) => {
+            dispatch({ type: 'event', turnId, event });
+            if (event.type === 'done') setQuota(event.quota);
+          },
+          {
+            screen: screenContext ? currentScreen(registry) : null,
+            acceptsActions: actions,
+          }
+        );
       } catch (err) {
         const code = codeOf(err);
         if (code === 'not_found') fail(err);
@@ -198,10 +238,65 @@ export default function AssistantPanelV2({
         sendingRef.current = false;
       }
     },
-    [threadId, setQuota, fail]
+    [threadId, setQuota, fail, screenContext, actions, registry]
   );
 
   const stop = useCallback(() => dispatch({ type: 'stop' }), []);
+
+  // E-12: o botão só abre uma tela ou aponta um elemento. O painel cobre a
+  // tela, então fecha; a conversa continua ao reabrir.
+  const onAction = useCallback(
+    (action: AssistantAction) => {
+      const href = assistantActionHref(action);
+      if (href !== null) {
+        if (
+          registry.hasUnsaved() &&
+          !window.confirm(t('actions.unsavedConfirm'))
+        ) {
+          return;
+        }
+        onOpenChange(false);
+        router.push(href);
+        return;
+      }
+      if (action.name !== 'highlight') return;
+      const target = findAnchor(action.args.anchor);
+      if (!target) {
+        toast.info(t('actions.highlightMissing'));
+        return;
+      }
+      highlightRef.current = target;
+      onOpenChange(false);
+    },
+    [registry, onOpenChange, router, t]
+  );
+
+  const [voteSender] = useState(() =>
+    createVoteSender({
+      put: putAssistantFeedback,
+      apply: (messageId, vote) => dispatch({ type: 'vote', messageId, vote }),
+    })
+  );
+  const sendVote = useCallback(
+    async (messageId: string, shown: Vote, next: Vote) => {
+      const result = await voteSender.send(messageId, shown, next);
+      if (result === 'failed') toast.error(t('feedback.failed'));
+      return result;
+    },
+    [voteSender, t]
+  );
+  const onVote = useCallback(
+    (message: ViewMessage, clicked: FeedbackRating) => {
+      const shown = message.feedback ?? null;
+      void sendVote(message.id, shown, toggleVote(shown, clicked));
+    },
+    [sendVote]
+  );
+  const onVoteDetails = useCallback(
+    (message: ViewMessage, vote: MessageFeedback) =>
+      sendVote(message.id, message.feedback ?? null, vote),
+    [sendVote]
+  );
 
   const handlers = useMemo<MessageHandlers>(
     () => ({
@@ -209,12 +304,15 @@ export default function AssistantPanelV2({
       // Conversa nova não tem id: a lista mostra se ela foi gravada.
       onReload: () => (threadId ? void openThread(threadId, true) : openList()),
       onReveal: (messageId) => dispatch({ type: 'reveal', messageId }),
+      onVote,
+      onVoteDetails,
+      onAction,
     }),
-    [send, threadId, openThread, openList]
+    [send, threadId, openThread, openList, onVote, onVoteDetails, onAction]
   );
   const options = useMemo<MessageOptions>(
-    () => ({ markdown, citations }),
-    [markdown, citations]
+    () => ({ markdown, citations, feedback, actions }),
+    [markdown, citations, feedback, actions]
   );
 
   const { messages: stored, turn, failure, answered } = state;
@@ -289,10 +387,20 @@ export default function AssistantPanelV2({
   const locked = busy || inFlight;
 
   return (
-    <Sheet open={open} onOpenChange={onOpenChange}>
+    <Sheet
+      open={open}
+      onOpenChange={onOpenChange}
+      onOpenChangeComplete={(isOpen) => {
+        if (!isOpen && highlightRef.current) {
+          highlightElement(highlightRef.current);
+        }
+      }}
+    >
       <SheetContent
         side="right"
         showCloseButton={false}
+        // No destaque, o foco vai ao elemento apontado; senão, ao botão.
+        finalFocus={() => highlightRef.current ?? true}
         className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md"
       >
         <SheetHeader className="border-border border-b p-4 pr-12">
@@ -319,6 +427,7 @@ export default function AssistantPanelV2({
           isSendDisabled={locked || state.loading}
           onSend={send}
           onStop={stop}
+          onVote={feedback ? onVote : undefined}
           runtimeRef={runtimeRef}
         >
           {showList ? (

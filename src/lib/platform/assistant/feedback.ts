@@ -16,34 +16,31 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { stripControl } from '@/lib/ai/tools/input';
 import { isUuid } from '@/lib/api/uuid';
 
+import {
+  FEEDBACK_COMMENT_MAX,
+  FEEDBACK_REASONS,
+  toFeedbackReason,
+  type FeedbackRating,
+  type FeedbackReason,
+  type MessageFeedback,
+} from './feedback-types';
 import { maskAssistantLimited, type AssistantMaskOptions } from './mask';
 import type { ThreadOwner } from './thread-store';
 
 export const FEEDBACK_TABLE = 'platform_assistant_feedback';
 export const SET_FEEDBACK_RPC = 'set_platform_assistant_feedback';
 
-/** Espelho do CHECK `reason` da 128. */
-export const FEEDBACK_REASONS = [
-  'wrong',
-  'incomplete',
-  'not_understood',
-  'outdated',
-  'other',
-] as const;
-export type FeedbackReason = (typeof FEEDBACK_REASONS)[number];
-
-export type FeedbackRating = 'up' | 'down';
-
-export const FEEDBACK_COMMENT_MAX = 500;
+export {
+  FEEDBACK_COMMENT_MAX,
+  FEEDBACK_REASONS,
+  toFeedbackReason,
+  type FeedbackRating,
+  type FeedbackReason,
+  type MessageFeedback,
+};
 
 /** Por usuário: folga para quem muda de ideia, freio para um laço. */
 export const FEEDBACK_RATE_LIMIT = { limit: 30, windowMs: 60_000 };
-
-export interface MessageFeedback {
-  rating: FeedbackRating;
-  reason: FeedbackReason | null;
-  comment: string | null;
-}
 
 export interface FeedbackInput {
   /** null = retirar a nota. */
@@ -55,10 +52,6 @@ export interface FeedbackInput {
 /** 1 → 'up', -1 → 'down'; qualquer outra coisa → null. */
 export function toFeedbackRating(raw: unknown): FeedbackRating | null {
   return raw === 1 ? 'up' : raw === -1 ? 'down' : null;
-}
-
-export function toFeedbackReason(raw: unknown): FeedbackReason | null {
-  return FEEDBACK_REASONS.find((r) => r === raw) ?? null;
 }
 
 /**

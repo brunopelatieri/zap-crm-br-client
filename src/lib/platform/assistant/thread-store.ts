@@ -18,6 +18,7 @@ import type { AiProvider, AiUsage, ChatMessage } from '@/lib/ai/types';
 import { parseAssistantSources, type AssistantSource } from './citations';
 import { loadThreadFeedback, type MessageFeedback } from './feedback';
 import { ASSISTANT_HISTORY_MESSAGES } from './limits';
+import { parseAssistantActions, type AssistantAction } from './screen/actions';
 import type { TurnTelemetry } from './telemetry';
 
 export const THREADS_TABLE = 'platform_assistant_threads';
@@ -54,6 +55,8 @@ export interface ThreadMessage {
   role: 'user' | 'assistant';
   content: string;
   sources: StoredSource[];
+  /** Botões da resposta (SPEC 093 E-12), reconferidos no catálogo de hoje. */
+  actions: AssistantAction[];
   createdAt: string;
 }
 
@@ -151,6 +154,7 @@ interface MessageRow {
   role: string;
   content: string;
   sources: unknown;
+  actions: unknown;
   created_at: string;
 }
 
@@ -172,7 +176,7 @@ export async function listMessages(
 ): Promise<ThreadMessage[]> {
   const { data, error } = await db
     .from(MESSAGES_TABLE)
-    .select('id, role, content, sources, created_at')
+    .select('id, role, content, sources, actions, created_at')
     .eq('thread_id', threadId)
     .eq('account_id', owner.accountId)
     .in('role', ['user', 'assistant'])
@@ -186,6 +190,7 @@ export async function listMessages(
     role: r.role === 'assistant' ? 'assistant' : 'user',
     content: r.content,
     sources: toStoredSources(r.sources),
+    actions: r.role === 'assistant' ? parseAssistantActions(r.actions) : [],
     createdAt: r.created_at,
   }));
 }
@@ -269,6 +274,8 @@ export interface RecordTurnArgs {
   model: string;
   usage: AiUsage | null;
   steps: number;
+  /** SPEC 093 E-12 (migração 128): nome e argumento, já validados. */
+  actions?: AssistantAction[];
   /** SPEC 093 E-15 (migração 128): só ids, números e listas fechadas. */
   telemetry?: TurnTelemetry;
 }
@@ -301,6 +308,7 @@ export async function recordTurn(
       p_cost_usd: u?.costUsd ?? null,
       p_steps: Math.max(0, Math.floor(args.steps)),
       p_max_messages: MAX_MESSAGES_PER_THREAD,
+      ...(args.actions?.length ? { p_actions: args.actions } : {}),
       ...(args.telemetry ? { p_telemetry: args.telemetry } : {}),
     });
     if (error) {

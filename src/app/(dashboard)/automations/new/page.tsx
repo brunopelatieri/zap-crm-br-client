@@ -58,7 +58,9 @@ export default function NewAutomationPage() {
     };
   }, [template, t]);
 
-  return <AutomationBuilder initial={initial} />;
+  // A chave troca de modelo com o editor já aberto (botão do Assistente):
+  // sem ela, o construtor ficaria com o anterior.
+  return <AutomationBuilder key={template ?? 'blank'} initial={initial} />;
 }
 
 interface SeedRow {

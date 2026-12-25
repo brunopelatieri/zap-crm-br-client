@@ -21,6 +21,7 @@ import {
   Wrench,
 } from 'lucide-react';
 
+import { useUnsavedChanges } from '@/components/assistant/screen-context';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
@@ -276,6 +277,7 @@ export function AiTools({
       ),
     [catalog, draft, saved, options]
   );
+  useUnsavedChanges(dirty);
 
   const migrationPending = meta?.migration_pending === true;
   const notConfigured = meta !== null && !meta.configured;

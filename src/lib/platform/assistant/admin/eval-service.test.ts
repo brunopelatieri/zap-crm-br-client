@@ -5,6 +5,7 @@ import type { GenerateResult, KnowledgeHit } from '@/lib/ai/types';
 
 import type { PlatformStoreFactory } from '../compose';
 import type { PlatformAssistantConfig } from '../config';
+import { parseScreenContext } from '../screen/catalog';
 import {
   EVAL_TIME_BUDGET_MS,
   parseEvalRun,
@@ -244,6 +245,7 @@ describe('runAssistantEval', () => {
         discarded_answer: null,
         error_code: null,
         sources: [],
+        actions: [],
         retrieval: 'ok',
         chunks: [
           {
@@ -549,5 +551,69 @@ describe('runAssistantEval: formato do painel novo (F2)', () => {
       })
     );
     expect(gen.mock.calls[0][0].messages[1].content).toBe('Veja Canais.');
+  });
+});
+
+describe('tela e botões nos casos (SPEC 093 F5)', () => {
+  const screen = {
+    module: 'broadcast',
+    route: '/broadcasts/[id]',
+    facts: { status: 'failed', failed: 37 },
+  };
+
+  it('o corpo aceita `screen` por caso e `actions`; fora do catálogo = 400', () => {
+    const body = (over: object, kaseOver: object = {}) => ({
+      cases: [{ ...kase('A01'), ...kaseOver }],
+      confirm: true,
+      ...over,
+    });
+    expect(parseEvalRun(body({ actions: true }, { screen }))).toMatchObject({
+      ok: true,
+      data: { actions: true, cases: [{ screen: { ...screen, refs: {} } }] },
+    });
+    for (const bad of [
+      body({}, { screen: { module: 'x', route: '/plan' } }),
+      body({ actions: 'sim' }),
+    ]) {
+      expect(parseEvalRun(bad)).toMatchObject({ ok: false, status: 400 });
+    }
+  });
+
+  it('a tela entra no prompt e o botão sai no relatório, fora do texto', async () => {
+    const { run, gen } = setup(async () =>
+      reply({ text: 'Abra o plano.\n[[ACTION:navigate:plan]]' })
+    );
+    const input = {
+      cases: [
+        { ...kase('A01'), screen: parseScreenContext(screen) ?? undefined },
+      ],
+    };
+    const on = await okData<Report>(run({ ...input, actions: true }));
+    expect(on.run.actions).toBe(true);
+    expect(on.results[0]).toMatchObject({
+      answer: 'Abra o plano.',
+      actions: [{ name: 'navigate', args: { to: 'plan' } }],
+    });
+    expect(gen.mock.calls[0][0].systemPrompt).toContain('status failed');
+    // Sem pedir, vale o que o widget mostraria: a chave ligada e o painel
+    // novo, o único que desenha botões.
+    for (const ui_v2 of [true, false]) {
+      const keyOn = setup(
+        async () => reply({ text: 'Abra o plano.\n[[ACTION:navigate:plan]]' }),
+        {
+          deps: {
+            loadConfig: async () =>
+              ({ ...CONFIG, features: { actions: true, ui_v2 } }) as never,
+          },
+        }
+      );
+      expect((await okData<Report>(keyOn.run(input))).run.actions).toBe(ui_v2);
+    }
+    const off = await okData<Report>(run(input));
+    expect(off.results[0]).toMatchObject({
+      answer: 'Abra o plano.',
+      actions: [],
+    });
+    expect(gen.mock.calls[1][0].systemPrompt).not.toContain('[[ACTION');
   });
 });

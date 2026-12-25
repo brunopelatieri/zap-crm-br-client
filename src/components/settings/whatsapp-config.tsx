@@ -31,6 +31,10 @@ import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
 import { useAccountPlan } from '@/hooks/use-account-plan';
 import { useLocale, useTranslations } from 'next-intl';
+import {
+  useScreenContext,
+  useUnsavedChanges,
+} from '@/components/assistant/screen-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -47,7 +51,12 @@ import { SettingsPanelHead } from './settings-panel-head';
 import { WhatsAppBillingCard } from './whatsapp-billing-card';
 import { BillingStateBadge } from './whatsapp-billing-state-badge';
 import { fetchBillingSummary } from '@/lib/whatsapp/billing-client';
+import {
+  cloudDetailFacts,
+  cloudListFacts,
+} from '@/lib/platform/assistant/screen/facts';
 import type { ChannelBillingSummaryDto } from '@/lib/whatsapp/billing-dto';
+import type { SendState } from '@/lib/whatsapp/billing-monitor';
 import { formatMoney } from '@/lib/whatsapp/billing-format';
 import {
   Accordion,
@@ -268,6 +277,13 @@ export function WhatsAppConfig() {
     await fetchChannels();
   }
 
+  // Na raiz com 0 ou 1 número e em `view`, quem declara é o detalhe.
+  useScreenContext(
+    !loadingList && view === null && channels.length > 1
+      ? { module: 'channels', facts: cloudListFacts(channels) }
+      : null
+  );
+
   if (loadingList) {
     return (
       <section className="animate-in fade-in-50 duration-200">
@@ -328,6 +344,7 @@ export function WhatsAppConfig() {
           accountId={accountId ?? ''}
           canEditSettings={canEditSettings}
           initial={null}
+          channels={channels}
           onCreated={async (channelId) => {
             await refetchPlan();
             // A lista do pai precisa refletir o canal recém-criado
@@ -364,6 +381,8 @@ export function WhatsAppConfig() {
           accountId={accountId ?? ''}
           canEditSettings={canEditSettings}
           initial={current}
+          channels={channels}
+          sendState={billingByChannel[view]?.state}
           onCreated={() => setView(null)}
           onDeleted={handleBackToList}
         />
@@ -389,6 +408,8 @@ export function WhatsAppConfig() {
           accountId={accountId ?? ''}
           canEditSettings={canEditSettings}
           initial={channels[0] ?? null}
+          channels={channels}
+          sendState={billingByChannel[channels[0]?.channel_id]?.state}
           onCreated={async () => {
             await refetchPlan();
             await fetchChannels();
@@ -529,6 +550,10 @@ interface CloudNumberDetailProps {
   canEditSettings: boolean;
   /** Metadados já carregados da lista — `null` = criando um número novo. */
   initial: CloudNumber | null;
+  /** Os números da conta, para o contexto do Assistente. */
+  channels: CloudNumber[];
+  /** Situação de envio pelo monitor de cobrança, quando há. */
+  sendState?: SendState;
   /** Disparado só na PRIMEIRA vez que este número é salvo (channel_id nasce agora). */
   onCreated: (channelId: string) => void;
   /** Disparado após "Reset Configuration" apagar ou desativar o canal. */
@@ -548,6 +573,8 @@ function CloudNumberDetail({
   accountId,
   canEditSettings,
   initial,
+  channels,
+  sendState,
   onCreated,
   onDeleted,
 }: CloudNumberDetailProps) {
@@ -584,8 +611,36 @@ function CloudNumberDetail({
   const [pin, setPin] = useState('');
   const [tokenEdited, setTokenEdited] = useState(false);
 
+  // Os segredos continuam na tela depois de salvos: o que conta é a diferença
+  // para o último salvamento. O PIN fora dele é um registro ainda por fazer.
+  const credentials = JSON.stringify([
+    phoneNumberId,
+    wabaId,
+    appId,
+    verifyToken,
+    appSecret,
+    tokenEdited ? accessToken : '',
+  ]);
+  const [savedCredentials, setSavedCredentials] = useState(credentials);
+  useUnsavedChanges(
+    credentials !== savedCredentials ||
+      pin !== '' ||
+      cooldownDaysInput !== String(config?.broadcast_cooldown_days ?? 7)
+  );
+
   const isRegistered = Boolean(config?.registered_at);
   const lastRegistrationError = config?.last_registration_error ?? null;
+
+  useScreenContext({
+    module: 'channels',
+    facts: cloudDetailFacts({
+      channels,
+      current: config,
+      checkReason: resetReason,
+      sendState,
+    }),
+    refs: { channel_id: config?.channel_id },
+  });
 
   const [verifyingRegistration, setVerifyingRegistration] = useState(false);
   type RegistrationProbe = {
@@ -753,6 +808,7 @@ function CloudNumberDetail({
         setPin('');
       }
 
+      setSavedCredentials(credentials);
       const wasNew = !channelId;
       const newChannelId = data.channel_id as string;
       setChannelId(newChannelId);
@@ -1379,6 +1435,7 @@ function CloudNumberDetail({
             variant="outline"
             onClick={handleTestConnection}
             disabled={testing || !config}
+            data-assistant-anchor="channels.diagnose"
             className="border-border text-muted-foreground hover:text-foreground hover:bg-muted"
           >
             {testing ? (

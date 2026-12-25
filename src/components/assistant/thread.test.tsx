@@ -7,6 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it } from 'vitest';
 
+import type { AssistantAction } from '@/lib/platform/assistant/screen/actions';
 import {
   viewMessages,
   type ChatMessage,
@@ -15,7 +16,7 @@ import { parseSources } from '@/lib/platform/assistant/widget/sources';
 
 import ptBR from '../../../messages/pt-BR.json';
 import type { MessageOptions } from './message';
-import { AssistantWidgetRuntime } from './runtime';
+import { AssistantWidgetRuntime, convertMessage } from './runtime';
 import { AssistantThread } from './thread';
 
 const NEW_SOURCES = [
@@ -33,13 +34,20 @@ const noop = () => {};
 function render(
   content: string,
   sources: unknown,
-  options: MessageOptions = { markdown: true, citations: true }
+  options: MessageOptions = {
+    markdown: true,
+    citations: true,
+    feedback: false,
+    actions: false,
+  },
+  extra: Partial<ChatMessage> = {}
 ): string {
   const answer: ChatMessage = {
     id: 'm1',
     role: 'assistant',
     content,
     sources: parseSources(sources),
+    ...extra,
   };
   const messages = viewMessages({
     messages: [answer],
@@ -54,11 +62,19 @@ function render(
         isSendDisabled={false}
         onSend={noop}
         onStop={noop}
+        onVote={options.feedback ? noop : undefined}
         runtimeRef={{ current: null }}
       >
         <AssistantThread
           options={options}
-          handlers={{ onRetry: noop, onReload: noop, onReveal: noop }}
+          handlers={{
+            onRetry: noop,
+            onReload: noop,
+            onReveal: noop,
+            onVote: noop,
+            onVoteDetails: async () => 'saved' as const,
+            onAction: noop,
+          }}
           isEmpty={false}
           loading={false}
           announcement=""
@@ -86,6 +102,8 @@ describe('painel novo: fontes e citações', () => {
     const html = render('Leia. [2]', NEW_SOURCES, {
       markdown: true,
       citations: false,
+      feedback: false,
+      actions: false,
     });
     expect(html).toContain('Leia. [2]');
     expect(html).not.toContain('aria-label="Fonte 2"');
@@ -96,6 +114,8 @@ describe('painel novo: fontes e citações', () => {
     const html = render('**Leia.** [2]', NEW_SOURCES, {
       markdown: false,
       citations: true,
+      feedback: false,
+      actions: false,
     });
     expect(html).toContain('**Leia.**');
     expect(html).toContain('aria-label="Fonte 2"');
@@ -154,8 +174,115 @@ describe('painel novo: Markdown restrito', () => {
     const html = render('**a** [x](https://exemplo.com)', [], {
       markdown: false,
       citations: false,
+      feedback: false,
+      actions: false,
     });
     expect(html).toContain('**a** [x](https://exemplo.com)');
     expect(html).not.toContain('<a ');
+  });
+});
+
+describe('painel novo: voto', () => {
+  const ID = '0b0f8a4e-5a0e-4d52-9a55-2f4f9f0c9a11';
+  const on: MessageOptions = {
+    markdown: true,
+    citations: true,
+    feedback: true,
+    actions: false,
+  };
+  const pressed = (html: string, label: string) =>
+    new RegExp(`<button[^>]*aria-label="${label}"[^>]*>`)
+      .exec(html)?.[0]
+      .match(/aria-pressed="(\w+)"/)?.[1];
+
+  it('sem a chave `feedback`, não há botões', () => {
+    const html = render('Oi.', [], undefined, { id: ID });
+    expect(html).not.toContain('Resposta útil');
+    expect(html).not.toContain('Resposta não ajudou');
+  });
+
+  it('com a chave, os dois botões nascem soltos', () => {
+    const html = render('Oi.', [], on, { id: ID });
+    expect(pressed(html, 'Resposta útil')).toBe('false');
+    expect(pressed(html, 'Resposta não ajudou')).toBe('false');
+  });
+
+  it('o voto gravado volta marcado, sem abrir o motivo', () => {
+    const html = render('Oi.', [], on, {
+      id: ID,
+      feedback: { rating: 'down', reason: 'wrong', comment: 'x' },
+    });
+    expect(pressed(html, 'Resposta útil')).toBe('false');
+    expect(pressed(html, 'Resposta não ajudou')).toBe('true');
+    expect(html).not.toContain('<form');
+  });
+
+  it('o voto vai ao pacote em `metadata.submittedFeedback`', () => {
+    const view = viewMessages({
+      messages: [
+        {
+          id: ID,
+          role: 'assistant',
+          content: 'Oi.',
+          sources: [],
+          feedback: { rating: 'down', reason: null, comment: 'velho' },
+        },
+      ],
+      turn: null,
+      failure: null,
+    })[0];
+    expect(convertMessage(view).metadata?.submittedFeedback).toEqual({
+      type: 'negative',
+      comment: 'velho',
+    });
+  });
+});
+
+describe('painel novo: botões de ação', () => {
+  const ID = '0b0f8a4e-5a0e-4d52-9a55-2f4f9f0c9a11';
+  const on: MessageOptions = {
+    markdown: true,
+    citations: true,
+    feedback: false,
+    actions: true,
+  };
+  const plan: AssistantAction = {
+    id: 'act_1',
+    name: 'navigate',
+    args: { to: 'plan' },
+  };
+  const broadcast = (id: string): AssistantAction => ({
+    id,
+    name: 'open_record',
+    args: { kind: 'broadcast', id: ID },
+  });
+
+  it('desenha o botão com o texto traduzido, sem endereço nem id', () => {
+    const html = render('Veja.', [], on, {
+      actions: [plan, broadcast('act_2')],
+    });
+    expect(html).toContain('aria-label="Ações sugeridas"');
+    expect(html).toContain('Abrir Plano e uso');
+    expect(html).toContain('Abrir o disparo');
+    expect(html).not.toContain('/plan');
+    expect(html).not.toContain(ID);
+  });
+
+  it('dois registros do mesmo tipo levam número', () => {
+    const html = render('Veja.', [], on, {
+      actions: [broadcast('act_1'), broadcast('act_2')],
+    });
+    expect(html).toContain('Abrir o disparo (1)');
+    expect(html).toContain('Abrir o disparo (2)');
+  });
+
+  it('sem a chave, sem ação ou com a resposta parada, não há botão', () => {
+    const label = 'Ações sugeridas';
+    const off = { ...on, actions: false };
+    expect(render('Veja.', [], off, { actions: [plan] })).not.toContain(label);
+    expect(render('Veja.', [], on)).not.toContain(label);
+    expect(
+      render('Veja.', [], on, { actions: [plan], held: 'Ve' })
+    ).not.toContain(label);
   });
 });

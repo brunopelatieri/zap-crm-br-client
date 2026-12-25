@@ -16,9 +16,9 @@ import {
 const OWNER = { email: 'dono@zap.com', userId: 'u1' };
 
 describe('catálogo diagnostic-tools', () => {
-  it('são seis ferramentas, todas de leitura, sem duplicata', () => {
-    expect(PLATFORM_DIAGNOSTIC_TOOLS).toHaveLength(6);
-    expect(new Set(PLATFORM_DIAGNOSTIC_TOOLS).size).toBe(6);
+  it('são sete ferramentas, todas de leitura, sem duplicata', () => {
+    expect(PLATFORM_DIAGNOSTIC_TOOLS).toHaveLength(7);
+    expect(new Set(PLATFORM_DIAGNOSTIC_TOOLS).size).toBe(7);
     for (const tool of PLATFORM_DIAGNOSTIC_TOOLS) {
       expect(tool).toMatch(/^get_[a-z_]+$/);
       expect(isPlatformDiagnosticTool(tool)).toBe(true);

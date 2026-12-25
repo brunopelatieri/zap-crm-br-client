@@ -11,6 +11,8 @@ export const PLATFORM_DIAGNOSTIC_TOOLS = [
   'get_scheduler_status',
   'get_recent_broadcast_failures',
   'get_recent_automation_failures',
+  // SPEC 093 F5 (D-4). Nasce desligada, como as outras.
+  'get_flow_status',
 ] as const;
 
 export type PlatformDiagnosticTool = (typeof PLATFORM_DIAGNOSTIC_TOOLS)[number];
