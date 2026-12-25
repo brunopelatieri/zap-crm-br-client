@@ -74,6 +74,13 @@ export type PlatformAuditAction =
   // SPEC 091 S-1 — o proprietário resolveu uma escalada (console ou API).
   // Payload só com ids (escalada, fio e se o fio foi fechado), nunca o resumo.
   | 'assistant.escalation.resolve'
+  // SPEC 093 F3 — revisão de uma resposta (payload: ids e veredito, nunca
+  // texto) e exportação `.jsonl` do que foi aprovado (payload: contagens).
+  | 'assistant.review'
+  | 'assistant.export'
+  // SPEC 093 E-20 — rodada do avaliador, que gasta o orçamento diário.
+  // Payload: contagens, tokens, modelo e versão do prompt; nunca os casos.
+  | 'assistant.eval'
   // SPEC 091 F4B-4 — o ping do provedor (`POST /assistant/test`, console e API)
   // gasta tokens da chave da plataforma. Payload: provedor, modelo, `ok`, o
   // código da falha e o id da chave de API; nunca a chave do provedor.

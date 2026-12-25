@@ -4950,6 +4950,7 @@
         "knowledge": "Knowledge",
         "tools": "Tools",
         "threads": "Conversations",
+        "quality": "Quality",
         "usage": "Usage"
       },
       "errors": {
@@ -5241,8 +5242,7 @@
       },
       "threads": {
         "title": "Conversations",
-        "hint": "Read only. Use it to improve the knowledge base and the prompt. Conversations are kept for 90 days.",
-        "onlyEscalated": "Only escalated",
+        "hint": "The conversation is read only; you can mark answers for export. Conversations are kept for 90 days.",
         "empty": "No conversations.",
         "loadMore": "Load more",
         "deletedAccount": "(deleted account)",
@@ -5259,6 +5259,14 @@
           "user": "User",
           "assistant": "Assistant",
           "tool": "Tool"
+        },
+        "filterLabel": "Filter conversations",
+        "filters": {
+          "escalated": "Escalated to support",
+          "all": "All",
+          "down": "With 👎",
+          "not_covered": "With handed-off answer",
+          "approved": "Approved"
         }
       },
       "usage": {
@@ -5275,10 +5283,88 @@
         "colTurns": "Replies",
         "colTokens": "Tokens",
         "colCost": "Cost",
-        "deletedAccount": "(deleted account)",
+        "deletedAccount": "(no account: evaluator or deleted)",
         "truncated": "There is more usage than the screen can add up: the totals are incomplete.",
         "partialCost": "* The provider did not report the cost of some replies; the value covers only the ones it did.",
         "timezoneNote": "Days follow America/Sao_Paulo, the same as the daily budget."
+      },
+      "quality": {
+        "period": "Period",
+        "lastDays": "Last {count} days",
+        "model": "Model",
+        "allModels": "All models",
+        "promptVersion": "Prompt version",
+        "allVersions": "All versions",
+        "summary": "{turns} turns with measurements in this period. No conversation text is used here.",
+        "truncated": "There is more usage than the screen can add up: the numbers are incomplete.",
+        "seconds": "{value} s",
+        "upTitle": "👍 rate",
+        "downTitle": "👎 rate",
+        "votesDetail": "{count, plural, one {# vote} other {# votes}} over {total} answers",
+        "handoffTitle": "Handoff rate",
+        "handoffDetail": "{count, plural, one {# answer was handed off} other {# answers were handed off}}",
+        "noHitsTitle": "No passage retrieved",
+        "noHitsDetail": "{count, plural, one {# turn} other {# turns}} without any passage from the knowledge base",
+        "latencyTitle": "Response time (median)",
+        "latencyDetail": "95% finish within {p95}",
+        "firstText": "First text: median {p50}, 95% within {p95}",
+        "noStream": "No streamed answer in this period.",
+        "replacedTitle": "Replaced while streaming",
+        "replacedDetail": "{replaced} of {streamed} streamed answers",
+        "toolsTitle": "Steps and tools",
+        "toolsDetail": "Per turn: {steps} model steps and {calls} tool calls.",
+        "toolCounts": "{calls} calls, {errors} errors",
+        "topDocsTitle": "Most retrieved documents",
+        "neverTitle": "Never retrieved ({count})",
+        "neverEmpty": "Every enabled document was retrieved at least once.",
+        "deletedDocument": "(deleted document)",
+        "empty": "Nothing in this period.",
+        "flaggedTitle": "Answers to read",
+        "flaggedHint": "Answers with 👎 and handed off, newest first. The conversation can be opened while it exists (up to 90 days).",
+        "flaggedEmpty": "No answer with 👎 or handed off.",
+        "flaggedMore": "Showing {shown} of {total}.",
+        "downBadge": "👎",
+        "handoffBadge": "Handed off",
+        "openThread": "Open conversation",
+        "threadGone": "Conversation no longer exists",
+        "voteReasons": {
+          "wrong": "Wrong",
+          "incomplete": "Incomplete",
+          "not_understood": "Did not understand the question",
+          "outdated": "Outdated",
+          "other": "Other reason"
+        },
+        "handoffReasons": {
+          "handoff": "The model asked for support",
+          "step_limit": "Step limit",
+          "empty": "Empty answer",
+          "link_guard": "Link guard"
+        },
+        "export": {
+          "title": "Export approved answers",
+          "hint": "Downloads a .jsonl file with every approved answer whose conversation still exists, masked again. The period and filters above do not apply. Read the file before keeping it: it is outside the product's 90-day retention.",
+          "eval": "Evaluation cases (.jsonl)",
+          "chat": "Chat format (.jsonl)",
+          "nothing": "No approved answer to export.",
+          "done": "{count, plural, one {{total} line exported.} other {{total} lines exported.}}",
+          "changed": "{count, plural, one {# line changed} other {# lines changed}} in the second masking pass: read them carefully.",
+          "skipped": "{count, plural, one {# approved answer left out} other {# approved answers left out}} (no question or empty text).",
+          "truncated": "There are more approved answers than one file holds: only the most recent ones were exported."
+        }
+      },
+      "review": {
+        "votedUp": "Voted 👍",
+        "votedDown": "Voted 👎",
+        "approved": "Approve for export",
+        "rejected": "Reject",
+        "clear": "Remove mark",
+        "addIdeal": "Write ideal answer",
+        "idealAnswer": "Ideal answer (optional)",
+        "idealHint": "Goes into the export next to the answer. It is deleted with the conversation.",
+        "idealNeedsVerdict": "Approve or reject to save the ideal answer.",
+        "saveIdeal": "Save ideal answer",
+        "saved": "Mark saved.",
+        "removed": "Mark removed."
       }
     },
     "settings": {

@@ -1113,7 +1113,7 @@ Confira os sete itens antes de abrir `/admin/assistant`.
 
 ## 23. O console `/admin/assistant`, aba por aba
 
-No topo da página há o título **Assistente Virtual** e um selo de estado: **Ligado**, **Desligado** (configurado, mas o interruptor está off) ou **Não configurado** (falta provedor, modelo ou chave). Abaixo, seis abas: **Configuração · Prompt · Conhecimento · Ferramentas · Conversas · Uso**. Tudo é lido de `/api/platform/assistant/**`, atrás de `requirePlatformOwner()`; a chave do provedor **nunca** volta para a tela.
+No topo da página há o título **Assistente Virtual** e um selo de estado: **Ligado**, **Desligado** (configurado, mas o interruptor está off) ou **Não configurado** (falta provedor, modelo ou chave). Abaixo, sete abas: **Configuração · Prompt · Conhecimento · Ferramentas · Conversas · Qualidade · Uso**. Tudo é lido de `/api/platform/assistant/**`, atrás de `requirePlatformOwner()`; a chave do provedor **nunca** volta para a tela.
 
 ### 23.1. Configuração
 
@@ -1140,7 +1140,7 @@ No topo da página há o título **Assistente Virtual** e um selo de estado: **L
 | Painel novo do assistente | Troca o painel, com lista de conversas e copiar   | F2   | conta piloto                          |
 | Resposta formatada        | Negrito, itálico, listas, código e links          | F2   | junto com o painel novo               |
 | Citações numeradas        | Número que aponta para o guia e a seção           | F2   | junto com o painel novo               |
-| Voto nas respostas        | 👍 ou 👎 em cada resposta                         | F3   | aviso de privacidade publicado (PD-3) |
+| Voto nas respostas        | 👍 ou 👎 em cada resposta. A rota de voto já existe (F3); os botões no widget vêm depois da F2 | F3   | aviso de privacidade publicado (PD-3) |
 | Contexto da tela          | Envia a tela atual em códigos e contagens         | F5   | revisão de segurança (F7)             |
 | Botões de ação            | Botões que abrem tela ou formulário preenchido    | F5   | revisão de segurança (F7)             |
 
@@ -1199,7 +1199,7 @@ Recomendação: ligue **uma a uma** na conta interna (§31), peça ao assistente
 
 ### 23.5. Conversas e escaladas
 
-A lista de conversas é **somente leitura**, para você melhorar a base e o prompt (o card de escaladas, acima dela, é o único ponto com ação: **Resolver**). Cada linha mostra a **conta**, o **usuário**, o estado (**Aberta**, **Escalada**, **Encerrada**) e as datas. O filtro **Só as escaladas** mostra os fios que foram para o suporte. A lista traz 25 por página, com **Carregar mais**. Abrir uma conversa mostra as mensagens com o papel (**Usuário**, **Assistente**, **Ferramenta**), as **fontes** (títulos dos guias usados) e as **ferramentas** chamadas. Conta excluída aparece como "(conta excluída)".
+A lista de conversas serve para você melhorar a base e o prompt. O texto é somente leitura; as ações são **Resolver**, no card de escaladas, e a **revisão** de cada resposta (abaixo). Cada linha mostra a **conta**, o **usuário**, o estado (**Aberta**, **Escalada**, **Encerrada**) e as datas. O filtro **Filtrar conversas** escolhe entre **Escaladas ao suporte** (o padrão), **Todas**, **Com 👎**, **Com resposta encaminhada** e **Aprovadas**. A lista traz 25 por página, com **Carregar mais**. Abrir uma conversa mostra as mensagens com o papel (**Usuário**, **Assistente**, **Ferramenta**), as **fontes** (títulos dos guias usados), as **ferramentas** chamadas e, nas respostas, o **voto** da pessoa com o motivo e o comentário (SPEC 093). Conta excluída aparece como "(conta excluída)".
 
 Três coisas para saber:
 
@@ -1216,7 +1216,32 @@ Três coisas para saber:
 | **Por conta**         | Respostas, tokens e custo por conta (conta excluída aparece sem nome)             |
 | **Por dia**           | Os últimos **30 dias** por padrão (a tela deixa escolher o período, no máximo 90) |
 
+O uso do avaliador (§23.7) aparece como **(sem conta: avaliador ou conta excluída)** e conta no orçamento diário.
+
 Os dias seguem `America/Sao_Paulo`, o mesmo relógio do orçamento diário. O **custo** é o que o **provedor informou** em cada resposta: quando ele não informa, a linha entra como "custo não informado" e o total ganha um asterisco ("cobre só as que informou"). Se houver mais de 50.000 linhas no período, a tela avisa que os totais estão incompletos. Compare sempre com o painel do próprio provedor: ele é a fonte do que você vai pagar.
+
+### 23.7. Qualidade (SPEC 093)
+
+A aba fica entre **Conversas** e **Uso** na tela. Junta a telemetria de cada turno (sem texto) e os votos. Filtros: **Período** (7, 30, 90 ou 365 dias, no fuso de São Paulo), **Modelo** e **Versão do prompt**.
+
+| Bloco                                   | O que mostra                                                                                      |
+| --------------------------------------- | ------------------------------------------------------------------------------------------------- |
+| **Taxa de 👍 e de 👎**                  | Sobre as respostas registradas no período, com os motivos do 👎                                   |
+| **Taxa de encaminhamento**              | Respostas que o assistente não deu e mandou ao suporte, separadas por motivo                      |
+| **Sem trecho recuperado**               | Turnos em que a busca não trouxe nada da base                                                     |
+| **Tempo de resposta**                   | Mediana e 95%, do turno inteiro e do primeiro texto (este só com stream)                          |
+| **Trocadas durante o stream**           | Quantas respostas foram trocadas na tela depois de começar a aparecer (o critério é até 5%)       |
+| **Passos e ferramentas**                | Média por turno, e chamadas e erros por ferramenta                                                |
+| **Documentos mais e nunca recuperados** | Onde a base está ajudando e o que ela tem e ninguém encontra                                      |
+| **Respostas para ler**                  | Até 50 respostas com 👎 ou encaminhadas, com o atalho para a conversa enquanto ela existir        |
+
+A contagem de respostas e a latência vêm da telemetria, guardada por 13 meses. O motivo e o comentário do 👎, e o atalho, só existem enquanto a conversa existir (90 dias).
+
+**Revisão.** Ao ler uma conversa, cada resposta do assistente tem **Aprovar para exportar**, **Rejeitar** e **Retirar marca**, e um campo opcional de **Resposta ideal**. A marca e a resposta ideal são apagadas com a conversa. Só o que estiver aprovado entra na exportação. A marca grava `assistant.review` na auditoria, sem texto.
+
+**Exportar respostas aprovadas.** No fim da aba, baixa um `.jsonl` em dois formatos: **Casos de avaliação** (pergunta, resposta, resposta ideal, fontes, nota, modelo e versão do prompt) e **Formato de conversa** (só o par). Tudo é mascarado de novo, e a tela diz quantas linhas ainda mudaram. O arquivo não traz conta, usuário, conversa, mensagem nem data. **Ele sai da retenção de 90 dias do produto**: leia antes de guardar, não versione pergunta de cliente sem revisão e apague o que não usar. A máscara não reconhece nome de terceiro em texto livre. Pela linha de comando: `docs/assistente-base/ferramentas/exportar-casos.mjs`, com uma chave de leitura. Cada download grava `assistant.export` na auditoria.
+
+**Avaliador.** `POST /api/platform/assistant/eval/run` roda o turno real para até 50 perguntas (`confirm: true`), sem criar conversa, sem gastar cota de conta e sem escalar; os diagnósticos da conta ficam desligados. Gasta o **orçamento diário**, o mesmo dos clientes, e para quando ele acaba. Não tem tela; o passo a passo está em [`spec-093-teste-manual.md`](./spec-093-teste-manual.md) §15.
 
 ---
 
@@ -1324,6 +1349,7 @@ Mesmo pacote do MCP de conta (`mcp-server/`), com um conjunto de ferramentas a m
 | Conversas e mensagens (`platform_assistant_threads` e `_messages`) | **90 dias** contados da **última mensagem** do fio                                                    | Fase 10 do cron; o **usuário**, quando apaga a própria conversa; a **conta**, ao ser excluída (cascata)    |
 | Pedido de suporte (`platform_assistant_escalations`)               | **90 dias depois de resolvido**; **aberta**: 180 dias; sem fio (conversa apagada): 90 dias da criação | Fase 10 do cron. **Sobrevive** à conversa apagada pelo usuário (por até 90 dias); sai com a conta excluída |
 | Uso (`platform_assistant_usage`: tokens, custo, passos, sem texto) | **13 meses**                                                                                          | Fase 10 do cron. Ao excluir a conta a linha fica, sem a conta (`account_id` nulo)                          |
+| Voto e revisão (`platform_assistant_feedback` e `_reviews`)        | O mesmo da conversa: o comentário é mascarado; a resposta ideal é a que você escreveu                  | Saem em cascata com a conversa, por qualquer das três vias acima                                           |
 
 A fase 10 roda **no máximo uma vez por hora por processo** e apaga até **1.000 linhas por tabela por passada**, as mais antigas primeiro.
 

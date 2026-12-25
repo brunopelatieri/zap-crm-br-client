@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocale, useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { Loader2 } from 'lucide-react';
@@ -16,12 +16,23 @@ import {
   DialogHeader,
   DialogTitle,
 } from '@/components/ui/dialog';
-import { Label } from '@/components/ui/label';
-import { Switch } from '@/components/ui/switch';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { getDateFnsLocale } from '@/lib/i18n/date-fns-locale';
 import { cn } from '@/lib/utils';
 
 import { assistantFetch, useAssistantError } from './assistant-api';
+import {
+  ReviewControls,
+  VoteLine,
+  type MessageReviewState,
+  type MessageVote,
+} from './review-controls';
 
 type Status = 'open' | 'escalated' | 'closed';
 
@@ -42,9 +53,21 @@ interface Message {
   sources: unknown[];
   tool_calls: unknown[];
   created_at: string;
+  feedback: MessageVote | null;
+  review: MessageReviewState | null;
 }
 
 const PAGE = 25;
+
+/** Cada filtro da lista e a querystring dele (SPEC 093 §5.8). */
+const FILTERS = {
+  escalated: { escalated: 'true' },
+  all: {},
+  down: { rating: 'down' },
+  not_covered: { outcome: 'not_covered' },
+  approved: { review: 'approved' },
+} as const;
+type Filter = keyof typeof FILTERS;
 
 /** Texto curto de um item solto (`sources`/`tool_calls` têm forma livre): só strings, nunca HTML. */
 function labelOf(item: unknown, keys: string[]): string | null {
@@ -59,31 +82,38 @@ function labelOf(item: unknown, keys: string[]): string | null {
 }
 
 /**
- * Aba Conversas (SPEC 091 A-11): lista e leitura, SOMENTE leitura. O texto
- * das mensagens é do usuário e da IA: é renderizado como TEXTO (um nó de
- * texto do React, nunca HTML), com quebra de linha preservada por CSS.
+ * Aba Conversas (SPEC 091 A-11): lista e leitura. A conversa é SOMENTE
+ * leitura; o que se grava aqui é a marca de revisão (SPEC 093). O texto das
+ * mensagens é do usuário e da IA: é renderizado como TEXTO (um nó de texto
+ * do React, nunca HTML), com quebra de linha preservada por CSS.
  */
 export function ThreadsTab() {
   const t = useTranslations('Platform.assistant.threads');
   const errorText = useAssistantError();
   const locale = getDateFnsLocale(useLocale());
-  const [onlyEscalated, setOnlyEscalated] = useState(true);
+  const [filter, setFilter] = useState<Filter>('escalated');
   const [threads, setThreads] = useState<Thread[]>([]);
   const [hasMore, setHasMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [openId, setOpenId] = useState<string | null>(null);
 
+  // Trocar de filtro com uma página ainda a caminho: a resposta velha não
+  // pode cair na lista nova.
+  const latest = useRef(0);
+
   const load = useCallback(
     async (offset: number) => {
+      const seq = ++latest.current;
       setLoading(true);
       const qs = new URLSearchParams({
         limit: String(PAGE),
         offset: String(offset),
-        ...(onlyEscalated ? { escalated: 'true' } : {}),
+        ...FILTERS[filter],
       });
       const res = await assistantFetch<{ threads: Thread[]; hasMore: boolean }>(
         `/threads?${qs}`
       );
+      if (seq !== latest.current) return;
       setLoading(false);
       if (!res.ok) {
         toast.error(errorText(res.code));
@@ -94,7 +124,7 @@ export function ThreadsTab() {
       );
       setHasMore(res.data.hasMore);
     },
-    [onlyEscalated, errorText]
+    [filter, errorText]
   );
 
   useEffect(() => {
@@ -109,16 +139,30 @@ export function ThreadsTab() {
     <Card>
       <CardHeader className="flex-row items-center justify-between space-y-0">
         <CardTitle className="text-base">{t('title')}</CardTitle>
-        <div className="flex items-center gap-2">
-          <Switch
-            id="only-escalated"
-            checked={onlyEscalated}
-            onCheckedChange={setOnlyEscalated}
-          />
-          <Label htmlFor="only-escalated" className="font-normal">
-            {t('onlyEscalated')}
-          </Label>
-        </div>
+        <Select
+          value={filter}
+          onValueChange={(v) => {
+            // O Base UI avisa também quando se reescolhe o item atual.
+            if (!v || v === filter) return;
+            setThreads([]);
+            setHasMore(false);
+            setFilter(v as Filter);
+          }}
+        >
+          <SelectTrigger
+            aria-label={t('filterLabel')}
+            className="border-border bg-muted text-foreground w-56"
+          >
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent className="border-border bg-popover">
+            {(Object.keys(FILTERS) as Filter[]).map((key) => (
+              <SelectItem key={key} value={key}>
+                {t(`filters.${key}`)}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
       </CardHeader>
       <CardContent className="space-y-3">
         <p className="text-muted-foreground text-sm">{t('hint')}</p>
@@ -178,7 +222,16 @@ export function ThreadsTab() {
   );
 }
 
-function ThreadDialog({ id, onClose }: { id: string; onClose: () => void }) {
+export function ThreadDialog({
+  id,
+  focusMessageId,
+  onClose,
+}: {
+  id: string;
+  /** Resposta a destacar (atalho da aba Qualidade). */
+  focusMessageId?: string | null;
+  onClose: () => void;
+}) {
   const t = useTranslations('Platform.assistant.threads');
   const errorText = useAssistantError();
   const locale = getDateFnsLocale(useLocale());
@@ -206,6 +259,19 @@ function ThreadDialog({ id, onClose }: { id: string; onClose: () => void }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
+
+  const scrolled = useRef(false);
+  const setReview = (messageId: string, review: MessageReviewState | null) =>
+    setData((prev) =>
+      prev
+        ? {
+            ...prev,
+            messages: prev.messages.map((m) =>
+              m.id === messageId ? { ...m, review } : m
+            ),
+          }
+        : prev
+    );
 
   return (
     <Dialog open onOpenChange={(open) => !open && onClose()}>
@@ -235,9 +301,16 @@ function ThreadDialog({ id, onClose }: { id: string; onClose: () => void }) {
               return (
                 <div
                   key={m.id}
+                  ref={(node) => {
+                    if (node && m.id === focusMessageId && !scrolled.current) {
+                      scrolled.current = true;
+                      node.scrollIntoView({ block: 'center' });
+                    }
+                  }}
                   className={cn(
                     'rounded-lg border p-3 text-sm',
-                    m.role === 'user' ? 'bg-muted/50' : 'bg-background'
+                    m.role === 'user' ? 'bg-muted/50' : 'bg-background',
+                    m.id === focusMessageId && 'ring-primary ring-2'
                   )}
                 >
                   <div className="text-muted-foreground mb-1 flex justify-between text-xs">
@@ -259,6 +332,15 @@ function ThreadDialog({ id, onClose }: { id: string; onClose: () => void }) {
                     <p className="text-muted-foreground mt-1 text-xs">
                       {t('toolCalls', { list: calls.join(' · ') })}
                     </p>
+                  ) : null}
+                  {m.feedback ? <VoteLine vote={m.feedback} /> : null}
+                  {m.role === 'assistant' ? (
+                    <ReviewControls
+                      threadId={id}
+                      messageId={m.id}
+                      review={m.review}
+                      onChange={(review) => setReview(m.id, review)}
+                    />
                   ) : null}
                 </div>
               );
