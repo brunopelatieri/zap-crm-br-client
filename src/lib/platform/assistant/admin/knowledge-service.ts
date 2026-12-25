@@ -15,7 +15,7 @@
 //   * Auditoria: id, título, tipo e nomes de campo; nunca o texto.
 // ============================================================
 
-import { KNOWLEDGE_MAX_DISTANCE, KNOWLEDGE_TOP_K } from '@/lib/ai/defaults';
+import { KNOWLEDGE_MAX_DISTANCE } from '@/lib/ai/defaults';
 import {
   cleanContent,
   cleanTitle,
@@ -992,9 +992,10 @@ export interface PlatformKbSearchInput {
   plan_code?: string | null;
   max_distance?: number;
   /**
-   * Trechos a devolver, 1–20 (o teto da RPC). Ausente = `KNOWLEDGE_TOP_K`, o
-   * que o assistente usa. Existe para medir a busca além do que vai ao prompt
-   * (SPEC 093 §7.2, acerto em 20); não muda o assistente.
+   * Trechos a devolver, 1–20 (o teto da RPC). Ausente =
+   * `PLATFORM_KNOWLEDGE_TOP_K`, o que o assistente usa. Existe para medir a
+   * busca além do que vai ao prompt (SPEC 093 §7.2, acerto em 20); não muda o
+   * assistente.
    */
   k?: number;
 }
@@ -1105,7 +1106,7 @@ export async function searchPlatformKnowledge(
   const search = await platformKnowledgeStore(ctx.db).search(
     query,
     { embeddingsTarget: target },
-    { k: input.k ?? KNOWLEDGE_TOP_K, maxDistance, planCode }
+    { k: input.k, maxDistance, planCode }
   );
   return {
     ok: true,

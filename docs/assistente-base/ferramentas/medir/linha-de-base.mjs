@@ -22,12 +22,14 @@
 // O acerto em 20 usa o parâmetro `k` do endpoint (SPEC 093 F1; a instância
 // tem de estar com esse código). É uma passada à parte porque o banco junta
 // k*4 candidatos antes de ordenar: os 5 primeiros com k 20 não são sempre os
-// mesmos de k 5, que é o que o Assistente usa e o que a linha de base mede.
+// mesmos de k 5 (a linha de base da F0) ou de k 10 (o Assistente desde a F4).
 // PASTA fica fora do repositório: os resultados trazem títulos e distâncias,
 // não o texto dos trechos.
 
 import { mkdirSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
+
+import { PLATFORM_KNOWLEDGE_TOP_K } from '@/lib/ai/platform-store';
 
 import {
   avaliar,
@@ -136,18 +138,19 @@ async function main() {
       process.exit(1);
     }
     const intervalo = Number(process.env.ZAPCRM_INTERVALO_MS ?? 2200);
-    const passadas = [
-      { nome: 'teto-de-producao', extra: {}, cortes: [1, 3, 5] },
-    ];
+    // Os trechos que vão ao prompt: 10 desde a F4, 5 na linha de base da F0.
+    const k = PLATFORM_KNOWLEDGE_TOP_K;
+    const cortes = [1, 3, 5, k];
+    const passadas = [{ nome: 'teto-de-producao', extra: { k }, cortes }];
     if (tem('--sem-teto')) {
       passadas.push({
         nome: 'sem-teto',
-        extra: { max_distance: 2 },
-        cortes: [1, 3, 5],
+        extra: { k, max_distance: 2 },
+        cortes,
       });
     }
     if (tem('--em-20')) {
-      passadas.push({ nome: 'em-20', extra: { k: 20 }, cortes: [5, 20] });
+      passadas.push({ nome: 'em-20', extra: { k: 20 }, cortes: [5, k, 20] });
     }
     for (const passada of passadas) {
       const linhas = [];

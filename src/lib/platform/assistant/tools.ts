@@ -56,7 +56,7 @@ export const RECORD_DIAGNOSTICS: readonly PlatformDiagnosticTool[] = [
 ];
 
 const SEARCH_QUERY_MAX = 300;
-const SEARCH_TOP_K = 3;
+export const SEARCH_TOP_K = 3;
 
 /**
  * Diagnósticos ligados pelo proprietário. Falha de banco = nenhum (fecha):

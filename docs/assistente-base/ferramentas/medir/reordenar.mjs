@@ -105,8 +105,8 @@ async function chamar(system, user, max) {
 function lerOrdem(texto, n) {
   const m = /\[[\d,\s]*\]/.exec(texto);
   if (!m) return null;
-  const ordem = [...new Set(JSON.parse(m[0].replace(/,\s*\]/, ']')))].filter(
-    (x) => Number.isInteger(x) && x >= 1 && x <= n
+  const ordem = [...new Set((m[0].match(/\d+/g) ?? []).map(Number))].filter(
+    (x) => x >= 1 && x <= n
   );
   return ordem.length > 0 ? ordem : null;
 }
@@ -114,15 +114,22 @@ function lerOrdem(texto, n) {
 const casos = todosOsCasos();
 const replica = lerReplica(busca);
 
+const listaDe = (trechos) =>
+  trechos.map((t, i) => `[${i + 1}] ${t.content}`).join('\n\n');
+
+/** A ordem gravada só vale para a mesma lista de trechos e o mesmo modelo. */
+const idDaOrdem = (caso, rep, trechos) =>
+  `${chaveDe(caso)}/${rep}/${hash(`${modelo}\n${listaDe(trechos)}`).slice(0, 12)}`;
+
 async function medir() {
   const arquivo = path.join(saida, ARQUIVO_ORDENS);
   const feitas = lerLinhas(arquivo);
   const fila = [];
   for (let rep = 1; rep <= REPETICOES; rep += 1) {
     for (const c of casos) {
-      const id = `${chaveDe(c)}/${rep}`;
-      if (feitas.has(id)) continue;
       const trechos = replica.trechos('r6-candidatos', chaveDe(c));
+      const id = idDaOrdem(c, rep, trechos);
+      if (feitas.has(id)) continue;
       if (trechos.length > 0) fila.push({ id, c, trechos });
     }
   }
@@ -132,12 +139,9 @@ async function medir() {
   let falhas = 0;
   const operario = async () => {
     for (let item = fila.shift(); item; item = fila.shift()) {
-      const lista = item.trechos
-        .map((t, i) => `[${i + 1}] ${t.content}`)
-        .join('\n\n');
       const r = await chamar(
         ORDENAR,
-        `Question: ${item.c.consulta}\n\nExcerpts:\n${lista}`,
+        `Question: ${item.c.consulta}\n\nExcerpts:\n${listaDe(item.trechos)}`,
         60
       );
       if (r) {
@@ -231,7 +235,7 @@ function mostrarPlacar() {
   for (let rep = 1; rep <= REPETICOES; rep += 1) {
     const linhas = casos.map((c) => {
       const hits = replica.trechos('r6-candidatos', chaveDe(c));
-      const ordem = ordens.get(`${chaveDe(c)}/${rep}`)?.ordem ?? [];
+      const ordem = ordens.get(idDaOrdem(c, rep, hits))?.ordem ?? [];
       const escolhidos = ordem.map((n) => hits[n - 1]);
       // Resposta curta ou ilegível: completa na ordem da fusão (E-18).
       const resto = hits.filter((h) => !escolhidos.includes(h));

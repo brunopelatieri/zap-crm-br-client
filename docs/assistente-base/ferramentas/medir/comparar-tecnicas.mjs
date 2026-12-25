@@ -139,8 +139,7 @@ CREATE EXTENSION IF NOT EXISTS vector;
 CREATE EXTENSION IF NOT EXISTS unaccent WITH SCHEMA extensions;
 CREATE TABLE vetores (id text PRIMARY KEY, v vector(1536));
 COPY vetores FROM stdin;
-${[...vetores.values()].map((j) => `${j.id}\t${literal(j)}`).join('\n')}
-\\.
+${[...vetores.values()].map((j) => `${j.id}\t${literal(j)}\n`).join('')}\\.
 ANALYZE;
 `;
 }
@@ -233,6 +232,7 @@ function pontuar(fatias, porCaso, casos) {
     const hits = porCaso.get(chaveDe(caso)).map((h) => {
       const f = de.get(`${h.a}#${h.i}`);
       return {
+        fatia: `${h.a}#${h.i}`,
         title: f.titulo,
         heading: f.heading,
         distance: h.d,
@@ -244,6 +244,8 @@ function pontuar(fatias, porCaso, casos) {
       };
     });
     const linha = avaliar(caso, hits);
+    // O título da seção não basta: seção longa vira mais de uma fatia.
+    linha.hits.forEach((h, n) => (h.fatia = hits[n].fatia));
     if (caso.secoes.length > 0) {
       // Fatia juntada traz mais de uma seção: vale qualquer uma delas.
       const alvos = caso.secoes.map((s) => norm(s.secao));

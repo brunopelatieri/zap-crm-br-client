@@ -15,8 +15,13 @@ import {
   platformKnowledgeStore,
   PLATFORM_KB_CHUNKS_TABLE,
   PLATFORM_KB_RPC,
+  PLATFORM_KNOWLEDGE_TOP_K,
 } from './platform-store';
-import { KNOWLEDGE_MAX_DISTANCE } from './defaults';
+import { KNOWLEDGE_MAX_DISTANCE, KNOWLEDGE_TOP_K } from './defaults';
+import { accountKnowledgeStore } from './account-store';
+import { PLATFORM_TURN_MAX_TOOL_CALLS } from '@/lib/platform/assistant/limits';
+import { MAX_CITED_SOURCES } from '@/lib/platform/assistant/citations';
+import { SEARCH_TOP_K } from '@/lib/platform/assistant/tools';
 import { makeStoreDb, touched } from './store-test-db';
 import hybridRows from './__fixtures__/match-hybrid-rows.json';
 
@@ -51,7 +56,7 @@ describe('platformKnowledgeStore.search', () => {
       p_query: 'configuro or preço or plano',
       p_query_embedding: '[0,1]',
       p_embedding_model: 'openai/text-embedding-3-small',
-      p_match_count: 5,
+      p_match_count: PLATFORM_KNOWLEDGE_TOP_K,
       p_max_distance: KNOWLEDGE_MAX_DISTANCE,
     });
     expect(state.rpcs[0].args).not.toHaveProperty('p_account_id');
@@ -120,6 +125,37 @@ describe('platformKnowledgeStore.search', () => {
       embeddingsTarget: null,
     });
     expect(out).toMatchObject({ hits: [], searchFailed: true });
+  });
+});
+
+describe('número de trechos (SPEC 093 F4, R-3)', () => {
+  const quantos = async (
+    store: ReturnType<typeof platformKnowledgeStore>,
+    state: ReturnType<typeof makeStoreDb>['state'],
+    k?: number
+  ) => {
+    await store.search('preço', { embeddingsTarget: null }, { k });
+    return state.rpcs.at(-1)?.args.p_match_count;
+  };
+
+  it('sem `k`, a plataforma pede 10 e a conta segue em 5', async () => {
+    const { db, state } = makeStoreDb();
+    expect(await quantos(platformKnowledgeStore(db), state)).toBe(10);
+    expect(await quantos(accountKnowledgeStore(db, 'acc-1'), state)).toBe(
+      KNOWLEDGE_TOP_K
+    );
+    expect(KNOWLEDGE_TOP_K).toBe(5);
+  });
+
+  it('`k` pedido vale mais que o padrão da plataforma', async () => {
+    const { db, state } = makeStoreDb();
+    expect(await quantos(platformKnowledgeStore(db), state, 3)).toBe(3);
+  });
+
+  it('prompt e buscas do modelo cabem no teto de fontes citadas', () => {
+    expect(
+      PLATFORM_KNOWLEDGE_TOP_K + PLATFORM_TURN_MAX_TOOL_CALLS * SEARCH_TOP_K
+    ).toBeLessThanOrEqual(MAX_CITED_SOURCES);
   });
 });
 

@@ -12,10 +12,10 @@ import path from 'node:path';
 
 import { ASSISTANT_STREAM_MIN_FIRST_CHARS as PRODUTO } from '@/lib/platform/assistant/limits';
 import { maskAssistantText } from '@/lib/platform/assistant/mask';
+import { stripActionMarkers } from '@/lib/platform/assistant/screen/actions';
 import {
   assistantFinalizer,
   createStreamGate,
-  stripActionMarkers,
 } from '@/lib/platform/assistant/stream-gate';
 
 import { textoEncaminhamento } from './lib.mjs';

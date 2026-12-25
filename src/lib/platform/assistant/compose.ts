@@ -26,7 +26,6 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import {
   HANDOFF_SENTINEL,
   KNOWLEDGE_TAG,
-  KNOWLEDGE_TOP_K,
   neutralizeUntrusted,
 } from '@/lib/ai/defaults';
 import { PLATFORM_OWNER_HEADER } from '@/lib/ai/untrusted';
@@ -150,7 +149,7 @@ export async function composePlatformTurn(
     const search = await args.store.search(
       query,
       { embeddingsTarget: args.embeddingsTarget },
-      { planCode: args.context.planCode, k: KNOWLEDGE_TOP_K }
+      { planCode: args.context.planCode }
     );
     hits = search.hits;
   } catch (err) {

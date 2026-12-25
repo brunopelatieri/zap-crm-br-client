@@ -7,11 +7,9 @@ import { fatiarBase } from './variantes.mjs';
 
 export function lerReplica(arquivo) {
   const { detalhe } = JSON.parse(readFileSync(arquivo, 'utf8'));
-  const texto = new Map();
-  for (const f of fatiarBase()) {
-    if (texto.has(f.heading)) throw new Error(`seção repetida: ${f.heading}`);
-    texto.set(f.heading, f);
-  }
+  const fatias = new Map(
+    fatiarBase().map((f) => [`${f.arquivo}#${f.indice}`, f])
+  );
   const linhas = (variante) => {
     if (!detalhe[variante])
       throw new Error(`a comparação não tem a variante ${variante}`);
@@ -23,10 +21,13 @@ export function lerReplica(arquivo) {
     const linha = linhas(variante).get(chave);
     if (!linha) throw new Error(`a comparação não tem o caso ${chave}`);
     return linha.hits.map((h) => {
-      const f = texto.get(h.heading);
-      if (!f) throw new Error(`fatia não achada: ${h.heading}`);
+      const f = fatias.get(h.fatia);
+      if (f?.heading !== h.heading)
+        throw new Error(
+          `a base mudou depois da comparação (${h.heading}): rode comparar-tecnicas.mjs de novo`
+        );
       return {
-        chunkId: `${f.arquivo}#${f.indice}`,
+        chunkId: h.fatia,
         documentId: f.arquivo,
         title: h.title,
         heading: h.heading,

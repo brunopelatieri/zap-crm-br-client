@@ -25,6 +25,15 @@ export const PLATFORM_KB_CHUNKS_TABLE = 'platform_kb_chunks';
 export const PLATFORM_KB_DOCUMENTS_TABLE = 'platform_kb_documents';
 export const PLATFORM_KB_RPC = 'match_platform_kb_hybrid';
 
+/**
+ * Trechos da base do produto no prompt de um turno (SPEC 093 F4, R-3; a base
+ * das contas segue em `KNOWLEDGE_TOP_K`). Medido em 2026-12-25: com 10 em vez
+ * de 5, o documento certo chega ao prompt em 177 de 195 casos, e não 162, por
+ * cerca de mil tokens a mais por turno. Com as 3 buscas de 3 trechos que o
+ * modelo pode pedir, o turno ainda cabe em `MAX_CITED_SOURCES`.
+ */
+export const PLATFORM_KNOWLEDGE_TOP_K = 10;
+
 export interface PlatformSearchOptions extends RetrieveOptions {
   /** `plans.code` da conta que pergunta; null/ausente = só documentos `all`. */
   planCode?: string | null;
@@ -39,6 +48,7 @@ const PLATFORM_BACKEND: KnowledgeBackend<PlatformSearchOptions> = {
   scopeFilter: (query) => query,
   chunkScopeColumns: () => ({}),
   rpcScopeArgs: (opts) => ({ p_plan_code: normalizePlanCode(opts.planCode) }),
+  topK: PLATFORM_KNOWLEDGE_TOP_K,
 };
 
 /** Código de plano aceito pela RPC; qualquer outra coisa vira "só `all`". */
