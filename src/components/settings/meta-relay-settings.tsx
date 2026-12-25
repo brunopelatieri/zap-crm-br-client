@@ -33,6 +33,7 @@ import {
   XCircle,
 } from 'lucide-react';
 
+import { useUnsavedChanges } from '@/components/assistant/screen-context';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import {
@@ -118,6 +119,7 @@ export function MetaRelaySettings() {
     () => relayFormState(relay, { url, isEnabled: enabled }),
     [relay, url, enabled]
   );
+  useUnsavedChanges(form.dirty);
   const showNoOfficialHint =
     !channels.loading &&
     !hasOfficialChannel(Array.from(channels.byId.values()));

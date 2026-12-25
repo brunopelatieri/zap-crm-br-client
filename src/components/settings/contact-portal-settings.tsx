@@ -17,6 +17,7 @@ import { toast } from 'sonner';
 import { useTranslations } from 'next-intl';
 import { AlertTriangle, Copy, Loader2 } from 'lucide-react';
 
+import { useUnsavedChanges } from '@/components/assistant/screen-context';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -49,6 +50,18 @@ interface SettingsView {
   portalUrl: string | null;
 }
 
+/** Os campos do formulário para o que está gravado (ou o ponto de partida). */
+function formOf(view: SettingsView | null) {
+  const s = view?.settings;
+  return {
+    enabled: s?.enabled ?? false,
+    channelId: s?.channelId ?? DEFAULT_CHANNEL,
+    templateId: s?.authTemplateId ?? NO_TEMPLATE,
+    keywordOn: s ? s.keyword !== null : true,
+    keyword: s?.keyword ?? 'SENHA',
+  };
+}
+
 export function ContactPortalSettings() {
   const t = useTranslations('Settings.contactPortal');
   const channels = useAccountChannels();
@@ -68,13 +81,21 @@ export function ContactPortalSettings() {
 
   const applyView = useCallback((v: SettingsView) => {
     setView(v);
-    const s = v.settings;
-    setEnabled(s?.enabled ?? false);
-    setChannelId(s?.channelId ?? DEFAULT_CHANNEL);
-    setTemplateId(s?.authTemplateId ?? NO_TEMPLATE);
-    setKeywordOn(s ? s.keyword !== null : true);
-    setKeyword(s?.keyword ?? 'SENHA');
+    const f = formOf(v);
+    setEnabled(f.enabled);
+    setChannelId(f.channelId);
+    setTemplateId(f.templateId);
+    setKeywordOn(f.keywordOn);
+    setKeyword(f.keyword);
   }, []);
+  const saved = formOf(view);
+  useUnsavedChanges(
+    enabled !== saved.enabled ||
+      channelId !== saved.channelId ||
+      templateId !== saved.templateId ||
+      keywordOn !== saved.keywordOn ||
+      (keywordOn && keyword !== saved.keyword)
+  );
 
   useEffect(() => {
     let alive = true;

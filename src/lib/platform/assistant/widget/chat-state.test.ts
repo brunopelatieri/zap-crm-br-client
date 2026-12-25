@@ -240,6 +240,7 @@ describe('canRetry e phaseKey', () => {
     expect(phaseKey(null, null)).toBe('thinking');
     expect(phaseKey('retrieving', null)).toBe('retrieving');
     expect(phaseKey('tool', 'search_knowledge')).toBe('tools.search_knowledge');
+    expect(phaseKey('tool', 'get_flow_status')).toBe('tools.get_flow_status');
     expect(phaseKey('tool', 'unknown')).toBe('tool');
   });
 });
@@ -283,5 +284,52 @@ describe('chatReducer: voto', () => {
 
   it('some com a conversa', () => {
     expect(run(...load, { type: 'clear' }).messages).toEqual([]);
+  });
+});
+
+describe('botões de ação', () => {
+  const plan = { id: 'act_1', name: 'navigate', args: { to: 'plan' } } as const;
+  const withPlan = () => {
+    const d = done('Veja o plano.');
+    return { ...d, message: { ...d.message, actions: [plan] } };
+  };
+
+  it('vêm no done e na conversa relida; fora do catálogo somem', () => {
+    expect(answerOf(run(send, event(withPlan()))).actions).toEqual([plan]);
+    const loaded = run(
+      { type: 'loading', load: 1 },
+      {
+        type: 'loaded',
+        load: 1,
+        thread: { id: 't1', status: 'open' },
+        messages: [
+          {
+            id: 'm1',
+            role: 'assistant',
+            content: 'a',
+            actions: [
+              { id: 'act_1', name: 'navigate', args: { to: 'sumiu' } },
+              { ...plan, id: 'act_2', href: 'https://evil.example' },
+            ],
+          },
+          { id: 'm2', role: 'assistant', content: 'b' },
+        ],
+      }
+    );
+    const [first, second] = viewMessages(loaded);
+    expect(first.actions).toEqual([{ ...plan, id: 'act_2' }]);
+    expect(second.actions).toBeUndefined();
+  });
+
+  it('resposta parada só mostra os botões depois de aberta inteira', () => {
+    const stopped = run(
+      send,
+      delta('Veja'),
+      { type: 'stop' },
+      event(withPlan())
+    );
+    expect(answerOf(stopped).actions).toBeUndefined();
+    const full = chatReducer(stopped, { type: 'reveal', messageId: 'm1' });
+    expect(answerOf(full).actions).toEqual([plan]);
   });
 });

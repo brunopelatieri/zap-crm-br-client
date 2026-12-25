@@ -30,6 +30,7 @@ import {
 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 
+import { useScreenContext } from '@/components/assistant/screen-context';
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -48,6 +49,7 @@ import { Switch } from '@/components/ui/switch';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { RequireRole } from '@/components/auth/require-role';
 import { useAuth } from '@/hooks/use-auth';
+import { qrFacts } from '@/lib/platform/assistant/screen/facts';
 import { refreshAccountChannels } from '@/lib/channels/use-account-channels';
 import { SettingsPanelHead } from './settings-panel-head';
 
@@ -137,6 +139,30 @@ export function WhatsappQrcodeConfig() {
     null
   );
   const [busyId, setBusyId] = useState<string | null>(null);
+
+  const focused = connectTarget ?? editTarget;
+  useScreenContext(
+    data
+      ? {
+          module: 'channels',
+          facts: qrFacts({
+            configured: data.configured,
+            instances: data.instances,
+            limitReason: data.limit?.reason,
+            dialog: connectTarget
+              ? 'connect'
+              : editTarget
+                ? 'detail'
+                : createOpen
+                  ? 'new'
+                  : null,
+            current: focused,
+          }),
+          // O canal, não a instância (`id`).
+          refs: { channel_id: focused?.channelId },
+        }
+      : null
+  );
 
   const load = useCallback(async () => {
     try {
@@ -260,6 +286,7 @@ export function WhatsappQrcodeConfig() {
             <Button
               onClick={() => setCreateOpen(true)}
               disabled={limit ? !limit.allowed : false}
+              data-assistant-anchor="channels.qr_new"
             >
               <Plus className="size-4" />
               {t('newInstance')}

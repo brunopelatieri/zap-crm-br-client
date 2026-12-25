@@ -7,6 +7,7 @@ import { renderToStaticMarkup } from 'react-dom/server';
 import { NextIntlClientProvider } from 'next-intl';
 import { describe, expect, it } from 'vitest';
 
+import type { AssistantAction } from '@/lib/platform/assistant/screen/actions';
 import {
   viewMessages,
   type ChatMessage,
@@ -37,6 +38,7 @@ function render(
     markdown: true,
     citations: true,
     feedback: false,
+    actions: false,
   },
   extra: Partial<ChatMessage> = {}
 ): string {
@@ -71,6 +73,7 @@ function render(
             onReveal: noop,
             onVote: noop,
             onVoteDetails: async () => 'saved' as const,
+            onAction: noop,
           }}
           isEmpty={false}
           loading={false}
@@ -100,6 +103,7 @@ describe('painel novo: fontes e citações', () => {
       markdown: true,
       citations: false,
       feedback: false,
+      actions: false,
     });
     expect(html).toContain('Leia. [2]');
     expect(html).not.toContain('aria-label="Fonte 2"');
@@ -111,6 +115,7 @@ describe('painel novo: fontes e citações', () => {
       markdown: false,
       citations: true,
       feedback: false,
+      actions: false,
     });
     expect(html).toContain('**Leia.**');
     expect(html).toContain('aria-label="Fonte 2"');
@@ -170,6 +175,7 @@ describe('painel novo: Markdown restrito', () => {
       markdown: false,
       citations: false,
       feedback: false,
+      actions: false,
     });
     expect(html).toContain('**a** [x](https://exemplo.com)');
     expect(html).not.toContain('<a ');
@@ -182,6 +188,7 @@ describe('painel novo: voto', () => {
     markdown: true,
     citations: true,
     feedback: true,
+    actions: false,
   };
   const pressed = (html: string, label: string) =>
     new RegExp(`<button[^>]*aria-label="${label}"[^>]*>`)
@@ -228,5 +235,54 @@ describe('painel novo: voto', () => {
       type: 'negative',
       comment: 'velho',
     });
+  });
+});
+
+describe('painel novo: botões de ação', () => {
+  const ID = '0b0f8a4e-5a0e-4d52-9a55-2f4f9f0c9a11';
+  const on: MessageOptions = {
+    markdown: true,
+    citations: true,
+    feedback: false,
+    actions: true,
+  };
+  const plan: AssistantAction = {
+    id: 'act_1',
+    name: 'navigate',
+    args: { to: 'plan' },
+  };
+  const broadcast = (id: string): AssistantAction => ({
+    id,
+    name: 'open_record',
+    args: { kind: 'broadcast', id: ID },
+  });
+
+  it('desenha o botão com o texto traduzido, sem endereço nem id', () => {
+    const html = render('Veja.', [], on, {
+      actions: [plan, broadcast('act_2')],
+    });
+    expect(html).toContain('aria-label="Ações sugeridas"');
+    expect(html).toContain('Abrir Plano e uso');
+    expect(html).toContain('Abrir o disparo');
+    expect(html).not.toContain('/plan');
+    expect(html).not.toContain(ID);
+  });
+
+  it('dois registros do mesmo tipo levam número', () => {
+    const html = render('Veja.', [], on, {
+      actions: [broadcast('act_1'), broadcast('act_2')],
+    });
+    expect(html).toContain('Abrir o disparo (1)');
+    expect(html).toContain('Abrir o disparo (2)');
+  });
+
+  it('sem a chave, sem ação ou com a resposta parada, não há botão', () => {
+    const label = 'Ações sugeridas';
+    const off = { ...on, actions: false };
+    expect(render('Veja.', [], off, { actions: [plan] })).not.toContain(label);
+    expect(render('Veja.', [], on)).not.toContain(label);
+    expect(
+      render('Veja.', [], on, { actions: [plan], held: 'Ve' })
+    ).not.toContain(label);
   });
 });

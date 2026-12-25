@@ -20,19 +20,19 @@ Não reaplicar a 115 nem a 117 depois da 128: elas recriariam a versão antiga d
 
 No console, em `/admin/assistant`, aba **Configuração**, bloco **Recursos**: há um interruptor por chave. Cada um grava no clique, sem **Salvar**.
 
-**Com a variável na stack, o interruptor fica travado.** `PLATFORM_ASSISTANT_FEATURE_<CHAVE>=on` (ou `off`) fixa a chave, qualquer que seja o console; a tela mostra "Fixado na stack" e o nome da variável. A stack de produção sobe com as sete em `on`, então os sete interruptores aparecem ligados e travados, e só **Resposta em stream** tem efeito: pule o clique e vá direto à conferência no fim desta seção. As outras seis passam a valer sozinhas, para todas as contas, no deploy da fase de cada uma; confira a stack antes de publicar a F2, a F3 e a F5. Para desligar nesse caso, troque a variável para `off` (ou comente a linha, para o console voltar a mandar) e use **Update the stack**.
+**Com a variável na stack, o interruptor fica travado.** `PLATFORM_ASSISTANT_FEATURE_<CHAVE>=on` (ou `off`) fixa a chave, qualquer que seja o console; a tela mostra "Fixado na stack" e o nome da variável. A stack de produção sobe com as sete em `on`, então os sete interruptores aparecem ligados e travados, e cada um vale para todas as contas assim que o código da fase dele sobe: pule o clique e vá direto à conferência no fim desta seção. **Antes do deploy da interface da F5, ponha `SCREEN_CONTEXT` e `ACTIONS` em `off`** (inventário, D-1), até a revisão de segurança da F7. Para desligar nesse caso, troque a variável para `off` (ou comente a linha, para o console voltar a mandar) e use **Update the stack**.
 
 | Interruptor                  | Chave            | Tem efeito hoje |
 | ---------------------------- | ---------------- | --------------- |
 | Resposta em stream           | `streaming`      | sim             |
-| Painel novo do assistente    | `ui_v2`          | não, F2         |
-| Resposta formatada           | `markdown`       | não, F2         |
-| Citações numeradas           | `citations`      | não, F2         |
+| Painel novo do assistente    | `ui_v2`          | sim             |
+| Resposta formatada           | `markdown`       | sim             |
+| Citações numeradas           | `citations`      | sim             |
 | Voto nas respostas           | `feedback`       | não, F3         |
-| Contexto da tela             | `screen_context` | não, F5         |
-| Botões de ação               | `actions`        | não, F5         |
+| Contexto da tela             | `screen_context` | sim, com `ui_v2` |
+| Botões de ação               | `actions`        | sim, com `ui_v2` |
 
-Para este roteiro, sem a variável na stack, ligue só **Resposta em stream**, recarregue a página e confira que a posição se manteve. As outras seis mostram a marca "Sem efeito ainda". Se alguma ficar ligada, ela passa a valer sozinha quando a fase for publicada.
+Para este roteiro, sem a variável na stack, ligue só **Resposta em stream**, recarregue a página e confira que a posição se manteve. **Voto nas respostas** mostra a marca "Sem efeito ainda". Se ficar ligada, ela passa a valer sozinha quando a fase for publicada.
 
 Alternativa pela API de plataforma, com uma chave que tenha o escopo `platform:assistant:config`:
 
@@ -351,11 +351,22 @@ Código em `be5577b`, banco `vn`, modelo `deepseek/deepseek-v4.1-flash` (OpenRou
 - Onde olhar: `src/lib/platform/assistant/stream-gate.ts` e a instrução de encaminhamento (roteiro fixo e prompt).
 - Hoje não afeta cliente, porque o painel atual não pede stream. O painel da F2 vai pedir, e `STREAMING` e `UI_V2` já estão em `on` na stack: resolver antes de publicar a F2, ou pôr as duas em `off`.
 
-**Correção do D-2 (2026-12-25), ainda não conferida em produção.** A comporta passou a segurar os primeiros 160 caracteres (SPEC §5.12, item 11). Ela só cumpre o critério **com o prompt do console**: medido fora do produto, 0,6% com os dois, 5,0% só com o prompt e 11,9% só com a comporta ([medições](./spec-093-f0-medicoes.md) §10.1). Para fechar:
+**Correção do D-2 (2026-12-25), conferida em produção no mesmo dia** (números abaixo). A comporta passou a segurar os primeiros 160 caracteres (SPEC §5.12, item 11). Ela só cumpre o critério **com o prompt do console**: medido fora do produto, 0,6% com os dois, 5,0% só com o prompt e 11,9% só com a comporta ([medições](./spec-093-f0-medicoes.md) §10.1). Para fechar:
 
 1. Publicar o código.
 2. Em `/admin/assistant`, aba **Prompt**, colar o conteúdo de [`prompt-sistema.txt`](./assistente-base/prompt/prompt-sistema.txt) e salvar.
 3. Rodar de novo o §6. O prompt dobra os tokens por turno (cerca de 7,4 mil): conferir se o orçamento diário comporta os testes.
+
+**Nova medição em produção (2026-12-25, à tarde).** Imagem de `8f5d432`, prompt do console colado, `streaming` em `on`. Perguntas do conjunto de ajuste (A01–A30, mais A32 e A41, que tinham falhado de manhã), pedidas com `Accept: text/event-stream` por um script na página, numa conta do mantenedor.
+
+| Medida | Manhã (sem prompt) | Tarde (prompt e comporta) |
+| --- | --- | --- |
+| Turnos com stream | 31 | 32, mais 4 do painel novo |
+| Substituídos | 4 (12,9%) | 0 (0%) |
+| Primeiro texto, mediana | 2,06 s | 1,41 s (p90 2,41 s), nas 30 primeiras |
+| Total, mediana | 2,61 s | 1,70 s, nas 30 primeiras |
+
+**D-2 fechado:** 0% contra o critério de até 5%. A amostra é pequena (36 turnos) e de perguntas de avaliação: repetir o SQL do §6 depois de alguns dias de uso real. Nas 30 primeiras, a média foi de 6,7 mil tokens por turno e o custo somado, US$ 0,023. A32 e A41 não encaminharam, como esperado. Para caber no teto por conta, o orçamento diário foi subido de 1.000.000 para 5.000.000 durante o teste: voltar ao valor anterior em `/admin/assistant`.
 
 ### Observações
 
@@ -407,7 +418,30 @@ Imagem com o código de `8f5d432`, conta de teste oficial (`admin`), prompt do c
 | §10.3 e §10.4 | passou | Fontes voltam com número e seção; a segunda pergunta citou o guia do assunto dela |
 | §10.5 e §10.6 | não executado | O encaminhamento foi cancelado; o prompt da F2 depende da medição do §9 |
 
-**Observações.** Das 4 respostas do painel novo, uma veio sem nenhum `[n]` (as fontes saíram no formato antigo) e outra citou só no último parágrafo. O pedido foi com `Accept: text/event-stream` e a resposta em `text/event-stream`. Os 4 turnos com stream não tiveram substituição (amostra pequena: a taxa do §6 não foi medida).
+**Observações.** Das 4 respostas do painel novo, uma veio sem nenhum `[n]` (as fontes saíram no formato antigo) e outra citou só no último parágrafo. O pedido foi com `Accept: text/event-stream` e a resposta em `text/event-stream`. Os 4 turnos com stream não tiveram substituição (a nova medição do §6 está junto do D-2, acima).
+
+## F5: contexto de tela e botões
+
+**Antes do deploy:** na stack, `PLATFORM_ASSISTANT_FEATURE_SCREEN_CONTEXT=off` e `PLATFORM_ASSISTANT_FEATURE_ACTIONS=off`, até a revisão de segurança da F7 (D-1). Sem isso, as duas passam a valer para todas as contas ao subir o container.
+
+Precisa de `ui_v2` ligada e de login como `owner` ou `admin`. Para testar antes da F7 sem afetar clientes, rode o `next dev` com as duas variáveis em `on` só no `.env.local`. Cada pergunta gasta cota real.
+
+| Passo | Como fazer | Esperado |
+| ----- | ---------- | -------- |
+| F5-1  | Com as duas chaves em `off`, perguntar em um disparo e olhar o corpo de `POST /api/assistant/messages` | Sem `screen` e sem `accepts_actions`; nenhum botão |
+| F5-2  | Com as duas em `on`, abrir um disparo com falhas e perguntar "por que falhou?" | O corpo tem `screen` só com códigos, contagens e o identificador do disparo. **Nenhum nome, telefone nem texto de erro.** A resposta fala desse disparo |
+| F5-3  | Repetir numa automação, num fluxo, em Templates e nos dois canais | `module` certo em cada um; nada de nome, palavra-chave ou texto de mensagem |
+| F5-4  | No Inbox, em Contatos e em Funis | `module: "shell"` e a rota, mais nada |
+| F5-5  | Perguntar "onde vejo meu plano?" e clicar no botão | O painel fecha e a tela abre; ao reabrir, a conversa continua |
+| F5-6  | No editor de automação, mudar o nome sem salvar e clicar num botão que sai da tela | Pede confirmação. Cancelar mantém tudo; confirmar sai |
+| F5-6b | Repetir com o App Secret digitado em Configurações > WhatsApp e com uma resposta em edição no Inbox | Pede confirmação nos dois. Depois de salvar ou enviar, não pede mais |
+| F5-6c | Voltar da triagem para o disparo e clicar num botão antigo "Criar um disparo" | Confirma e abre um disparo vazio, sem os dados do rascunho |
+| F5-7  | Pedir uma automação de boas-vindas e clicar no botão | O editor abre preenchido e **nada é gravado** até salvar |
+| F5-8  | Em Disparos, perguntar onde cria um disparo e clicar em "Mostrar…" | O painel fecha, o botão ganha contorno por 4 segundos e recebe o foco |
+| F5-9  | Recarregar e reabrir a conversa | Os botões continuam lá; um registro apagado abre a tela de "não encontrado" |
+| F5-10 | Abrir `/contacts?import=1` e `/agents?tab=setup` | Abrem a importação e a aba Configuração |
+| F5-11 | Entrar como `agent` ou `viewer` | Sem botão do Assistente, também no editor de automação |
+| F5-12 | Ligar **Fluxos** em Ferramentas e perguntar num fluxo com falha | A resposta usa a situação do fluxo aberto |
 
 ## F3 (widget): botões de voto e Markdown no console
 

@@ -22,6 +22,7 @@ import {
 import { useMediaSrc } from '@/lib/storage/use-media-src';
 import { useAuth } from '@/hooks/use-auth';
 import { useCan } from '@/hooks/use-can';
+import { useScreenContext } from '@/components/assistant/screen-context';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -29,6 +30,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Badge } from '@/components/ui/badge';
 import { useTranslations } from 'next-intl';
 import { Card, CardContent } from '@/components/ui/card';
+import { templateFacts } from '@/lib/platform/assistant/screen/facts';
 import { SettingsPanelHead } from './settings-panel-head';
 import {
   Dialog,
@@ -240,6 +242,25 @@ export function TemplateManager() {
   // doesn't take the template off Meta as well as locally.
   const [templateToDelete, setTemplateToDelete] =
     useState<MessageTemplate | null>(null);
+  const editing = editingId
+    ? templates.find((template) => template.id === editingId)
+    : null;
+  const dialog = templateToDelete
+    ? { kind: 'delete' as const, template: templateToDelete }
+    : dialogOpen
+      ? editingId
+        ? { kind: 'edit' as const, template: editing ?? null }
+        : { kind: 'create' as const, template: null }
+      : null;
+  useScreenContext(
+    loading
+      ? null
+      : {
+          module: 'templates',
+          facts: templateFacts(templates, dialog),
+          refs: { template_id: dialog?.template?.id },
+        }
+  );
   // Header-image upload (issue #230). Uploads to the account-scoped
   // chat-media bucket and stores the public URL in header_media_url; the
   // submit route turns that into a Meta Resumable-Upload handle.
@@ -731,13 +752,17 @@ export function TemplateManager() {
                 onClick={handleSyncFromMeta}
                 disabled={syncing}
                 title={t('syncTitle')}
+                data-assistant-anchor="templates.sync"
               >
                 <RefreshCw
                   className={`size-4 ${syncing ? 'animate-spin' : ''}`}
                 />
                 {syncing ? t('syncing') : t('syncFromMeta')}
               </Button>
-              <Button onClick={openCreate}>
+              <Button
+                onClick={openCreate}
+                data-assistant-anchor="templates.new"
+              >
                 <Plus className="size-4" />
                 {t('newTemplate')}
               </Button>

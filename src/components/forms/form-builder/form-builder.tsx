@@ -20,6 +20,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 
+import { useUnsavedChanges } from '@/components/assistant/screen-context';
 import { PublicForm } from '@/components/forms/public/public-form';
 import type { PublicFormMessages } from '@/components/forms/public/use-public-translator';
 import { ShareDialog } from '@/components/forms/share-dialog';
@@ -198,6 +199,7 @@ export function FormBuilder({
     [form, fields, snapshot]
   );
 
+  useUnsavedChanges(dirty);
   useEffect(() => {
     if (!dirty) return;
     const onBeforeUnload = (e: BeforeUnloadEvent) => {

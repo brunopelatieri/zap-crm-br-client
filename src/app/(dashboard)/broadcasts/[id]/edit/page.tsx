@@ -8,6 +8,7 @@ import { useTranslations } from 'next-intl';
 
 import { createClient } from '@/lib/supabase/client';
 import { useAuth } from '@/hooks/use-auth';
+import { useScreenContext } from '@/components/assistant/screen-context';
 import { BroadcastWizard } from '@/components/broadcasts/broadcast-wizard';
 import {
   loadBroadcastDraft,
@@ -29,6 +30,17 @@ export default function EditBroadcastDraftPage() {
   const t = useTranslations('Broadcasts.edit');
 
   const [result, setResult] = useState<DraftLoadResult | null>(null);
+
+  // Rascunho aberto: quem declara é o assistente de disparo.
+  useScreenContext(
+    result && !result.ok
+      ? {
+          module: 'broadcast',
+          facts: { mode: 'edit', not_editable: result.error },
+          refs: { broadcast_id: broadcastId },
+        }
+      : null
+  );
 
   useEffect(() => {
     if (!accountId) return;

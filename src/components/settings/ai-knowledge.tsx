@@ -21,6 +21,7 @@ import {
 import { useTranslations } from 'next-intl';
 
 import { Badge } from '@/components/ui/badge';
+import { useUnsavedChanges } from '@/components/assistant/screen-context';
 import { Button } from '@/components/ui/button';
 import {
   Card,
@@ -73,6 +74,23 @@ const POLL_MS = 3000;
 
 const emptyPair = (): FaqPair => ({ question: '', answer: '' });
 
+interface KnowledgeForm {
+  title: string;
+  content: string;
+  url: string;
+  pairs: FaqPair[];
+  tags: string;
+}
+const EMPTY_FORM: KnowledgeForm = {
+  title: '',
+  content: '',
+  url: '',
+  pairs: [emptyPair()],
+  tags: '',
+};
+const formKey = (f: KnowledgeForm): string =>
+  JSON.stringify([f.title, f.content, f.url, f.pairs, f.tags]);
+
 export function AiKnowledgeCard({
   accountId,
   canEdit,
@@ -93,6 +111,10 @@ export function AiKnowledgeCard({
   const [tags, setTags] = useState('');
   const [saving, setSaving] = useState(false);
   const [reindexing, setReindexing] = useState<string | 'all' | null>(null);
+  // What the open form started with, to tell whether anything was typed.
+  const [opened, setOpened] = useState('');
+  const current = formKey({ title, content, url, pairs, tags });
+  useUnsavedChanges(editing !== null && (file !== null || current !== opened));
   const loadedAccountIdRef = useRef<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
   const t = useTranslations('Agents.knowledge');
@@ -166,6 +188,7 @@ export function AiKnowledgeCard({
 
   const openNew = (source: SourceType) => {
     resetForm();
+    setOpened(formKey(EMPTY_FORM));
     setEditing({ mode: 'new', source });
   };
 
@@ -178,12 +201,20 @@ export function AiKnowledgeCard({
         return;
       }
       resetForm();
-      setTitle(data.title ?? '');
-      setContent(data.content ?? '');
-      setTags(Array.isArray(data.tags) ? data.tags.join(', ') : '');
-      if (data.source_type === 'faq') {
-        setPairs(data.pairs?.length ? data.pairs : [emptyPair()]);
-      }
+      const form: KnowledgeForm = {
+        ...EMPTY_FORM,
+        title: data.title ?? '',
+        content: data.content ?? '',
+        tags: Array.isArray(data.tags) ? data.tags.join(', ') : '',
+        ...(data.source_type === 'faq' && data.pairs?.length
+          ? { pairs: data.pairs }
+          : {}),
+      };
+      setTitle(form.title);
+      setContent(form.content);
+      setTags(form.tags);
+      setPairs(form.pairs);
+      setOpened(formKey(form));
       setEditing({ mode: 'edit', id });
     } catch {
       toast.error(t('openFailed'));

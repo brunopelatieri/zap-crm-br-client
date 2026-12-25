@@ -18,9 +18,11 @@ import type {
   AutomationLog,
   AutomationLogStepResult,
 } from '@/types';
+import { useScreenContext } from '@/components/assistant/screen-context';
 import { Button } from '@/components/ui/button';
 import { cn } from '@/lib/utils';
 import { formatRelative, triggerMeta } from '@/lib/automations/trigger-meta';
+import { automationFacts } from '@/lib/platform/assistant/screen/facts';
 import {
   loadWindowStats,
   type WindowStats,
@@ -42,6 +44,16 @@ export default function AutomationLogsPage({
   const [error, setError] = useState<string | null>(null);
   const [openLogId, setOpenLogId] = useState<string | null>(null);
   const [windowStats, setWindowStats] = useState<WindowStats | null>(null);
+
+  useScreenContext(
+    automation && logs
+      ? {
+          module: 'automation',
+          facts: automationFacts(automation, { logs }),
+          refs: { automation_id: automation.id },
+        }
+      : null
+  );
 
   useEffect(() => {
     async function load() {

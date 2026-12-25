@@ -48,6 +48,8 @@ export const IMPLEMENTED_ASSISTANT_FEATURES: readonly AssistantFeature[] = [
   'markdown',
   'citations',
   'feedback',
+  'screen_context',
+  'actions',
 ];
 
 /**

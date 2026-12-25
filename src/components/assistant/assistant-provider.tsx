@@ -15,6 +15,8 @@ import {
   type AssistantAvailability,
 } from '@/hooks/use-assistant';
 
+import { ScreenRegistryProvider } from './screen-context';
+
 interface AssistantContextValue {
   /** null enquanto carrega; o botão só aparece com `available: true`. */
   availability: AssistantAvailability | null;
@@ -22,6 +24,10 @@ interface AssistantContextValue {
   setQuota: (quota: { used: number | null; limit: number | null }) => void;
   /** O servidor disse 404: o assistente sumiu (desligado no meio da sessão). */
   markUnavailable: () => void;
+  open: boolean;
+  /** Já foi aberto nesta sessão do painel. */
+  opened: boolean;
+  setOpen: (open: boolean) => void;
 }
 
 const AssistantContext = createContext<AssistantContextValue | null>(null);
@@ -33,6 +39,12 @@ const AssistantContext = createContext<AssistantContextValue | null>(null);
 export function AssistantProvider({ children }: { children: ReactNode }) {
   const [availability, setAvailability] =
     useState<AssistantAvailability | null>(null);
+  const [open, setOpenState] = useState(false);
+  const [opened, setOpened] = useState(false);
+  const setOpen = useCallback((next: boolean) => {
+    setOpenState(next);
+    if (next) setOpened(true);
+  }, []);
 
   useEffect(() => {
     let alive = true;
@@ -66,13 +78,13 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
   );
 
   const value = useMemo(
-    () => ({ availability, setQuota, markUnavailable }),
-    [availability, setQuota, markUnavailable]
+    () => ({ availability, setQuota, markUnavailable, open, opened, setOpen }),
+    [availability, setQuota, markUnavailable, open, opened, setOpen]
   );
 
   return (
     <AssistantContext.Provider value={value}>
-      {children}
+      <ScreenRegistryProvider>{children}</ScreenRegistryProvider>
     </AssistantContext.Provider>
   );
 }

@@ -6,6 +6,7 @@ import { AuthProvider, useAuth } from '@/hooks/use-auth';
 import { Sidebar } from '@/components/layout/sidebar';
 import { Header } from '@/components/layout/header';
 import { PresenceHeartbeat } from '@/components/presence/presence-heartbeat';
+import { AssistantPanelHost } from '@/components/assistant/assistant-button';
 import { AssistantProvider } from '@/components/assistant/assistant-provider';
 import {
   AccountPlanProvider,
@@ -71,6 +72,7 @@ function DashboardShellInner({ children }: { children: React.ReactNode }) {
         {/* Thinner horizontal padding on mobile so cards have room to breathe. */}
         <main className="flex-1 overflow-y-auto p-4 sm:p-6">{children}</main>
       </div>
+      <AssistantPanelHost />
     </div>
   );
 }
