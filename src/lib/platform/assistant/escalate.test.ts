@@ -91,6 +91,18 @@ describe('buildEscalationSummary', () => {
     expect(summary).not.toMatch(/maria@acme|Maria/);
     expect(summary.length).toBeLessThanOrEqual(ESCALATION_SUMMARY_MAX);
   });
+
+  it('a resposta vai sem Markdown nem número de citação; a pergunta, como veio', () => {
+    const summary = buildEscalationSummary({
+      messages: [
+        { role: 'user', content: 'apareceu **erro** [1]' },
+        { role: 'assistant', content: 'Abra **Canais** [1][2].' },
+      ],
+      source: 'user',
+    });
+    expect(summary).toContain('User: apareceu **erro** [1]');
+    expect(summary).toContain('Assistant: Abra Canais.');
+  });
 });
 
 describe('escalateThread', () => {

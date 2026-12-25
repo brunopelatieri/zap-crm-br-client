@@ -14,6 +14,10 @@
 //      que a pessoa recebe deixa de ter a forma de um link; a decisão é tomada
 //      sobre o texto já separado.
 //
+// Com Markdown na tela (SPEC 093 §5.5) a busca é feita sobre o texto como o
+// navegador o lê: a marcação em volta de um link permitido não faz parte dele,
+// e escape ou entidade HTML não esconde um proibido.
+//
 // Puro: sem banco, sem rede.
 // ============================================================
 
@@ -33,6 +37,55 @@ const GLUED_RE = /^[\p{L}\p{N}\-]+\.\p{Lu}\p{Ll}+$/u;
 const LOOSE_GLUED_RE =
   /(?<![\p{L}\p{N}@._/\\:\-])[\p{L}\p{N}\-]+\.\p{Lu}\p{Ll}+(?![\p{L}\p{N}@_/\\\-+%]|\.[\p{L}\p{N}_+%\-]|:\d|[?#][\p{L}\p{N}=&/])/gu;
 
+/** Entidades que montam um endereço, além das numéricas. */
+const URL_ENTITIES: Record<string, string> = {
+  period: '.',
+  colon: ':',
+  sol: '/',
+  commat: '@',
+  tab: '',
+  newline: '',
+};
+
+const CITATION_END_RE = /\[\d{1,2}\]$/;
+const CLOSERS = '*.,;:!?)]"\'”’»';
+
+/**
+ * Separa da palavra o que só a fecha: o negrito e as citações coladas em
+ * "**https://a**[1]." não são do endereço. Em "https://a**?e=dado" nada sai,
+ * porque o que vem depois não é fecho.
+ */
+function splitTail(word: string): string {
+  let end = word.length;
+  for (;;) {
+    const mark = CITATION_END_RE.exec(word.slice(Math.max(0, end - 4), end));
+    if (mark) end -= mark[0].length;
+    else if (end > 0 && CLOSERS.includes(word[end - 1])) end--;
+    else break;
+  }
+  const tail = word.slice(end);
+  return /[*[]/.test(tail) ? `${word.slice(0, end)} ${tail}` : word;
+}
+
+/** O texto como o Markdown o lê, só para achar links (nunca é entregue). */
+function asRendered(text: string): string {
+  return (
+    text
+      .replace(
+        /&(?:#(\d{1,7})|#x([0-9a-f]{1,6})|([a-z]{3,7}));/gi,
+        (m, d, h, n) => {
+          if (n) return URL_ENTITIES[(n as string).toLowerCase()] ?? m;
+          const code = d ? Number(d) : parseInt(h as string, 16);
+          return code <= 0x10ffff ? String.fromCodePoint(code) : m;
+        }
+      )
+      .replace(/\\(?=[!-/:-@[-`{-~])/g, '')
+      // "[https://a](https://a)" são dois links; "**https://a**" é um.
+      .replace(/\]\(/g, '] (')
+      .replace(/\S+/g, splitTail)
+  );
+}
+
 /** Põe o espaço nas ocorrências soltas de `glued`, numa passada só. */
 function separate(text: string, glued: ReadonlySet<string>): string {
   return text.replace(LOOSE_GLUED_RE, (m) =>
@@ -41,7 +94,7 @@ function separate(text: string, glued: ReadonlySet<string>): string {
 }
 
 function disallowed(reply: string, trusted: readonly string[]): string[] {
-  return findDisallowedLinks(reply, trusted).filter(
+  return findDisallowedLinks(asRendered(reply), trusted).filter(
     (link) => !FILE_NAME_RE.test(link)
   );
 }

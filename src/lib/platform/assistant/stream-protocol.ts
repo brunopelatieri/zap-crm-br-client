@@ -16,6 +16,8 @@
 // Puro e sem dependência de servidor: o widget importa este arquivo.
 // ============================================================
 
+import { parseAssistantSources, type AssistantSource } from './citations';
+
 export type AssistantStreamPhase = 'retrieving' | 'tool' | 'answering';
 export type AssistantStreamErrorCode =
   'provider_failed' | 'unavailable' | 'error';
@@ -24,7 +26,8 @@ export interface AssistantStreamMessage {
   id: string;
   role: 'assistant';
   content: string;
-  sources: { title: string }[];
+  /** Com `n`: citada no texto como `[n]`. Só com `title`: sem citação. */
+  sources: AssistantSource[];
   actions: { id: string; name: string; args: Record<string, unknown> }[];
 }
 
@@ -127,10 +130,7 @@ export function parseAssistantStreamEvent(
           id: m.id,
           role: 'assistant',
           content: m.content,
-          sources: (Array.isArray(m.sources) ? m.sources : []).filter(
-            (s): s is { title: string } =>
-              isObject(s) && typeof s.title === 'string'
-          ),
+          sources: parseAssistantSources(m.sources),
           actions: (Array.isArray(m.actions) ? m.actions : []).filter(
             (a): a is AssistantStreamMessage['actions'][number] =>
               isObject(a) &&
