@@ -11,7 +11,7 @@ Nada aqui muda o que o cliente vê: o widget atual não pede stream, e toda chav
 1. **Aplicar a migração 128 no `vn`, antes do código.** O código novo lê a coluna `features` da configuração. Sem ela a leitura falha, e o Assistente some para todo mundo (404) até a migração entrar.
 2. Rodar `scripts/verify-128-platform-assistant-evolution.sql` no SQL Editor. Ele termina de propósito com o erro `SPEC093_128_TESTE_REVERTIDO`, que traz o relatório e desfaz tudo. Esperado: 0 falhas.
 3. Rodar `get_advisors` (security). As tabelas novas `platform_assistant_feedback` e `platform_assistant_reviews` aparecem como "RLS ligada sem policy". É o esperado, igual às outras tabelas do Assistente.
-4. Publicar o código. Na stack do Portainer, a linha `PLATFORM_ASSISTANT_FEATURE_STREAMING=on` já liga o stream ao subir o container (§2); as outras seis variáveis ficam comentadas.
+4. Publicar o código. Na stack do Portainer, as sete variáveis `PLATFORM_ASSISTANT_FEATURE_*` estão em `on` (§2): o stream já liga ao subir o container, e as outras seis ainda não têm código.
 5. Mandar uma pergunta pelo widget e conferir que a resposta chega como antes.
 
 Não reaplicar a 115 nem a 117 depois da 128: elas recriariam a versão antiga da RPC de gravação.
@@ -20,7 +20,7 @@ Não reaplicar a 115 nem a 117 depois da 128: elas recriariam a versão antiga d
 
 No console, em `/admin/assistant`, aba **Configuração**, bloco **Recursos**: há um interruptor por chave. Cada um grava no clique, sem **Salvar**.
 
-**Com a variável na stack, o interruptor fica travado.** `PLATFORM_ASSISTANT_FEATURE_<CHAVE>=on` (ou `off`) fixa a chave, qualquer que seja o console; a tela mostra "Fixado na stack" e o nome da variável. A stack de produção sobe com `PLATFORM_ASSISTANT_FEATURE_STREAMING=on`, então **Resposta em stream** já aparece ligada e travada: pule o clique e vá direto à conferência no fim desta seção. Para desligar nesse caso, troque a variável para `off` (ou comente a linha, para o console voltar a mandar) e use **Update the stack**.
+**Com a variável na stack, o interruptor fica travado.** `PLATFORM_ASSISTANT_FEATURE_<CHAVE>=on` (ou `off`) fixa a chave, qualquer que seja o console; a tela mostra "Fixado na stack" e o nome da variável. A stack de produção sobe com as sete em `on`, então os sete interruptores aparecem ligados e travados, e só **Resposta em stream** tem efeito: pule o clique e vá direto à conferência no fim desta seção. As outras seis passam a valer sozinhas, para todas as contas, no deploy da fase de cada uma; confira a stack antes de publicar a F2, a F3 e a F5. Para desligar nesse caso, troque a variável para `off` (ou comente a linha, para o console voltar a mandar) e use **Update the stack**.
 
 | Interruptor                  | Chave            | Tem efeito hoje |
 | ---------------------------- | ---------------- | --------------- |
