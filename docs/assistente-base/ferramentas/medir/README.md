@@ -69,7 +69,7 @@ Por isso a regra é: a medição decide **entre dois prompts**; a publicação d
 
 ## Medições da SPEC 093 (F0 e F1)
 
-Quatro scripts à parte do placar de prompt. Resultados e modo de usar em [`../../../spec-093-f0-medicoes.md`](../../../spec-093-f0-medicoes.md). Nenhum lê `.env*`: chave e endereço vêm do ambiente.
+Scripts à parte do placar de prompt. Resultados e modo de usar em [`../../../spec-093-f0-medicoes.md`](../../../spec-093-f0-medicoes.md). Nenhum lê `.env*`: chave e endereço vêm do ambiente.
 
 | Script | Para que serve | Precisa de |
 | --- | --- | --- |
@@ -77,6 +77,8 @@ Quatro scripts à parte do placar de prompt. Resultados e modo de usar em [`../.
 | `capturar-stream-openrouter.mjs` | Grava o stream real do OpenRouter (texto, ferramenta, uso, erro) para virar fixture | `OPENROUTER_API_KEY` |
 | `observar-stream.mjs` | Mostra quando cada pedaço de uma resposta HTTP chega e diz se ela veio aos poucos ou de uma vez. `--pergunta` faz o `POST` da rota do Assistente | Uma URL com stream; na rota do Assistente, o cookie da sessão numa variável de ambiente |
 | `substituicoes.mjs` | Conta quantas respostas de uma rodada teriam o texto trocado no fim do stream, passando pela comporta real (critério: até 5%) | Uma pasta `RODADA` já respondida |
+| `capturar-turnos.mjs` | Grava os fragmentos e os tempos do modelo real em cada caso, com o prompt do produto, para comparar comportas. Quatro variantes: sem e com o prompt do console, sem e com o reforço no roteiro | `OPENROUTER_API_KEY` (cerca de US$ 1 por rodada completa) e `node --experimental-transform-types` |
+| `comportas.mjs` | Passa uma gravação de `capturar-turnos.mjs` por cada política de comporta e mostra a taxa de substituição e a espera até o primeiro texto | A pasta gravada e a mesma opção do Node |
 
 O conjunto reservado guarda os casos gastos no bloco `aposentados` de `avaliacao/reservado.json`: `montar.mjs` e o placar leem só `casos`; `linha-de-base.mjs` lê os dois, em grupos separados.
 

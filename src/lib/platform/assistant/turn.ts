@@ -51,6 +51,7 @@ import {
 } from './config';
 import { escalateThread, type EscalateResult } from './escalate';
 import {
+  ASSISTANT_STREAM_MIN_FIRST_CHARS,
   PLATFORM_TURN_MAX_STEPS,
   PLATFORM_TURN_MAX_TOOL_CALLS,
 } from './limits';
@@ -398,6 +399,7 @@ async function afterClaim(
   const gate = emit
     ? createStreamGate({
         finalize: assistantFinalizer(trusted, maskOpts),
+        minFirstChars: ASSISTANT_STREAM_MIN_FIRST_CHARS,
         onText: (delta) => {
           firstTextAt ??= now().getTime();
           emit({ type: 'text', delta });

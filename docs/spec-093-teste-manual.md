@@ -71,7 +71,7 @@ node docs/assistente-base/ferramentas/medir/observar-stream.mjs https://SEU_DOMI
 | Veredito                 | "chegou aos poucos"                                                                         |
 | Conversa no widget       | a pergunta e a resposta aparecem na lista de conversas                                      |
 
-O veredito olha só a chegada dos pedaços. Uma resposta de uma linha só sai num pedaço único de texto e pode dar "de uma vez" sem que nada esteja segurando: repita com uma pergunta que peça passos.
+O veredito olha só a chegada dos pedaços. O texto começa a aparecer depois de 160 caracteres conferidos (SPEC §5.12, item 11). Uma resposta menor que isso, ou de uma linha só, sai num pedaço único de texto e pode dar "de uma vez" sem que nada esteja segurando: repita com uma pergunta que peça passos.
 
 Se der "chegou de uma vez" com resposta longa, procure compressão ou buffering nos argumentos do serviço `traefik_traefik` (peça autorização antes de ler).
 
@@ -197,6 +197,12 @@ Código em `be5577b`, banco `vn`, modelo `deepseek/deepseek-v4.1-flash` (OpenRou
 - Observado: 12,9%. O modelo escreve a resposta e põe o sinal de encaminhamento depois; as linhas já liberadas são trocadas pelo texto fixo.
 - Onde olhar: `src/lib/platform/assistant/stream-gate.ts` e a instrução de encaminhamento (roteiro fixo e prompt).
 - Hoje não afeta cliente, porque o painel atual não pede stream. O painel da F2 vai pedir, e `STREAMING` e `UI_V2` já estão em `on` na stack: resolver antes de publicar a F2, ou pôr as duas em `off`.
+
+**Correção do D-2 (2026-12-25), ainda não conferida em produção.** A comporta passou a segurar os primeiros 160 caracteres (SPEC §5.12, item 11). Ela só cumpre o critério **com o prompt do console**: medido fora do produto, 0,6% com os dois, 5,0% só com o prompt e 11,9% só com a comporta ([medições](./spec-093-f0-medicoes.md) §10.1). Para fechar:
+
+1. Publicar o código.
+2. Em `/admin/assistant`, aba **Prompt**, colar o conteúdo de [`prompt-sistema.txt`](./assistente-base/prompt/prompt-sistema.txt) e salvar.
+3. Rodar de novo o §6. O prompt dobra os tokens por turno (cerca de 7,4 mil): conferir se o orçamento diário comporta os testes.
 
 ### Observações
 

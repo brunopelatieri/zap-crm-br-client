@@ -683,11 +683,14 @@ describe('stream (SPEC 093 E-4 a E-7)', () => {
     return { out, events, h };
   }
 
+  /** Passa do mínimo que segura o começo (`stream-gate.ts`). */
+  const LONG = 'Abra a tela de canais e confira o estado. '.repeat(5).trim();
+
   it('start, status e texto por linha, já mascarado; o gravado é o que saiu', async () => {
     const { out, events, h } = await play(
       script(
-        [['Oi, Mar', 'ia!\nAbra Con', 'figurações.']],
-        answer('Oi, Maria!\nAbra Configurações.')
+        [['Oi, Mar', `ia!\n${LONG}\nAbra Con`, 'figurações.']],
+        answer(`Oi, Maria!\n${LONG}\nAbra Configurações.`)
       )
     );
     expect(events.map((e) => e.type)).toEqual([
@@ -718,11 +721,27 @@ describe('stream (SPEC 093 E-4 a E-7)', () => {
     });
   });
 
-  it('texto antes da ferramenta: reset, estado só com o nome do catálogo', async () => {
+  it('frase curta antes da ferramenta não aparece: sem reset e sem troca', async () => {
+    const { events, out } = await play(
+      script(
+        [['Vou ver.\n', 'tool:get_channels_status'], ['Pronto.']],
+        answer('Pronto.')
+      )
+    );
+    expect(events.slice(2)).toEqual([
+      { type: 'status', phase: 'answering' },
+      { type: 'status', phase: 'tool', tool: 'get_channels_status' },
+      { type: 'status', phase: 'answering' },
+      { type: 'text', delta: 'Pronto.' },
+    ]);
+    expect(out).toMatchObject({ replaced: false });
+  });
+
+  it('texto longo antes da ferramenta: reset, estado só com o nome do catálogo', async () => {
     const { events, out } = await play(
       script(
         [
-          ['Vou ver.\n', 'tool:get_channels_status'],
+          [`${LONG}\n`, 'tool:get_channels_status'],
           ['tool:apaga_tudo com segredo'],
           ['Pronto.'],
         ],
@@ -731,7 +750,7 @@ describe('stream (SPEC 093 E-4 a E-7)', () => {
     );
     expect(events.slice(2)).toEqual([
       { type: 'status', phase: 'answering' },
-      { type: 'text', delta: 'Vou ver.' },
+      { type: 'text', delta: LONG },
       { type: 'reset' },
       { type: 'status', phase: 'tool', tool: 'get_channels_status' },
       { type: 'status', phase: 'answering' },
@@ -743,20 +762,16 @@ describe('stream (SPEC 093 E-4 a E-7)', () => {
   });
 
   it.each([
-    [
-      'handoff',
-      ['Uma linha.\n', '[[HANDOFF]]'],
-      answer('Uma linha.', { handoff: true }),
-    ],
+    ['handoff', [`${LONG}\n`, '[[HANDOFF]]'], answer(LONG, { handoff: true })],
     [
       'link_guard',
-      ['Uma linha.\n', 'Veja https://evil.example/x'],
-      answer('Uma linha.\nVeja https://evil.example/x'),
+      [`${LONG}\n`, 'Veja https://evil.example/x'],
+      answer(`${LONG}\nVeja https://evil.example/x`),
     ],
     [
       'step_limit',
-      ['Uma linha.\n'],
-      answer('Uma linha.', { handoff: true, stopReason: 'step_limit' }),
+      [`${LONG}\n`],
+      answer(LONG, { handoff: true, stopReason: 'step_limit' }),
     ],
   ] as const)(
     'não coberto (%s) depois de texto: o final troca, e o motivo é gravado',
@@ -781,11 +796,11 @@ describe('stream (SPEC 093 E-4 a E-7)', () => {
 
   it('provedor cai no meio: quota devolvida, nada gravado no fio', async () => {
     const { out, events, h } = await play(async (args) => {
-      args.onDelta?.('Uma linha.\nOutra');
+      args.onDelta?.(`${LONG}\nOutra`);
       throw new AiError('cut', { code: 'network_error' });
     });
     expect(out).toEqual({ status: 'provider_failed' });
-    expect(events.at(-1)).toEqual({ type: 'text', delta: 'Uma linha.' });
+    expect(events.at(-1)).toEqual({ type: 'text', delta: LONG });
     expect(h.release).toHaveBeenCalledTimes(1);
     expect(h.record).not.toHaveBeenCalled();
   });

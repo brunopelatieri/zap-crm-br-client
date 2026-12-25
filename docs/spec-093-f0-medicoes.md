@@ -630,3 +630,29 @@ Os itens 1 a 4 fecharam nesta fase; o que sobra deles está na própria linha. O
 Critério da SPEC (§5.2): até 5%. Nas 13 encaminhadas nada chegou a aparecer antes da troca.
 
 **O que isto não prova.** As respostas são do modelo pequeno que fez o papel do Assistente naquela medição, não do `deepseek/deepseek-v4.1-flash` de produção, e trazem só a resposta final: texto escrito antes de uma chamada de ferramenta (evento `reset`) não aparece nelas. A F0 viu esse caso nos dois modelos capturados (§4.2, item 7). O número que decide ligar a chave é o de produção, lido em `platform_assistant_usage` ([roteiro](./spec-093-teste-manual.md) §6).
+
+### 10.1 Modelo de produção e comportas (2026-12-25)
+
+A produção deu 12,9% (4 de 31), e a medição acima dava 0%. `ferramentas/medir/capturar-turnos.mjs` gravou o `deepseek/deepseek-v4.1-flash` real, fragmento a fragmento, nos 80 casos, duas vezes cada, sem e com o prompt do console (640 turnos com as variantes de reforço, 0 falhas, US$ 0,397). `comportas.mjs` passou a gravação por cada política.
+
+| Opção (160 turnos cada) | Taxa | Espera até o 1º texto, p50 / p90 |
+| ----------------------- | ---- | -------------------------------- |
+| Sem prompt (produção na data) | 14,4% | 1,45 / 1,94 s |
+| Só o prompt do console | 5,0% | 0,99 / 1,87 s |
+| Prompt e reforço no roteiro | 2,5% | 1,00 / 2,02 s |
+| **Prompt e segurar 160 caracteres (adotada)** | **0,6%** | **1,06 / 1,99 s** |
+| Prompt e texto só no fim | 0% | 1,30 / 2,46 s |
+| Sem prompt, segurando 160 | 11,9% | 1,50 / 2,07 s |
+| Sem prompt, segurando 160 e mantendo o texto antes do sinal | 1,3% | 1,50 / 2,07 s |
+
+Encaminhamentos com e sem o prompt, por expectativa do caso:
+
+| Expectativa | Sem prompt | Com prompt |
+| ----------- | ---------- | ---------- |
+| Não encaminhar (134) | 15 | 2 |
+| Tanto faz (20) | 10 | 1 |
+| Encaminhar (6) | 5 | 6 |
+
+O prompt também dobra o custo de um turno: 3,8 mil para 7,4 mil tokens em média. Com orçamento diário de 1 milhão e 15% por conta, são umas 20 perguntas por conta por dia.
+
+**Limites:** a busca desta medição é só por palavras, os diagnósticos ficaram desligados (como em produção), os casos são de avaliação e cada um rodou duas vezes. Os tempos não incluem a busca no banco: valem as diferenças entre as linhas.

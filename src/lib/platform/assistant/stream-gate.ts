@@ -11,6 +11,10 @@
 // texto gravado. Mascarar cada linha sozinha não daria isso: "Rua das Flores,"
 // numa linha e "123" na outra só viram endereço juntas.
 //
+// O COMEÇO fica segurado até somar `minFirstChars` (§5.12): a frase que o
+// modelo escreve antes de pedir uma ferramenta é curta, e sem chegar à tela
+// não precisa ser retirada. Resposta menor que isso sai inteira no `finish`.
+//
 // A liberação para (e não volta no passo) quando:
 //   * `finalize` devolve null: sinal de encaminhamento ou link proibido, o
 //     turno já é "não coberto";
@@ -72,17 +76,22 @@ export function createStreamGate(opts: {
   finalize: (raw: string) => string | null;
   onText: (delta: string) => void;
   onReset: () => void;
+  /** Nada sai antes de o texto conferido ter este tamanho (ou o fim). */
+  minFirstChars: number;
 }): StreamGate {
   let raw = '';
+  // O que já saiu. O que está segurado não precisa ser guardado: a próxima
+  // conferência recalcula o texto inteiro.
   let released = '';
   let blocked = false;
   let withdrawn = false;
 
-  const release = (text: string | null) => {
+  const release = (text: string | null, last = false) => {
     if (text === null || !text.startsWith(released)) {
       blocked = true;
       return;
     }
+    if (!last && released === '' && text.length < opts.minFirstChars) return;
     const delta = text.slice(released.length);
     if (!delta) return;
     released = text;
@@ -108,7 +117,7 @@ export function createStreamGate(opts: {
       }
     },
     finish(final) {
-      if (!blocked && final !== null) release(final);
+      if (!blocked && final !== null) release(final, true);
       return {
         replaced:
           withdrawn || (released !== '' && !(final ?? '').startsWith(released)),
