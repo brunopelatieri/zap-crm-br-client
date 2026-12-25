@@ -223,6 +223,42 @@ describe('com proprietário', () => {
     );
   });
 
+  // O caminho do interruptor da aba Configuração (SPEC 093 E-19).
+  it('PATCH { features } grava só a chave pedida e devolve o estado com ela', async () => {
+    requirePlatformOwner.mockResolvedValue({
+      email: 'dono@zap.com',
+      userId: 'u1',
+    });
+    let row: Record<string, unknown> = {
+      provider: 'openrouter',
+      model: 'm',
+      api_key: 'enc:sk-X',
+      features: { markdown: true },
+    };
+    const fake = makeFakeDb((op) => {
+      if (op.table !== 'platform_assistant_config') return { data: null };
+      if (op.op === 'upsert') row = { ...row, ...(op.payload as object) };
+      return { data: row };
+    });
+    supabaseAdmin.mockReturnValue(fake.db);
+    const { GET, PATCH } = await import('./route');
+
+    const before = await (await GET()).json();
+    expect(before.state.features.streaming).toBe(false);
+
+    for (const streaming of [true, false]) {
+      const res = await PATCH(
+        new Request('http://localhost/x', {
+          method: 'PATCH',
+          body: JSON.stringify({ features: { streaming } }),
+        })
+      );
+      expect(res.status).toBe(200);
+      const body = await res.json();
+      expect(body.state.features).toMatchObject({ streaming, markdown: true });
+    }
+  });
+
   it('PATCH com corpo inválido = 400 em inglês; mensagem não ecoa a chave', async () => {
     requirePlatformOwner.mockResolvedValue({
       email: 'dono@zap.com',

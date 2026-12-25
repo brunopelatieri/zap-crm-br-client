@@ -7,6 +7,8 @@
 import { useCallback } from 'react';
 import { useTranslations } from 'next-intl';
 
+import type { AssistantFeatures } from '@/lib/platform/assistant/features';
+
 export const ASSISTANT_API = '/api/platform/assistant';
 
 export type ApiResult<T> =
@@ -78,6 +80,8 @@ export interface AssistantState {
   systemPrompt: string | null;
   dailyTokenBudget: number;
   providerOptions: { denyDataCollection: boolean };
+  /** Chaves de recurso (SPEC 093 E-19): sempre as sete. */
+  features: AssistantFeatures;
   updatedAt: string | null;
   defaults: {
     provider: 'openai' | 'anthropic' | 'openrouter';

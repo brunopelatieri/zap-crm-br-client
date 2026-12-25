@@ -17,6 +17,11 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
+import {
+  IMPLEMENTED_ASSISTANT_FEATURES,
+  type AssistantFeature,
+  type AssistantFeatures,
+} from '@/lib/platform/assistant/features';
 
 import {
   assistantFetch,
@@ -60,6 +65,9 @@ export function ConfigTab({
   const [testing, setTesting] = useState(false);
   const [testOk, setTestOk] = useState<boolean | null>(null);
   const [reindexing, setReindexing] = useState(false);
+  // Posição otimista das chaves de recurso enquanto o PATCH não volta.
+  const [pending, setPending] = useState<Partial<AssistantFeatures>>({});
+  const togglingFeature = Object.keys(pending).length > 0;
 
   async function patch(body: Record<string, unknown>, okMessage: string) {
     setSaving(true);
@@ -78,6 +86,23 @@ export function ConfigTab({
     toast.success(okMessage);
     if (res.data.reindexRecommended) onReindexRecommended();
     return true;
+  }
+
+  // Fora do `patch()`: ligar uma chave não pode limpar o que está digitado
+  // nos campos ainda não salvos. Se falhar, `pending` sai e o interruptor volta.
+  async function toggleFeature(key: AssistantFeature, on: boolean) {
+    setPending({ [key]: on });
+    const res = await assistantFetch<{ state: AssistantState }>('', {
+      method: 'PATCH',
+      json: { features: { [key]: on } },
+    });
+    setPending({});
+    if (!res.ok) {
+      toast.error(errorText(res.code));
+      return;
+    }
+    onState(res.data.state);
+    toast.success(t(on ? 'featureOn' : 'featureOff'));
   }
 
   async function handleSave() {
@@ -350,6 +375,36 @@ export function ConfigTab({
               )
             }
           />
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">{t('featuresTitle')}</CardTitle>
+          <p className="text-muted-foreground text-xs">{t('featuresHint')}</p>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          {IMPLEMENTED_ASSISTANT_FEATURES.map((key) => (
+            <div key={key} className="flex items-center justify-between gap-4">
+              <div>
+                <p
+                  id={`assistant-feature-${key}`}
+                  className="text-foreground text-sm font-medium"
+                >
+                  {t(`features.${key}.label`)}
+                </p>
+                <p className="text-muted-foreground max-w-xl text-xs">
+                  {t(`features.${key}.hint`)}
+                </p>
+              </div>
+              <Switch
+                aria-labelledby={`assistant-feature-${key}`}
+                checked={pending[key] ?? state.features[key]}
+                disabled={saving || togglingFeature}
+                onCheckedChange={(checked) => toggleFeature(key, checked)}
+              />
+            </div>
+          ))}
         </CardContent>
       </Card>
     </div>

@@ -22,6 +22,16 @@ export const ASSISTANT_FEATURES = [
 export type AssistantFeature = (typeof ASSISTANT_FEATURES)[number];
 export type AssistantFeatures = Record<AssistantFeature, boolean>;
 
+/**
+ * Chaves que já têm efeito no código. O console só mostra estas: um
+ * interruptor sem efeito enganaria. A fase que implementar uma chave a
+ * acrescenta aqui, com `Platform.assistant.config.features.<chave>` nos dois
+ * dicionários.
+ */
+export const IMPLEMENTED_ASSISTANT_FEATURES = [
+  'streaming',
+] as const satisfies readonly AssistantFeature[];
+
 function isFeature(key: string): key is AssistantFeature {
   return (ASSISTANT_FEATURES as readonly string[]).includes(key);
 }

@@ -5036,7 +5036,17 @@
         "activeHint": "Ligado, o botão do assistente aparece para owners e admins das contas cujo plano o inclui.",
         "activeBlocked": "Salve antes o provedor, o modelo e a chave.",
         "turnedOn": "Assistente ligado.",
-        "turnedOff": "Assistente desligado."
+        "turnedOff": "Assistente desligado.",
+        "featuresTitle": "Recursos",
+        "featuresHint": "Cada interruptor grava no clique e vale para todas as contas, sem deploy.",
+        "featureOn": "Recurso ligado.",
+        "featureOff": "Recurso desligado.",
+        "features": {
+          "streaming": {
+            "label": "Resposta em stream",
+            "hint": "A rota passa a responder em pedaços, só para quem pede o stream e só com o OpenRouter como provedor. O painel atual do assistente não pede, então nada muda para o cliente."
+          }
+        }
       },
       "prompt": {
         "title": "Prompt do sistema",
