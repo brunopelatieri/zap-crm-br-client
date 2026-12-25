@@ -556,7 +556,7 @@ O que o código faz diferente do texto acima, e por quê.
 - **Limite conhecido da máscara.** Nome de terceiro digitado em texto livre não é reconhecido. Por isso nada é exportado sem leitura e aprovação humana.
 - **Provedor.** Nada novo vai ao provedor além do bloco de contexto de tela, que é estrutural, e dos números das citações.
 
-Revisão de segurança dedicada na F7, antes de ligar `screen_context` e `actions` em produção.
+Revisão de segurança dedicada na F7, antes de ligar `screen_context` e `actions` em produção. **Feita em 2026-12-25, sem achado alto** ([relatório](./spec-093-f7-revisao.md)): os achados médios e baixos, o que foi conferido e as condições para ligar cada chave estão lá. A frase sobre o voto, o comentário e o uso para melhoria entrou no widget junto com a do contexto de tela e a da cópia de respostas revisadas; a revisão jurídica (PD-3) segue pendente.
 
 ---
 

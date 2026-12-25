@@ -5065,7 +5065,7 @@
           },
           "feedback": {
             "label": "Answer voting",
-            "hint": "New panel only: users vote 👍 or 👎 on each answer; on 👎, reason and comment are optional. Turn it on only after the privacy notice covers the vote."
+            "hint": "New panel only: users vote 👍 or 👎 on each answer; on 👎, reason and comment are optional. Turn it on only after the legal review of the privacy notice, which now covers the vote."
           },
           "screen_context": {
             "label": "Screen context",
@@ -6504,7 +6504,9 @@
     "open": "Assistant",
     "title": "ZAP CRM BR Assistant",
     "description": "Ask how the product works or what is wrong with your account.",
-    "privacyNotice": "The Assistant answers from the ZAP CRM BR guides and the state of your account. Conversations are kept for 90 days so the product team can improve the answers, and recognised personal data (e-mail, phone, CPF, CNPJ) is hidden before it reaches the AI provider. Do not type passwords or your customers' personal data. You can delete this conversation at any time.",
+    "privacyNotice": "The Assistant answers from the ZAP CRM BR guides and the state of your account. Conversations are kept for 90 days so the product team can improve the answers, and recognised personal data (e-mail, phone, CPF, CNPJ) is hidden before it reaches the AI provider. Do not type passwords or your customers' personal data. You can delete this conversation at any time. The team may copy questions and answers it has reviewed, without account identification and with the same hiding, to test the quality of the Assistant; these copies can be kept for more than 90 days.",
+    "privacyNoticeFeedback": "When you rate an answer with 👍 or 👎, the rating, the reason and the comment are stored with the conversation, with the same personal data hidden, to improve the answers. If you delete the conversation, the reason and the comment are deleted; only the rating, with no text, stays in the usage statistics for up to 13 months.",
+    "privacyNoticeScreen": "With your question, the Assistant also receives which screen you have open, with states and counts such as the number of connected channels, without names, phone numbers or message text.",
     "privacyLink": "Privacy",
     "privacyDismiss": "Got it",
     "empty": "Ask anything about ZAP CRM BR: connecting channels, templates, broadcasts, automations, your plan and usage.",

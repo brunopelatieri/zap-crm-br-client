@@ -25,13 +25,21 @@ import {
   type AssistantMessageView,
 } from '@/hooks/use-assistant';
 
+import {
+  PRIVACY_SEEN_KEY,
+  privacyIsUnseen,
+  privacySeenValue,
+} from '@/lib/platform/assistant/widget/privacy';
+
 import { useAssistantWidget } from './assistant-provider';
 import { MessageList } from './message-list';
 import { PrivacyNotice } from './privacy-notice';
 
 /** Mesmo teto da rota (`ASSISTANT_MESSAGE_MAX`). */
 const MESSAGE_MAX = 2000;
-const PRIVACY_SEEN_KEY = 'zap-assistant-privacy-seen';
+
+/** Este painel não tem voto e não envia a tela: só o texto base do aviso. */
+const OLD_PANEL_TOPICS = { feedback: false, screen: false };
 
 type Confirming = 'delete' | 'escalate' | null;
 
@@ -86,7 +94,8 @@ export function AssistantPanel({
     if (!open || loadedRef.current) return;
     loadedRef.current = true;
     try {
-      if (!window.localStorage.getItem(PRIVACY_SEEN_KEY)) setShowPrivacy(true);
+      const seen = window.localStorage.getItem(PRIVACY_SEEN_KEY);
+      if (privacyIsUnseen(seen, OLD_PANEL_TOPICS)) setShowPrivacy(true);
     } catch {
       setShowPrivacy(true);
     }
@@ -113,7 +122,13 @@ export function AssistantPanel({
   const dismissPrivacy = () => {
     setShowPrivacy(false);
     try {
-      window.localStorage.setItem(PRIVACY_SEEN_KEY, '1');
+      window.localStorage.setItem(
+        PRIVACY_SEEN_KEY,
+        privacySeenValue(
+          window.localStorage.getItem(PRIVACY_SEEN_KEY),
+          OLD_PANEL_TOPICS
+        )
+      );
     } catch {
       // Armazenamento bloqueado: o aviso volta na próxima abertura.
     }
