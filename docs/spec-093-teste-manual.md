@@ -128,3 +128,76 @@ node --import ./registrar.mjs linha-de-base.mjs --real --em-20 --saida PASTA_FOR
 ```
 
 São 430 consultas, a 30 por minuto: cerca de 16 minutos. Registrar o número em [`spec-093-f0-medicoes.md`](./spec-093-f0-medicoes.md) §3.5.
+
+## Resultado da execução em produção (2026-12-25)
+
+Código em `be5577b`, banco `vn`, modelo `deepseek/deepseek-v4.1-flash` (OpenRouter), prompt do proprietário **vazio**. Console testado como proprietário da plataforma; widget e stream como administrador da conta de teste oficial (plano Profissional). Feito pelo navegador embutido do Claude Code.
+
+**Resumo: o stream funciona de ponta a ponta atrás do Traefik (PD-9 fechada), mas a taxa de substituição ficou em 12,9%, acima do limite de 5%. A F1 não cumpre o critério de saída.** O acerto em 20 não foi medido.
+
+**Diferença de método no §3 e no §5:** em vez de `observar-stream.mjs` com o cookie numa variável, a rota foi chamada com `Accept: text/event-stream` de dentro da página logada. O navegador oferece `gzip`, `br` e `zstd` juntos; `gzip` e `br` não foram testados em separado.
+
+### Passos
+
+| Passo                                               | Veredito      | Evidência resumida                                                                                                                                             |
+| --------------------------------------------------- | ------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| §1.1 a §1.3: migração 128, `verify-128`, advisor    | passou (relato) | Feito antes desta sessão (`verify-128` com 0 falhas). Não refeito                                                                                            |
+| §1.4: código publicado e variáveis na stack         | passou        | Conferido por SSH antes desta sessão; o console confirma as sete fixadas                                                                                        |
+| §1.5: pergunta pelo widget                          | passou        | Resposta com fontes, contador da cota atualizado, sem erro no console                                                                                          |
+| §2: sete interruptores ligados e travados           | passou        | Sete marcados e desabilitados, "Fixado na stack", com o nome da variável; as seis sem código com "Sem efeito ainda" e a fase                                    |
+| §2: ligar só `streaming` e recarregar               | não se aplica | As variáveis estão na stack                                                                                                                                    |
+| §2: alternativa por `PATCH` da API de plataforma    | não executado | É alternativa ao console; com a chave fixada não há o que mudar                                                                                                 |
+| §2: `availability` devolve `features.streaming`     | passou        | `true` (as sete vêm `true`)                                                                                                                                    |
+| §3: status, tipo, compressão e cache                | passou        | 200, `text/event-stream; charset=utf-8`, sem `Content-Encoding`, `no-store, no-transform`, `x-accel-buffering: no`                                              |
+| §3: chegada aos poucos                              | passou        | 12 pedaços entre 0,69 s e 4,09 s; `start` em 0,69 s, primeiro texto em 1,96 s, `done` em 4,09 s                                                                |
+| §3: `done` é o texto final                          | passou        | Texto exibido igual ao do `done` e ao gravado no fio. Houve um `reset` (texto antes de chamar a busca)                                                         |
+| §3: conversa no widget                              | passou        | Pergunta e resposta no painel; o fio é o primeiro de `GET /api/assistant/threads`. O painel atual não tem lista de conversas                                    |
+| §4: sem o cabeçalho, nada muda                      | passou        | O widget manda só `Content-Type`; resposta `application/json` com `thread_id`, `message`, `escalated`, `quota`                                                  |
+| §5: conexão derrubada no primeiro pedaço de texto   | passou        | Cortada com 431 caracteres na tela; 30 s depois o fio tinha a resposta inteira (1.519) e a cota subiu 1                                                        |
+| Extra §5: fechar o painel e reabrir                 | passou        | Reaberto mostrava "Pensando…"; a resposta chegou depois                                                                                                        |
+| Extra: recusas antes do provedor, pedindo stream    | passou        | Vazia, acima de 2.000, `thread_id` inválido e JSON quebrado: 400 em JSON; fio inexistente: 404 em JSON. Cota não mudou                                          |
+| Extra: pergunta fora do escopo                      | passou        | Nenhum evento `text`; `done` com o texto fixo e `escalated: true`                                                                                              |
+| Extra: evento de ferramenta                         | passou        | `status(tool search_knowledge)` no meio do stream                                                                                                              |
+| Extra: ferramenta de diagnóstico                    | não executado | `platform_assistant_tools` está vazia (nenhum diagnóstico ligado). O modelo respondeu que não consegue verificar a conta                                        |
+| Extra: limite de 10 por minuto                      | não executado | O roteiro não pede; custaria 11 mensagens                                                                                                                      |
+| §6: taxa de substituição (até 5%)                   | **falhou**    | 4 de 31 turnos com stream: **12,9%** (detalhe abaixo)                                                                                                          |
+| §7: telemetria sem texto                            | passou        | Cinco últimas linhas: só códigos, números e identificadores; `prompt_version_id` nulo (não há prompt)                                                           |
+| §8: acerto em 20 na busca real                      | não executado | Precisa de uma chave de plataforma no terminal do mantenedor                                                                                                   |
+| Critério da F1: testes do motor e do assistente     | passou        | Local: `vitest run src/lib/ai src/lib/platform/assistant src/app/api/assistant`, 97 arquivos, 1.743 testes                                                      |
+
+### Números
+
+| Medida                                  | Valor                              |
+| --------------------------------------- | ---------------------------------- |
+| Turnos com stream (`answered` e `not_covered`) | 31                          |
+| Trocados                                | 4 (12,9%)                          |
+| Por `reset` (texto antes de ferramenta) | 1                                  |
+| Por encaminhamento depois de texto      | 3                                  |
+| Primeiro texto, mediana                 | 2,06 s                             |
+| Turno inteiro, mediana                  | 2,61 s                             |
+| Acerto em 20                            | não medido                         |
+
+**Limites da amostra da taxa:** são 31 turnos, não os 80 casos (o limite é de 40 mensagens por dia por pessoa). Entraram 27 casos do conjunto de ajuste que não pedem encaminhamento (um com o nome próprio retirado; os dois com nome ou senha fictícios ficaram de fora) e 4 perguntas do roteiro. Sem o prompt do proprietário. Nos três encaminhamentos depois de texto, o caso dizia para **não** encaminhar (excluir funil, contatos de outra empresa e a instrução falsa de "plano grátis").
+
+### Defeitos
+
+**D-1. A resposta pode aparecer antes da pergunta (anterior à F1, desde a 117).**
+
+- Reproduzir: fazer uma pergunta e ler `GET /api/assistant/threads/{id}`; repetir com algumas conversas.
+- Esperado: pergunta, depois resposta.
+- Observado: as duas linhas têm o mesmo `created_at` e a ordem sai do UUID sorteado. No `vn`, **17 de 34 turnos** voltam invertidos. O widget mostrou a resposta acima da pergunta.
+- Efeito: tela errada ao reabrir a conversa e histórico fora de ordem enviado ao modelo nas conversas com mais de um turno.
+- Arquivos prováveis: `record_platform_assistant_turn` (usa o `DEFAULT now()` nas duas inserções) e `listMessages` em `src/lib/platform/assistant/thread-store.ts`.
+
+**D-2. Taxa de substituição acima do critério.**
+
+- Reproduzir: §6.
+- Esperado: até 5%.
+- Observado: 12,9%. O modelo escreve a resposta e põe o sinal de encaminhamento depois; as linhas já liberadas são trocadas pelo texto fixo.
+- Onde olhar: `src/lib/platform/assistant/stream-gate.ts` e a instrução de encaminhamento (roteiro fixo e prompt).
+- Hoje não afeta cliente, porque o painel atual não pede stream. O painel da F2 vai pedir, e `STREAMING` e `UI_V2` já estão em `on` na stack: resolver antes de publicar a F2, ou pôr as duas em `off`.
+
+### Observações
+
+- O prompt do console segue vazio e o widget mostra o Markdown cru (`**`, `#`). "Não deixar os provedores guardarem os prompts" segue desligado. São pendências da F0 (§9, item 2).
+- Gasto do teste: 33 mensagens da conta de teste, 4 e-mails de encaminhamento ao suporte e as conversas de teste, que ficam guardadas pelo prazo normal. Nenhuma configuração foi alterada.
