@@ -366,7 +366,7 @@ Código em `be5577b`, banco `vn`, modelo `deepseek/deepseek-v4.1-flash` (OpenRou
 | Primeiro texto, mediana | 2,06 s | 1,41 s (p90 2,41 s), nas 30 primeiras |
 | Total, mediana | 2,61 s | 1,70 s, nas 30 primeiras |
 
-**D-2 fechado:** 0% contra o critério de até 5%. A amostra é pequena (36 turnos) e de perguntas de avaliação: repetir o SQL do §6 depois de alguns dias de uso real. Nas 30 primeiras, a média foi de 6,7 mil tokens por turno e o custo somado, US$ 0,023. A32 e A41 não encaminharam, como esperado. Para caber no teto por conta, o orçamento diário foi subido de 1.000.000 para 5.000.000 durante o teste: voltar ao valor anterior em `/admin/assistant`.
+**D-2 fechado:** 0% contra o critério de até 5%. A amostra é pequena (36 turnos) e de perguntas de avaliação: repetir o SQL do §6 depois de alguns dias de uso real. Nas 30 primeiras, a média foi de 6,7 mil tokens por turno e o custo somado, US$ 0,023. A32 e A41 não encaminharam, como esperado. Para caber no teto por conta, o orçamento diário foi subido de 1.000.000 para 5.000.000 durante o teste; depois o mantenedor fixou em 3.000.000 (conferido no banco).
 
 ### Observações
 
