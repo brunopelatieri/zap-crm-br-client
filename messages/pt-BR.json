@@ -5065,7 +5065,7 @@
           },
           "feedback": {
             "label": "Voto nas respostas",
-            "hint": "Só no painel novo: quem usa vota 👍 ou 👎 em cada resposta; no 👎, motivo e comentário são opcionais. Ligue só depois que o aviso de privacidade falar do voto."
+            "hint": "Só no painel novo: quem usa vota 👍 ou 👎 em cada resposta; no 👎, motivo e comentário são opcionais. Ligue só depois da revisão jurídica do aviso de privacidade, que já fala do voto."
           },
           "screen_context": {
             "label": "Contexto da tela",
@@ -6504,7 +6504,9 @@
     "open": "Assistente",
     "title": "Assistente do ZAP CRM BR",
     "description": "Pergunte como o produto funciona ou o que está errado na sua conta.",
-    "privacyNotice": "O Assistente responde com base nos guias do ZAP CRM BR e no estado da sua conta. As conversas ficam guardadas por 90 dias para a equipe do produto melhorar as respostas, e dados pessoais reconhecidos (e-mail, telefone, CPF, CNPJ) são ocultados antes de irem ao provedor de IA. Não digite senhas nem dados de clientes finais. Você pode apagar esta conversa quando quiser.",
+    "privacyNotice": "O Assistente responde com base nos guias do ZAP CRM BR e no estado da sua conta. As conversas ficam guardadas por 90 dias para a equipe do produto melhorar as respostas, e dados pessoais reconhecidos (e-mail, telefone, CPF, CNPJ) são ocultados antes de irem ao provedor de IA. Não digite senhas nem dados de clientes finais. Você pode apagar esta conversa quando quiser. A equipe pode copiar perguntas e respostas que revisou, sem identificar a conta e com a mesma ocultação, para testar a qualidade do Assistente; essas cópias podem ser guardadas por mais de 90 dias.",
+    "privacyNoticeFeedback": "Ao avaliar uma resposta com 👍 ou 👎, o voto, o motivo e o comentário ficam guardados com a conversa, com os mesmos dados pessoais ocultados, para melhorar as respostas. Se você apagar a conversa, o motivo e o comentário são apagados; só o voto, sem texto, fica nas estatísticas de uso por até 13 meses.",
+    "privacyNoticeScreen": "Junto com a pergunta, o Assistente também recebe qual tela está aberta, com situações e contagens, como o número de canais conectados, sem nomes, telefones ou texto de mensagens.",
     "privacyLink": "Privacidade",
     "privacyDismiss": "Entendi",
     "empty": "Pergunte qualquer coisa sobre o ZAP CRM BR: conexão de canais, modelos, disparos, automações, seu plano e uso.",

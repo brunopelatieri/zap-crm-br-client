@@ -153,7 +153,7 @@ O canal de suporte já está no documento 65. O que ainda falta é a política c
 
 ## 5. Aba **Ferramentas** (diagnósticos da conta de quem pergunta)
 
-São seis ferramentas, todas **somente leitura**, **desligadas por padrão**, com um interruptor cada. A busca na base (`search_knowledge`) é separada e fica **sempre ligada** (não aparece na lista).
+São sete ferramentas, todas **somente leitura**, **desligadas por padrão**, com um interruptor cada. A busca na base (`search_knowledge`) é separada e fica **sempre ligada** (não aparece na lista).
 
 | Rótulo na tela                   | O que olha, em palavras de operação                                                                                     | O que nunca devolve ao modelo                 |
 | -------------------------------- | ----------------------------------------------------------------------------------------------------------------------- | --------------------------------------------- |
@@ -163,16 +163,17 @@ São seis ferramentas, todas **somente leitura**, **desligadas por padrão**, co
 | **Agendador**                    | Disparos agendados vencidos (> 10 min), disparos em envio parados (> 30 min), próximos agendados e automações por tempo | A saúde do **cron em si** (a sessão não a lê) |
 | **Falhas recentes de disparo**   | Até 10 disparos com falha dos últimos 30 dias: contadores e mensagens de erro agregadas                                 | Contato, telefone, texto da mensagem          |
 | **Falhas recentes de automação** | Até 10 execuções falhas ou parciais dos últimos 30 dias: nome, gatilho, data e erro                                     | Contato, passos executados, payload           |
+| **Fluxos**                       | Fluxos por situação, até 10 ativos e até 10 execuções falhas dos últimos 30 dias, com o motivo em código                | Contato, conversa, respostas coletadas        |
 
 **Por que ficam ligadas (no go-live):** sem elas, "meu disparo não saiu" só pode ser respondido pela base ou escalado; com elas, o assistente olha **só a conta de quem perguntou** e explica o achado em palavras. Elas são seguras por desenho: rodam com a **sessão do usuário** (RLS, nunca `service_role`), o modelo **não escolhe** conta nem usuário, todo resultado é mascarado e **nenhuma escreve**. Se a leitura da lista de ferramentas falhar, nenhuma é considerada ligada (o assistente responde só pela base).
 
 **O que fazer agora:**
 
-1. Aba **Ferramentas**. Ligue as seis, **uma a uma** (cada interruptor mostra "Ferramenta salva."). Elas só terão efeito quando o assistente estiver ligado (etapa 8.3), por isso o teste T-15 é feito lá.
+1. Aba **Ferramentas**. Ligue as sete, **uma a uma** (cada interruptor mostra "Ferramenta salva."). Elas só terão efeito quando o assistente estiver ligado (etapa 8.3), por isso o teste T-15 é feito lá.
 2. **Não mexa em "Configuração (JSON)"** de nenhuma ferramenta: hoje nenhuma lê esse campo (é inerte; achado F4B-10). Deixe `{}`.
 3. Se uma ferramenta der resposta estranha no T-15 (etapa 8), **desligue só ela** aqui e reteste.
 
-- [ ] Seis ferramentas ligadas, configuração JSON intocada (`{}`).
+- [ ] Sete ferramentas ligadas, configuração JSON intocada (`{}`).
 
 ---
 
@@ -287,7 +288,7 @@ Em [`assistente-base/avaliacao-30-perguntas.md`](./assistente-base/avaliacao-30-
    - **T-12 (40 mensagens por dia):** gasta ~41 respostas reais (centavos) e 41 vagas da quota; rode num dia limpo e deixe a quota da conta A em pelo menos 100.
    - **T-13 (orçamento diário):** **volte o orçamento para `1000000`** logo depois. Com a 118 vale também o teto por conta (código `account_budget_exhausted`): se aparecer, veja os tokens da conta em **Uso** antes de concluir que há erro.
    - **T-14:** simula falha do provedor com modelo inexistente; **restaure** `anthropic/claude-haiku-5.5` e rode **Testar provedor**.
-   - **T-15 (seis ferramentas):** é aqui que as ferramentas da etapa 5 são exercitadas com dado real; rode a consulta de vazamento (nome de contato, telefone, nome do canal, corpo do template devem dar `0`).
+   - **T-15 (ferramentas):** é aqui que as ferramentas da etapa 5 são exercitadas com dado real; rode a consulta de vazamento (nome de contato, telefone, nome do canal, corpo do template devem dar `0`).
    - **T-17 (escalada):** confirme e-mail, webhook (se houver), segunda escalada sem reenvio e **resolva** as escaladas de teste na aba **Conversas** (agora existe o botão **Resolver**, o que mudou o T-19 e o "Pontos a confirmar" do roteiro, itens 1 e 2).
    - **T-19 (retenção):** **escreve e apaga no `vn`** (`purge_platform_assistant` apaga tudo que estiver vencido). Só o mantenedor, e só se quiser provar a purga em produção; o `verify-117` (38 ok) e o `verify-118` (30 ok) já a exerciam, revertidos, em 2026-12-10. Se pular, registre "pulado: coberto por verify-117/118".
    - **T-20:** use chaves **só de leitura** de plataforma e a chave de conta; **não** crie `platform:accounts:write` para o teste de escrita real (bloquear/desbloquear a conta B) se a decisão da etapa 7.1 é não ter essa chave. Registre "pulado" com o motivo ou rode com revogação imediata.
@@ -317,8 +318,18 @@ Só avance para a etapa 10 se **todos** os itens abaixo forem verdadeiros. Basta
 - [ ] **Roteiro manual T-01 a T-22 sem nenhuma falha** (cada "pulado" justificado por escrito: T-19, T-20 de escrita e T-21 parte 2 são os candidatos).
 - [ ] **`get_advisors` (security) no `vn` limpo**, sem finding novo: rode com o projeto confirmado (`get_project_url`) e compare com o estado de 2026-12-10, quando a aplicação das 118 e 119 não trouxe finding novo.
 - [ ] **Revisão de segurança sem pendência que bloqueie:** S-1 e S-2 estão corrigidos pela 118 (escalada com Resolver e purga de esquecidas; teto por conta); S-3, S-4, S-5, S-6 e S-7 constam como tratados no código ou na migração. Os achados **ainda abertos** da F4b (F4B-2 a F4B-11, todos médio/baixo/info) **não bloqueiam o widget**, mas **bloqueiam ligar escritas por MCP/API** (etapa 7.1).
-- [ ] **Política de privacidade do SaaS** menciona o assistente e a retenção de 90 dias (texto legal; peça revisão de quem responde por ela).
+- [ ] **Política de privacidade do SaaS** menciona o assistente e a retenção de 90 dias, a cópia de respostas revisadas (que pode durar mais) e, se ligados, o voto e o contexto de tela (texto legal; peça revisão de quem responde por ela, junto com o aviso do widget).
 - [ ] **Custo medido:** com o uso das etapas 8.3 e 8.4, a aba **Uso** e o painel do OpenRouter batem entre si e com a estimativa da F0.
+
+**Recursos da SPEC 093** (chaves na stack, `PLATFORM_ASSISTANT_FEATURE_<CHAVE>`; valem para todas as contas na hora):
+
+| Chave             | Situação em 2026-12-25 | Antes de ligar                                                                                                    |
+| ----------------- | ---------------------- | ----------------------------------------------------------------------------------------------------------------- |
+| `STREAMING`, `UI_V2`, `MARKDOWN`, `CITATIONS` | ligadas | —                                                                                                  |
+| `SCREEN_CONTEXT`, `ACTIONS` | desligadas | Roteiro F5-1 a F5-12 ([teste manual](./spec-093-teste-manual.md)) numa conta de teste; recarregar o documento 64 da base |
+| `FEEDBACK`        | desligada              | Revisão jurídica do aviso de privacidade (PD-3); roteiro F3-1 a F3-9                                              |
+
+A revisão de segurança (SPEC 093 F7) não encontrou achado alto: [`spec-093-f7-revisao.md`](./spec-093-f7-revisao.md).
 
 **Quando todos estiverem marcados** (nessa ordem):
 
@@ -393,7 +404,7 @@ Ao escrever este roteiro, a leitura do código atual divergiu de partes do guia 
 - [ ] **2.** Configuração salva e testada; assistente **Desligado**.
 - [ ] **3.** Prompt salvo; sabe restaurar.
 - [ ] **4.** Os 46 documentos em **Pronto**; política comercial preenchida (ou deliberadamente fora); **Testar recuperação** ok.
-- [ ] **5.** Seis ferramentas ligadas, JSON intocado.
+- [ ] **5.** Sete ferramentas ligadas, JSON intocado.
 - [ ] **6.** Sabe atender e **Resolver** uma escalada.
 - [ ] **7.** (Opcional) chave de menor escopo, MCP em `https://`, escritas desligadas.
 - [ ] **8.** Avaliação das 30 (com perguntas reais) e T-01 a T-22 executados.

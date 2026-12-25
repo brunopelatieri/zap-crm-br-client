@@ -1,6 +1,6 @@
 # SPEC 093: roteiro de teste manual
 
-Roteiro da [SPEC 093](./spec-093-evolucao-assistente-ui-rag-finetune.md) (evolução do Assistente da plataforma). Esta versão cobre a **F1** (migração 128, stream e telemetria, §1 a §8), a metade de servidor da **F2** (§9 e §10) e a **F3** no servidor e no console (voto, aba Qualidade, revisão, exportação e avaliador, §11 a §15). A execução de 2026-12-25, no fim do arquivo, é da F1. As fases seguintes acrescentam as seções delas.
+Roteiro da [SPEC 093](./spec-093-evolucao-assistente-ui-rag-finetune.md) (evolução do Assistente da plataforma). Esta versão cobre a **F1** (migração 128, stream e telemetria, §1 a §8), a metade de servidor da **F2** (§9 e §10) e a **F3** no servidor e no console (voto, aba Qualidade, revisão, exportação e avaliador, §11 a §15), além do aviso de privacidade da **F7** (§16). A execução de 2026-12-25, logo depois do §16, é da F1. As fases seguintes acrescentam as seções delas.
 
 Nada aqui muda o que o cliente vê: o widget atual não pede stream, e toda chave de recurso nasce desligada.
 
@@ -11,7 +11,7 @@ Nada aqui muda o que o cliente vê: o widget atual não pede stream, e toda chav
 1. **Aplicar a migração 128 no `vn`, antes do código.** O código novo lê a coluna `features` da configuração. Sem ela a leitura falha, e o Assistente some para todo mundo (404) até a migração entrar.
 2. Rodar `scripts/verify-128-platform-assistant-evolution.sql` no SQL Editor. Ele termina de propósito com o erro `SPEC093_128_TESTE_REVERTIDO`, que traz o relatório e desfaz tudo. Esperado: 0 falhas.
 3. Rodar `get_advisors` (security). As tabelas novas `platform_assistant_feedback` e `platform_assistant_reviews` aparecem como "RLS ligada sem policy". É o esperado, igual às outras tabelas do Assistente.
-4. Publicar o código. Na stack do Portainer, as sete variáveis `PLATFORM_ASSISTANT_FEATURE_*` estão em `on` (§2): o stream já liga ao subir o container, e as outras seis ainda não têm código.
+4. Publicar o código. Na stack do Portainer, as variáveis `PLATFORM_ASSISTANT_FEATURE_*` fixam as sete chaves (§2): quatro em `on` e três em `off` desde 2026-12-25.
 5. Mandar uma pergunta pelo widget e conferir que a resposta chega como antes.
 
 Não reaplicar a 115 nem a 117 depois da 128: elas recriariam a versão antiga da RPC de gravação.
@@ -20,7 +20,7 @@ Não reaplicar a 115 nem a 117 depois da 128: elas recriariam a versão antiga d
 
 No console, em `/admin/assistant`, aba **Configuração**, bloco **Recursos**: há um interruptor por chave. Cada um grava no clique, sem **Salvar**.
 
-**Com a variável na stack, o interruptor fica travado.** `PLATFORM_ASSISTANT_FEATURE_<CHAVE>=on` (ou `off`) fixa a chave, qualquer que seja o console; a tela mostra "Fixado na stack" e o nome da variável. A stack de produção sobe com as sete em `on`, então os sete interruptores aparecem ligados e travados, e cada um vale para todas as contas assim que o código da fase dele sobe: pule o clique e vá direto à conferência no fim desta seção. **Antes do deploy da interface da F5, ponha `SCREEN_CONTEXT` e `ACTIONS` em `off`** (inventário, D-1), até a revisão de segurança da F7. Para desligar nesse caso, troque a variável para `off` (ou comente a linha, para o console voltar a mandar) e use **Update the stack**.
+**Com a variável na stack, o interruptor fica travado.** `PLATFORM_ASSISTANT_FEATURE_<CHAVE>=on` (ou `off`) fixa a chave, qualquer que seja o console; a tela mostra "Fixado na stack" e o nome da variável. Desde 2026-12-25 a stack de produção fixa `STREAMING`, `UI_V2`, `MARKDOWN` e `CITATIONS` em `on` e `FEEDBACK`, `SCREEN_CONTEXT` e `ACTIONS` em `off` (conferido no serviço), então os sete interruptores aparecem travados, quatro ligados e três desligados: pule o clique e vá direto à conferência no fim desta seção. `FEEDBACK` só volta a `on` com o aviso de privacidade revisado pelo jurídico (PD-3). A revisão de segurança que `SCREEN_CONTEXT` e `ACTIONS` (inventário, D-1) esperavam foi feita em 2026-12-25, sem achado alto ([relatório](./spec-093-f7-revisao.md)): ligá-las é decisão do mantenedor. Uma chave em `on` vale na hora para todas as contas. Para mudar, troque a variável para `off` (ou comente a linha, para o console voltar a mandar) e use **Update the stack**.
 
 | Interruptor                  | Chave            | Tem efeito hoje |
 | ---------------------------- | ---------------- | --------------- |
@@ -28,11 +28,11 @@ No console, em `/admin/assistant`, aba **Configuração**, bloco **Recursos**: h
 | Painel novo do assistente    | `ui_v2`          | sim             |
 | Resposta formatada           | `markdown`       | sim             |
 | Citações numeradas           | `citations`      | sim             |
-| Voto nas respostas           | `feedback`       | não, F3         |
+| Voto nas respostas           | `feedback`       | sim, com `ui_v2` |
 | Contexto da tela             | `screen_context` | sim, com `ui_v2` |
 | Botões de ação               | `actions`        | sim, com `ui_v2` |
 
-Para este roteiro, sem a variável na stack, ligue só **Resposta em stream**, recarregue a página e confira que a posição se manteve. **Voto nas respostas** mostra a marca "Sem efeito ainda". Se ficar ligada, ela passa a valer sozinha quando a fase for publicada.
+Para este roteiro, sem a variável na stack, ligue só **Resposta em stream**, recarregue a página e confira que a posição se manteve. As sete chaves já têm código: uma chave deixada ligada vale na hora, para todas as contas.
 
 Alternativa pela API de plataforma, com uma chave que tenha o escopo `platform:assistant:config`:
 
@@ -174,7 +174,7 @@ O que esta medição não prova: a busca é só por palavras (não a do banco) e
 
 ## 11. F3: antes de publicar
 
-A F3 não tem migração. Antes de publicar, decida o voto: a stack de produção está com `PLATFORM_ASSISTANT_FEATURE_FEEDBACK=on`, e a SPEC (PD-3) só libera o voto com o aviso de privacidade do Assistente falando dele, depois de revisão jurídica. Sem o aviso, ponha a variável em `off` e use **Update the stack**.
+A F3 não tem migração. A stack de produção está com `PLATFORM_ASSISTANT_FEATURE_FEEDBACK=off` desde 2026-12-25. A SPEC (PD-3) só libera o voto com o aviso de privacidade do Assistente falando dele, depois de revisão jurídica: o texto entrou na F7 (§16) e a revisão jurídica está pendente.
 
 Com a variável em `on`, no deploy a rota de voto passa a aceitar chamadas **e o painel novo (`ui_v2`) mostra os botões 👍 e 👎 para todas as contas**. A seção 12 confere a rota por chamada; os botões estão no roteiro "F3 (widget)", no fim deste arquivo.
 
@@ -282,6 +282,17 @@ console.log(r.status, await r.json());
 | 15.6 | O mesmo com `module: 'inexistente'`                          | `400 bad_request`, nada gasto                                                                             |
 
 
+## 16. F7: aviso de privacidade
+
+Precisa de login como `owner` ou `admin`. Não gasta cota: basta abrir o Assistente. Faça local, com as chaves no `.env.local`. O texto ainda depende de revisão jurídica (PD-3).
+
+| Passo | Como fazer | Esperado |
+| ----- | ---------- | -------- |
+| F7-1  | Num navegador que já tinha dispensado o aviso antigo, com `feedback` e `screen_context` em `off`, abrir o Assistente | O aviso aparece uma vez, com a frase sobre a cópia de respostas revisadas e sem os parágrafos do voto e da tela. **Entendi** e reabrir: não volta |
+| F7-2  | Ligar `feedback`, recarregar e abrir | O aviso volta uma vez, com o parágrafo do voto |
+| F7-3  | Ligar `screen_context`, recarregar e abrir | Volta uma vez, com os dois parágrafos |
+| F7-4  | Desligar as duas, recarregar e abrir; depois clicar em **Privacidade** | Não volta sozinho; pelo link, mostra só o texto base |
+
 ## Resultado da execução em produção (2026-12-25)
 
 Código em `be5577b`, banco `vn`, modelo `deepseek/deepseek-v4.1-flash` (OpenRouter), prompt do proprietário **vazio**. Console testado como proprietário da plataforma; widget e stream como administrador da conta de teste oficial (plano Profissional). Feito pelo navegador embutido do Claude Code.
@@ -366,7 +377,7 @@ Código em `be5577b`, banco `vn`, modelo `deepseek/deepseek-v4.1-flash` (OpenRou
 | Primeiro texto, mediana | 2,06 s | 1,41 s (p90 2,41 s), nas 30 primeiras |
 | Total, mediana | 2,61 s | 1,70 s, nas 30 primeiras |
 
-**D-2 fechado:** 0% contra o critério de até 5%. A amostra é pequena (36 turnos) e de perguntas de avaliação: repetir o SQL do §6 depois de alguns dias de uso real. Nas 30 primeiras, a média foi de 6,7 mil tokens por turno e o custo somado, US$ 0,023. A32 e A41 não encaminharam, como esperado. Para caber no teto por conta, o orçamento diário foi subido de 1.000.000 para 5.000.000 durante o teste: voltar ao valor anterior em `/admin/assistant`.
+**D-2 fechado:** 0% contra o critério de até 5%. A amostra é pequena (36 turnos) e de perguntas de avaliação: repetir o SQL do §6 depois de alguns dias de uso real. Nas 30 primeiras, a média foi de 6,7 mil tokens por turno e o custo somado, US$ 0,023. A32 e A41 não encaminharam, como esperado. Para caber no teto por conta, o orçamento diário foi subido de 1.000.000 para 5.000.000 durante o teste; depois o mantenedor fixou em 3.000.000 (conferido no banco).
 
 ### Observações
 
@@ -422,9 +433,9 @@ Imagem com o código de `8f5d432`, conta de teste oficial (`admin`), prompt do c
 
 ## F5: contexto de tela e botões
 
-**Antes do deploy:** na stack, `PLATFORM_ASSISTANT_FEATURE_SCREEN_CONTEXT=off` e `PLATFORM_ASSISTANT_FEATURE_ACTIONS=off`, até a revisão de segurança da F7 (D-1). Sem isso, as duas passam a valer para todas as contas ao subir o container.
+Na stack, `PLATFORM_ASSISTANT_FEATURE_SCREEN_CONTEXT=off` e `PLATFORM_ASSISTANT_FEATURE_ACTIONS=off` desde 2026-12-25. A revisão de segurança da F7 (D-1) foi feita no mesmo dia, sem achado alto. Mudar para `on` vale para todas as contas na hora.
 
-Precisa de `ui_v2` ligada e de login como `owner` ou `admin`. Para testar antes da F7 sem afetar clientes, rode o `next dev` com as duas variáveis em `on` só no `.env.local`. Cada pergunta gasta cota real.
+Precisa de `ui_v2` ligada e de login como `owner` ou `admin`. Para testar sem afetar clientes, rode o `next dev` com as duas variáveis em `on` só no `.env.local`. Cada pergunta gasta cota real.
 
 | Passo | Como fazer | Esperado |
 | ----- | ---------- | -------- |
@@ -445,7 +456,7 @@ Precisa de `ui_v2` ligada e de login como `owner` ou `admin`. Para testar antes 
 
 ## F3 (widget): botões de voto e Markdown no console
 
-Precisa das chaves `ui_v2` e `feedback` e do login como `owner` ou `admin`. **Cada pergunta gasta cota real**: uma ou duas bastam. Sem dado de cliente no comentário. Só publique com `feedback` ligada depois do aviso de privacidade (§11).
+Precisa das chaves `ui_v2` e `feedback` e do login como `owner` ou `admin`. **Cada pergunta gasta cota real**: uma ou duas bastam. Sem dado de cliente no comentário. Só publique com `feedback` ligada depois da revisão jurídica do aviso de privacidade (§11 e §16).
 
 | Passo | Como fazer | Esperado |
 | ----- | ---------- | -------- |
@@ -459,3 +470,8 @@ Precisa das chaves `ui_v2` e `feedback` e do login como `owner` ou `admin`. **Ca
 | F3-8  | Apagar a conversa | O voto some junto (a aba Qualidade mantém só a contagem, sem motivo nem comentário) |
 | F3-9  | `/admin/assistant` → Conversas → abrir | A resposta aparece formatada, com `[n]` e a lista de fontes; a pergunta, em texto puro |
 
+## F7: revisão de segurança (2026-12-25)
+
+Feita por leitura do código e dos testes, **sem abrir o sistema no navegador e sem chamar o provedor**: nenhum passo deste roteiro foi executado por ela. Achados e condições para ligar cada chave em [`spec-093-f7-revisao.md`](./spec-093-f7-revisao.md).
+
+Sem execução registrada até aqui: F2-1 e F2-14; o §9 (prompt novo e citações); os roteiros de servidor da F3 (§12 a §15); F3-1 a F3-9; F5-1 a F5-12; F7-1 a F7-4; o critério de 20 casos do §8; §10.5 e §10.6.
