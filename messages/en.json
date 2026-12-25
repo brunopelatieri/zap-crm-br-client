@@ -5253,6 +5253,7 @@
         "unknownUser": "(unknown user)",
         "noMessages": "This conversation has no messages.",
         "toolCalls": "Tools: {list}",
+        "linkTarget": "goes to:",
         "storedText": "Stored text, as exported",
         "status": {
           "open": "Open",
