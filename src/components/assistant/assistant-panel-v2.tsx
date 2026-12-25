@@ -1,0 +1,408 @@
+'use client';
+
+// ============================================================
+// Painel novo do assistente (SPEC 093 F2), atrás da chave `ui_v2`.
+// Carregado sob demanda por `assistant-button.tsx`; com a chave desligada,
+// nada daqui vai ao navegador. Só apresenta e despacha: as regras estão em
+// `lib/platform/assistant/widget/`.
+//
+// Fica montado depois da primeira abertura: fechar o painel no meio da
+// resposta não a interrompe (E-6).
+// ============================================================
+
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useReducer,
+  useRef,
+  useState,
+} from 'react';
+import type { AssistantRuntime } from '@assistant-ui/react';
+import { XIcon } from 'lucide-react';
+import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
+
+import { Button } from '@/components/ui/button';
+import {
+  Sheet,
+  SheetClose,
+  SheetContent,
+  SheetDescription,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet';
+import {
+  AssistantRequestError,
+  deleteAssistantThread,
+  escalateAssistantThread,
+  fetchAssistantAvailability,
+  fetchAssistantThread,
+  fetchAssistantThreads,
+  streamAssistantMessage,
+  type AssistantErrorCode,
+  type AssistantThreadSummary,
+} from '@/hooks/use-assistant';
+import {
+  CHAT_INITIAL,
+  canRetry,
+  chatReducer,
+  phaseKey,
+  viewMessages,
+} from '@/lib/platform/assistant/widget/chat-state';
+import { markdownToPlainText } from '@/lib/platform/assistant/widget/plain-text';
+
+import { useAssistantWidget } from './assistant-provider';
+import { AssistantComposer } from './composer';
+import { ConfirmBox } from './confirm-box';
+import type { MessageHandlers, MessageOptions } from './message';
+import { PrivacyNotice } from './privacy-notice';
+import { AssistantWidgetRuntime } from './runtime';
+import { AssistantThread } from './thread';
+import { AssistantThreadList } from './thread-list';
+
+const PRIVACY_SEEN_KEY = 'zap-assistant-privacy-seen';
+
+type Confirming = 'delete' | 'escalate' | null;
+
+function codeOf(err: unknown): AssistantErrorCode {
+  return err instanceof AssistantRequestError ? err.code : 'generic';
+}
+
+function privacyUnseen(): boolean {
+  try {
+    return !window.localStorage.getItem(PRIVACY_SEEN_KEY);
+  } catch {
+    return true;
+  }
+}
+
+export default function AssistantPanelV2({
+  open,
+  onOpenChange,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}) {
+  const t = useTranslations('Assistant');
+  const { availability, setQuota, markUnavailable } = useAssistantWidget();
+  const markdown = availability?.features?.markdown === true;
+  const citations = availability?.features?.citations === true;
+
+  const [state, dispatch] = useReducer(chatReducer, CHAT_INITIAL);
+  const [threads, setThreads] = useState<AssistantThreadSummary[] | null>(null);
+  const [showList, setShowList] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [confirming, setConfirming] = useState<Confirming>(null);
+  // Só roda no navegador: o painel nasce do clique no botão.
+  const [showPrivacy, setShowPrivacy] = useState(privacyUnseen);
+
+  const runtimeRef = useRef<AssistantRuntime | null>(null);
+  const sendingRef = useRef(false);
+  const turnSeq = useRef(0);
+  const loadSeq = useRef(0);
+  const loadedRef = useRef(false);
+
+  const fail = useCallback(
+    (err: unknown) => {
+      const code = codeOf(err);
+      toast.error(t(`errors.${code}`));
+      if (code !== 'not_found') return;
+      // 404 uniforme (SPEC 091 A-18): o fio ou o assistente sumiu.
+      dispatch({ type: 'clear' });
+      fetchAssistantAvailability()
+        .then((a) => {
+          if (!a.available) markUnavailable();
+        })
+        .catch(() => markUnavailable());
+    },
+    [markUnavailable, t]
+  );
+
+  /** Abre uma conversa; sem id, a aberta mais recente. */
+  const openThread = useCallback(
+    async (id: string | null) => {
+      const load = ++loadSeq.current;
+      dispatch({ type: 'loading', load });
+      try {
+        const target =
+          id ??
+          (await fetchAssistantThreads()).find((th) => th.status !== 'closed')
+            ?.id;
+        const data = target ? await fetchAssistantThread(target) : null;
+        dispatch({
+          type: 'loaded',
+          load,
+          thread: data?.thread ?? null,
+          messages: data?.messages ?? [],
+        });
+      } catch (err) {
+        dispatch({ type: 'loaded', load, thread: null, messages: [] });
+        fail(err);
+      }
+    },
+    [fail]
+  );
+
+  useEffect(() => {
+    if (loadedRef.current) return;
+    loadedRef.current = true;
+    void openThread(null);
+  }, [openThread]);
+
+  const refreshList = useCallback(async () => {
+    setThreads(null);
+    try {
+      setThreads(await fetchAssistantThreads());
+    } catch (err) {
+      setThreads([]);
+      fail(err);
+    }
+  }, [fail]);
+
+  const openList = useCallback(() => {
+    setConfirming(null);
+    setShowList(true);
+    void refreshList();
+  }, [refreshList]);
+
+  const threadId = state.threadId;
+  const send = useCallback(
+    async (question: string) => {
+      if (sendingRef.current) return;
+      sendingRef.current = true;
+      const turnId = ++turnSeq.current;
+      setConfirming(null);
+      dispatch({ type: 'send', turnId, question });
+      try {
+        await streamAssistantMessage(threadId, question, (event) => {
+          dispatch({ type: 'event', turnId, event });
+          if (event.type === 'done') setQuota(event.quota);
+        });
+      } catch (err) {
+        const code = codeOf(err);
+        if (code === 'not_found') fail(err);
+        else dispatch({ type: 'failed', turnId, code });
+        // Sem "tentar de novo", o texto volta ao campo para não se perder.
+        if (!canRetry(code)) {
+          runtimeRef.current?.thread.composer.setText(question);
+        }
+      } finally {
+        sendingRef.current = false;
+      }
+    },
+    [threadId, setQuota, fail]
+  );
+
+  const stop = useCallback(() => dispatch({ type: 'stop' }), []);
+
+  const handlers = useMemo<MessageHandlers>(
+    () => ({
+      onRetry: (question) => void send(question),
+      // Conversa nova não tem id: a lista mostra se ela foi gravada.
+      onReload: () => (threadId ? void openThread(threadId) : openList()),
+      onReveal: (messageId) => dispatch({ type: 'reveal', messageId }),
+    }),
+    [send, threadId, openThread, openList]
+  );
+  const options = useMemo<MessageOptions>(
+    () => ({ markdown, citations }),
+    [markdown, citations]
+  );
+
+  const { messages: stored, turn, failure, answered } = state;
+  const view = useMemo(
+    () => viewMessages({ messages: stored, turn, failure }),
+    [stored, turn, failure]
+  );
+  const inFlight = turn !== null;
+  const isRunning = inFlight && turn.frozen === null;
+
+  const announcement = isRunning
+    ? t(`phase.${phaseKey(turn.stream.phase, turn.stream.tool)}`)
+    : answered
+      ? t('announceAnswer', {
+          answer: markdown
+            ? markdownToPlainText(answered.content)
+            : answered.content,
+        })
+      : '';
+
+  const dismissPrivacy = () => {
+    setShowPrivacy(false);
+    try {
+      window.localStorage.setItem(PRIVACY_SEEN_KEY, '1');
+    } catch {
+      // Armazenamento bloqueado: o aviso volta na próxima abertura.
+    }
+  };
+
+  const newThread = () => {
+    setConfirming(null);
+    setShowList(false);
+    dispatch({ type: 'clear' });
+  };
+
+  const removeThread = async (id: string) => {
+    try {
+      await deleteAssistantThread(id);
+      if (id === threadId) dispatch({ type: 'clear' });
+      toast.success(t('deleted'));
+      setThreads((prev) => prev?.filter((th) => th.id !== id) ?? prev);
+    } catch (err) {
+      fail(err);
+    }
+  };
+
+  const confirm = async () => {
+    if (!threadId) return;
+    setBusy(true);
+    try {
+      if (confirming === 'delete') {
+        await removeThread(threadId);
+      } else {
+        const res = await escalateAssistantThread(threadId);
+        dispatch({ type: 'escalated' });
+        toast.success(res.created ? t('escalated') : t('alreadyEscalated'));
+      }
+    } catch (err) {
+      fail(err);
+    } finally {
+      setBusy(false);
+      setConfirming(null);
+    }
+  };
+
+  const locked = busy || inFlight;
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        side="right"
+        showCloseButton={false}
+        className="gap-0 p-0 data-[side=right]:w-full data-[side=right]:sm:max-w-md"
+      >
+        <SheetHeader className="border-border border-b p-4 pr-12">
+          <SheetTitle>{t('title')}</SheetTitle>
+          <SheetDescription>{t('description')}</SheetDescription>
+        </SheetHeader>
+        <SheetClose
+          render={
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              className="absolute top-3 right-3"
+              aria-label={t('close')}
+            />
+          }
+        >
+          <XIcon aria-hidden />
+        </SheetClose>
+
+        <AssistantWidgetRuntime
+          messages={view}
+          isRunning={isRunning}
+          isSendDisabled={locked || state.loading}
+          onSend={send}
+          onStop={stop}
+          runtimeRef={runtimeRef}
+        >
+          {showList ? (
+            <AssistantThreadList
+              threads={threads}
+              currentId={threadId}
+              disabled={locked}
+              onBack={() => setShowList(false)}
+              onNew={newThread}
+              onOpen={(id) => {
+                setShowList(false);
+                void openThread(id);
+              }}
+              onDelete={removeThread}
+            />
+          ) : (
+            <>
+              <AssistantThread
+                options={options}
+                handlers={handlers}
+                isEmpty={view.length === 0}
+                loading={state.loading}
+                announcement={announcement}
+              >
+                {showPrivacy ? (
+                  <PrivacyNotice onDismiss={dismissPrivacy} />
+                ) : null}
+              </AssistantThread>
+
+              <div className="border-border space-y-2 border-t p-4">
+                {confirming ? (
+                  <ConfirmBox
+                    text={
+                      confirming === 'escalate'
+                        ? t('escalateConfirm')
+                        : state.escalated
+                          ? t('deleteConfirmEscalated')
+                          : t('deleteConfirm')
+                    }
+                    destructive={confirming === 'delete'}
+                    busy={busy}
+                    onCancel={() => setConfirming(null)}
+                    onConfirm={() => void confirm()}
+                  />
+                ) : null}
+
+                <AssistantComposer
+                  isRunning={isRunning}
+                  remaining={availability?.remaining}
+                  limit={availability?.limit}
+                />
+
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs">
+                  <button
+                    type="button"
+                    className="text-primary hover:underline disabled:opacity-50"
+                    disabled={!threadId || locked}
+                    onClick={() => setConfirming('escalate')}
+                  >
+                    {t('talkToSupport')}
+                  </button>
+                  <button
+                    type="button"
+                    className="text-muted-foreground hover:text-foreground hover:underline"
+                    onClick={openList}
+                  >
+                    {t('conversations')}
+                  </button>
+                  <button
+                    type="button"
+                    className="text-muted-foreground hover:text-foreground hover:underline disabled:opacity-50"
+                    disabled={locked}
+                    onClick={newThread}
+                  >
+                    {t('newThread')}
+                  </button>
+                  <button
+                    type="button"
+                    className="text-muted-foreground hover:text-destructive hover:underline disabled:opacity-50"
+                    disabled={!threadId || locked}
+                    onClick={() => setConfirming('delete')}
+                  >
+                    {t('deleteThread')}
+                  </button>
+                  <button
+                    type="button"
+                    className="text-muted-foreground hover:text-foreground ml-auto hover:underline"
+                    onClick={() => setShowPrivacy((v) => !v)}
+                  >
+                    {t('privacyLink')}
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+        </AssistantWidgetRuntime>
+      </SheetContent>
+    </Sheet>
+  );
+}

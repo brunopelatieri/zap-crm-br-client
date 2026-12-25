@@ -5052,15 +5052,15 @@
           },
           "ui_v2": {
             "label": "New assistant panel",
-            "hint": "Replaces the current assistant panel with the new one, with a list of conversations, copy answer and an indication of what it is doing."
+            "hint": "Replaces the current assistant panel with the new one, with a list of conversations, copy answer, an indication of what it is doing and a stop button. Off, the old panel is used."
           },
           "markdown": {
             "label": "Formatted answers",
-            "hint": "Answers may use bold, italics, lists, code and links instead of plain text. Turn it on together with the new panel."
+            "hint": "Answers may use bold, italics, lists, code and links instead of plain text. Only applies with the new panel on."
           },
           "citations": {
             "label": "Numbered citations",
-            "hint": "The answer marks each statement with a number that points to the guide and section used. Turn it on together with the new panel."
+            "hint": "The answer marks with a number where each statement came from, and the footer shows the guide and section. New panel only."
           },
           "feedback": {
             "label": "Answer voting",
@@ -6438,6 +6438,45 @@
     "notCovered": "I could not find this in the ZAP CRM BR guides, so I sent your question to the support team. They will reply by e-mail.",
     "confirm": "Confirm",
     "cancel": "Cancel",
+    "phase": {
+      "thinking": "Thinking…",
+      "retrieving": "Looking through the guides…",
+      "answering": "Writing the answer…",
+      "tool": "Checking your account…",
+      "tools": {
+        "search_knowledge": "Searching the guides…",
+        "get_plan_and_usage": "Checking your plan and usage…",
+        "get_channels_status": "Checking your channels…",
+        "get_templates_status": "Checking your templates…",
+        "get_scheduler_status": "Checking scheduled jobs…",
+        "get_recent_broadcast_failures": "Checking broadcast failures…",
+        "get_recent_automation_failures": "Checking automation failures…"
+      }
+    },
+    "close": "Close",
+    "messagesLabel": "Conversation with the assistant",
+    "announceAnswer": "Assistant answer: {answer}",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyAnswer": "Copy the answer",
+    "copyFailed": "Could not copy.",
+    "retry": "Try again",
+    "reload": "Reload conversation",
+    "stop": "Stop",
+    "stoppedNote": "You stopped the answer on screen. It is still being prepared and will be saved in this conversation.",
+    "stoppedReady": "The full answer is already saved.",
+    "showFull": "Show the full answer",
+    "scrollToBottom": "Go to the end of the conversation",
+    "citation": "Source {n}",
+    "conversations": "Conversations",
+    "conversationsEmpty": "No conversations yet.",
+    "conversationUntitled": "Untitled conversation",
+    "conversationOpen": "Open the conversation “{title}”",
+    "conversationDelete": "Delete the conversation “{title}”",
+    "conversationCurrent": "Open now",
+    "conversationEscalated": "With support",
+    "conversationClosed": "Closed",
+    "backToChat": "Back",
     "errors": {
       "generic": "Something went wrong. Try again.",
       "not_found": "The Assistant is not available right now.",
@@ -6448,7 +6487,8 @@
       "user_daily_limit": "You reached today's message limit for the Assistant. Try again tomorrow or talk to support.",
       "account_budget_exhausted": "Your account reached the Assistant's daily usage. Try again tomorrow or talk to support.",
       "budget_exhausted": "The Assistant reached its daily capacity. Try again tomorrow or talk to support.",
-      "quota_exceeded": "Your plan's monthly Assistant messages are used up. Talk to support or upgrade your plan."
+      "quota_exceeded": "Your plan's monthly Assistant messages are used up. Talk to support or upgrade your plan.",
+      "connection_lost": "The connection dropped before the end. The answer may have been saved: reload the conversation before asking again."
     }
   }
 }

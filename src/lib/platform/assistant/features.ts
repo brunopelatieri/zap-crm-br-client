@@ -44,6 +44,9 @@ export const ASSISTANT_FEATURE_PHASE: Record<
  */
 export const IMPLEMENTED_ASSISTANT_FEATURES: readonly AssistantFeature[] = [
   'streaming',
+  'ui_v2',
+  'markdown',
+  'citations',
 ];
 
 /**

@@ -14,8 +14,13 @@ import {
 const OFF = Object.fromEntries(ASSISTANT_FEATURES.map((k) => [k, false]));
 
 describe('chaves no console', () => {
-  it('hoje só `streaming` tem efeito; as outras levam a marca', () => {
-    expect(IMPLEMENTED_ASSISTANT_FEATURES).toEqual(['streaming']);
+  it('F1 e F2 têm efeito; as outras levam a marca', () => {
+    expect(IMPLEMENTED_ASSISTANT_FEATURES).toEqual([
+      'streaming',
+      'ui_v2',
+      'markdown',
+      'citations',
+    ]);
   });
 
   it('cada chave aponta a fase da SPEC 093 em que passa a valer', () => {

@@ -6,11 +6,21 @@
 // navegador só manda a pergunta e o id do fio.
 // ============================================================
 
+import type { AssistantFeatures } from '@/lib/platform/assistant/features';
+import {
+  ASSISTANT_STREAM_CONTENT_TYPE,
+  createAssistantStreamParser,
+  parseAssistantStreamEvent,
+  type AssistantStreamEvent,
+} from '@/lib/platform/assistant/stream-protocol';
+
 export interface AssistantAvailability {
   available: boolean;
   used?: number;
   limit?: number;
   remaining?: number;
+  /** Chaves de recurso (SPEC 093 E-19); ausente = desligada. */
+  features?: Partial<AssistantFeatures>;
 }
 
 export interface AssistantSource {
@@ -44,7 +54,9 @@ export type AssistantErrorCode =
   | 'user_daily_limit'
   | 'account_budget_exhausted'
   | 'budget_exhausted'
-  | 'quota_exceeded';
+  | 'quota_exceeded'
+  /** Só com stream: caiu antes do fim; o turno pode ter sido gravado. */
+  | 'connection_lost';
 
 const KNOWN_CODES: ReadonlySet<string> = new Set<AssistantErrorCode>([
   'provider_failed',
@@ -136,6 +148,59 @@ export async function sendAssistantMessage(
     escalated: body.escalated,
     quota: body.quota,
   };
+}
+
+/**
+ * O envio do painel novo (SPEC 093 E-7): pede stream e entrega os eventos.
+ * Servidor que responde JSON (chave `streaming` desligada, outro provedor)
+ * vira um único `done`, pelo mesmo caminho. Recusa antes do provedor lança
+ * `AssistantRequestError`, como `sendAssistantMessage`.
+ */
+export async function streamAssistantMessage(
+  threadId: string | null,
+  message: string,
+  onEvent: (event: AssistantStreamEvent) => void
+): Promise<void> {
+  const res = await fetch('/api/assistant/messages', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      Accept: ASSISTANT_STREAM_CONTENT_TYPE,
+    },
+    body: JSON.stringify({ thread_id: threadId, message }),
+  });
+  if (!res.ok) throw await toError(res);
+
+  const type = res.headers.get('content-type') ?? '';
+  if (!type.includes(ASSISTANT_STREAM_CONTENT_TYPE)) {
+    const body = (await res.json().catch(() => null)) as object | null;
+    const event = parseAssistantStreamEvent(
+      JSON.stringify({ ...body, type: 'done' })
+    );
+    if (!event) throw new AssistantRequestError('generic');
+    onEvent(event);
+    return;
+  }
+
+  const reader = res.body?.getReader();
+  if (!reader) throw new AssistantRequestError('connection_lost');
+  const decoder = new TextDecoder();
+  const parser = createAssistantStreamParser();
+  for (;;) {
+    const chunk = await reader.read().catch(() => null);
+    if (!chunk || chunk.done) break;
+    for (const event of parser.push(
+      decoder.decode(chunk.value, { stream: true })
+    )) {
+      onEvent(event);
+      if (event.type === 'done' || event.type === 'error') {
+        void reader.cancel().catch(() => {});
+        return;
+      }
+    }
+  }
+  // Acabou sem `done` nem `error`: falha de conexão.
+  throw new AssistantRequestError('connection_lost');
 }
 
 export async function deleteAssistantThread(id: string): Promise<void> {

@@ -202,3 +202,25 @@ Código em `be5577b`, banco `vn`, modelo `deepseek/deepseek-v4.1-flash` (OpenRou
 
 - O prompt do console segue vazio e o widget mostra o Markdown cru (`**`, `#`). "Não deixar os provedores guardarem os prompts" segue desligado. São pendências da F0 (§9, item 2).
 - Gasto do teste: 33 mensagens da conta de teste, 4 e-mails de encaminhamento ao suporte e as conversas de teste, que ficam guardadas pelo prazo normal. Nenhuma configuração foi alterada.
+
+## F2 (interface): painel novo do Assistente
+
+Precisa do código publicado (ou do `next dev`), do login como `owner` ou `admin` e das chaves `ui_v2`, `markdown` e `citations`. Desenvolvimento e produção usam o mesmo banco: **cada pergunta gasta cota real**. Poucas perguntas, sem dado de cliente.
+
+| Passo | Como fazer | Esperado |
+| ----- | ---------- | -------- |
+| F2-1  | Com `ui_v2` desligada, abrir o Assistente e olhar a aba Rede | O painel antigo, igual ao de antes; nenhum pedaço novo de JavaScript é baixado ao abrir |
+| F2-2  | Ligar `ui_v2`, recarregar e **não** abrir o Assistente | Nada novo é baixado |
+| F2-3  | Abrir o Assistente | O pedaço do painel novo é baixado uma vez; a última conversa aberta aparece |
+| F2-4  | Perguntar "explique passo a passo como criar um disparo" | Indicador de fase ("Consultando os guias…", "Escrevendo a resposta…"); com `streaming` ligada, o texto chega aos poucos; o foco volta ao campo |
+| F2-5  | No fim da resposta | O texto é o gravado (reabrir mostra o mesmo); com `markdown`, listas e negrito formatados, sem `**` nem `#`; sem imagem nem tabela |
+| F2-6  | Com `citations`: clicar num `[n]` | O foco vai para a linha da fonte no rodapé ("1. Guia › Seção"). Resposta antiga continua com "Fontes: título · título" |
+| F2-7  | **Copiar** e colar num bloco de notas | Texto simples, sem marcação e sem `[n]` |
+| F2-8  | Fechar o painel no meio da resposta e reabrir | A resposta continua (ou já terminou); o contador sobe 1 |
+| F2-9  | **Parar** no meio da resposta | O texto para de crescer; quando termina aparece **Ver resposta completa**; o envio fica bloqueado até lá |
+| F2-10 | **Conversas**: abrir outra, voltar, apagar uma | Lista de até 20; a apagada some e não volta ao recarregar |
+| F2-11 | **Apagar esta conversa** e **Falar com o suporte** | Pedem confirmação, como no painel antigo |
+| F2-12 | Na aba Rede, bloquear `/api/assistant/messages` e perguntar | Erro na conversa com **Tentar de novo**; o contador não sobe |
+| F2-13 | Só teclado: abrir, perguntar, copiar, abrir a lista, fechar com Esc | Tudo alcançável; Esc fecha o painel (não "para" a resposta) |
+| F2-14 | Leitor de tela | A resposta é anunciada uma vez, quando termina |
+| F2-15 | Tema escuro e largura de celular (375 px) | Legível; o painel ocupa a largura toda no celular; nada rola na horizontal |
