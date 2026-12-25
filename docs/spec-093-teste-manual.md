@@ -11,7 +11,7 @@ Nada aqui muda o que o cliente vê: o widget atual não pede stream, e toda chav
 1. **Aplicar a migração 128 no `vn`, antes do código.** O código novo lê a coluna `features` da configuração. Sem ela a leitura falha, e o Assistente some para todo mundo (404) até a migração entrar.
 2. Rodar `scripts/verify-128-platform-assistant-evolution.sql` no SQL Editor. Ele termina de propósito com o erro `SPEC093_128_TESTE_REVERTIDO`, que traz o relatório e desfaz tudo. Esperado: 0 falhas.
 3. Rodar `get_advisors` (security). As tabelas novas `platform_assistant_feedback` e `platform_assistant_reviews` aparecem como "RLS ligada sem policy". É o esperado, igual às outras tabelas do Assistente.
-4. Publicar o código. Na stack do Portainer, as sete variáveis `PLATFORM_ASSISTANT_FEATURE_*` estão em `on` (§2): o stream já liga ao subir o container, e as outras seis ainda não têm código.
+4. Publicar o código. Na stack do Portainer, as variáveis `PLATFORM_ASSISTANT_FEATURE_*` fixam as sete chaves (§2): quatro em `on` e três em `off` desde 2026-12-25.
 5. Mandar uma pergunta pelo widget e conferir que a resposta chega como antes.
 
 Não reaplicar a 115 nem a 117 depois da 128: elas recriariam a versão antiga da RPC de gravação.
@@ -20,7 +20,7 @@ Não reaplicar a 115 nem a 117 depois da 128: elas recriariam a versão antiga d
 
 No console, em `/admin/assistant`, aba **Configuração**, bloco **Recursos**: há um interruptor por chave. Cada um grava no clique, sem **Salvar**.
 
-**Com a variável na stack, o interruptor fica travado.** `PLATFORM_ASSISTANT_FEATURE_<CHAVE>=on` (ou `off`) fixa a chave, qualquer que seja o console; a tela mostra "Fixado na stack" e o nome da variável. A stack de produção sobe com as sete em `on`, então os sete interruptores aparecem ligados e travados, e cada um vale para todas as contas assim que o código da fase dele sobe: pule o clique e vá direto à conferência no fim desta seção. **Antes do deploy da interface da F5, ponha `SCREEN_CONTEXT` e `ACTIONS` em `off`** (inventário, D-1), até a revisão de segurança da F7. Para desligar nesse caso, troque a variável para `off` (ou comente a linha, para o console voltar a mandar) e use **Update the stack**.
+**Com a variável na stack, o interruptor fica travado.** `PLATFORM_ASSISTANT_FEATURE_<CHAVE>=on` (ou `off`) fixa a chave, qualquer que seja o console; a tela mostra "Fixado na stack" e o nome da variável. Desde 2026-12-25 a stack de produção fixa `STREAMING`, `UI_V2`, `MARKDOWN` e `CITATIONS` em `on` e `FEEDBACK`, `SCREEN_CONTEXT` e `ACTIONS` em `off` (conferido no serviço), então os sete interruptores aparecem travados, quatro ligados e três desligados: pule o clique e vá direto à conferência no fim desta seção. `FEEDBACK` só volta a `on` com o aviso de privacidade (PD-3); `SCREEN_CONTEXT` e `ACTIONS` (inventário, D-1) só depois da revisão de segurança da F7. Uma chave em `on` vale na hora para todas as contas. Para mudar, troque a variável para `off` (ou comente a linha, para o console voltar a mandar) e use **Update the stack**.
 
 | Interruptor                  | Chave            | Tem efeito hoje |
 | ---------------------------- | ---------------- | --------------- |
@@ -28,11 +28,11 @@ No console, em `/admin/assistant`, aba **Configuração**, bloco **Recursos**: h
 | Painel novo do assistente    | `ui_v2`          | sim             |
 | Resposta formatada           | `markdown`       | sim             |
 | Citações numeradas           | `citations`      | sim             |
-| Voto nas respostas           | `feedback`       | não, F3         |
+| Voto nas respostas           | `feedback`       | sim, com `ui_v2` |
 | Contexto da tela             | `screen_context` | sim, com `ui_v2` |
 | Botões de ação               | `actions`        | sim, com `ui_v2` |
 
-Para este roteiro, sem a variável na stack, ligue só **Resposta em stream**, recarregue a página e confira que a posição se manteve. **Voto nas respostas** mostra a marca "Sem efeito ainda". Se ficar ligada, ela passa a valer sozinha quando a fase for publicada.
+Para este roteiro, sem a variável na stack, ligue só **Resposta em stream**, recarregue a página e confira que a posição se manteve. As sete chaves já têm código: uma chave deixada ligada vale na hora, para todas as contas.
 
 Alternativa pela API de plataforma, com uma chave que tenha o escopo `platform:assistant:config`:
 
