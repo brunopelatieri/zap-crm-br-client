@@ -43,6 +43,7 @@ const ASSISTANT_READ = [
   'list_assistant_documents',
   'search_assistant_knowledge',
   'get_assistant_usage',
+  'get_assistant_quality',
   'list_assistant_threads',
 ].sort();
 const ASSISTANT_WRITE = [
@@ -423,7 +424,8 @@ describe('A-19: the platform toolset never deletes an account, user or member', 
       list_assistant_documents: {},
       search_assistant_knowledge: { query: 'como pago?', plan_code: 'pro' },
       get_assistant_usage: {},
-      list_assistant_threads: {},
+      get_assistant_quality: { from: '2026-12-01', to: '2026-12-25' },
+      list_assistant_threads: { rating: 'down', outcome: 'not_covered' },
       update_assistant_prompt: { system_prompt: 'novo' },
       restore_assistant_prompt_version: { version_id: VERSION },
       test_assistant: {},
@@ -463,6 +465,33 @@ describe('A-19: the platform toolset never deletes an account, user or member', 
     for (const s of sent.filter((s) => s.method !== 'GET')) {
       expect(s.url).not.toMatch(/\/(users?|members?)\b/);
     }
+  });
+});
+
+describe('SPEC 093: quality and conversation filters', () => {
+  it('sends the period and the new filters to the platform API', async () => {
+    const { client, sent } = await connect(false);
+    await client.callTool({
+      name: 'get_assistant_quality',
+      arguments: { from: '2026-12-01', model: 'm' },
+    });
+    await client.callTool({
+      name: 'list_assistant_threads',
+      arguments: { rating: 'down', review: 'approved' },
+    });
+    await client.close();
+    expect(sent.map((s) => [s.method, new URL(s.url).pathname])).toEqual([
+      ['GET', '/api/platform/v1/assistant/quality'],
+      ['GET', '/api/platform/v1/assistant/threads'],
+    ]);
+    expect(Object.fromEntries(new URL(sent[0].url).searchParams)).toEqual({
+      from: '2026-12-01',
+      model: 'm',
+    });
+    expect(Object.fromEntries(new URL(sent[1].url).searchParams)).toEqual({
+      rating: 'down',
+      review: 'approved',
+    });
   });
 });
 

@@ -1,6 +1,6 @@
 # SPEC 093: roteiro de teste manual
 
-Roteiro da [SPEC 093](./spec-093-evolucao-assistente-ui-rag-finetune.md) (evolução do Assistente da plataforma). Esta versão cobre a **F1**: migração 128, stream e telemetria. As fases seguintes acrescentam as seções delas.
+Roteiro da [SPEC 093](./spec-093-evolucao-assistente-ui-rag-finetune.md) (evolução do Assistente da plataforma). Esta versão cobre a **F1** (migração 128, stream e telemetria, §1 a §8) e a **F3** no servidor e no console (voto, aba Qualidade, revisão, exportação e avaliador, a partir do §9). A execução de 2026-12-25, no fim do arquivo, é da F1. As fases seguintes acrescentam as seções delas.
 
 Nada aqui muda o que o cliente vê: o widget atual não pede stream, e toda chave de recurso nasce desligada.
 
@@ -128,6 +128,113 @@ node --import ./registrar.mjs linha-de-base.mjs --real --em-20 --saida PASTA_FOR
 ```
 
 São 430 consultas, a 30 por minuto: cerca de 16 minutos. Registrar o número em [`spec-093-f0-medicoes.md`](./spec-093-f0-medicoes.md) §3.5.
+
+## 9. F3: antes de publicar
+
+A F3 não tem migração. Antes de publicar, decida o voto: a stack de produção está com `PLATFORM_ASSISTANT_FEATURE_FEEDBACK=on`, e a SPEC (PD-3) só libera o voto com o aviso de privacidade do Assistente falando dele, depois de revisão jurídica. Sem o aviso, ponha a variável em `off` e use **Update the stack**.
+
+Com a variável em `on`, a rota de voto passa a aceitar chamadas no deploy. O widget ainda não mostra os botões (eles vêm depois da F2), então o voto abaixo é feito por chamada.
+
+## 10. Voto nas respostas
+
+Com a chave `feedback` ligada e logado como `owner` ou `admin` de uma conta com o Assistente no plano, faça uma pergunta pelo widget. No console do navegador (F12), na própria aplicação:
+
+```js
+const lista = await (await fetch('/api/assistant/threads')).json();
+const fio = lista.threads[0].id;
+const ler = async () =>
+  (await (await fetch(`/api/assistant/threads/${fio}`)).json()).messages;
+const resposta = (await ler()).filter((m) => m.role === 'assistant').at(-1);
+const votar = (body) =>
+  fetch(`/api/assistant/messages/${resposta.id}/feedback`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  }).then(async (r) => [r.status, await r.json()]);
+```
+
+| #    | Chamada                                                                                             | Esperado                                                                   |
+| ---- | --------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
+| 10.1 | `await votar({ rating: 'up' })` e `await ler()`                                                     | `200`, e a resposta com `feedback.rating: 'up'`                            |
+| 10.2 | `await votar({ rating: 'down', reason: 'incomplete', comment: 'meu e-mail é teste@exemplo.com' })` | `200`; em `ler()`, o comentário volta mascarado (`[e-mail]`)               |
+| 10.3 | `await votar({ rating: null })`                                                                     | `200`, e `feedback: null`                                                  |
+| 10.4 | Votar no `id` de uma mensagem `role: 'user'`                                                        | `404`                                                                      |
+| 10.5 | Com outro usuário (outra conta), votar no `id` de `resposta`                                        | `404`                                                                      |
+| 10.6 | `await votar({ rating: 'up', reason: 'wrong' })`                                                    | `400`                                                                      |
+| 10.7 | Com a chave em `off` na stack ou no console                                                         | `404`                                                                      |
+
+Deixe um 👎 gravado para as seções 11 e 12.
+
+## 11. Aba Qualidade, filtros e revisão
+
+Em `/admin/assistant`, como proprietário da plataforma.
+
+| #    | Passo                                                                                          | Esperado                                                                                             |
+| ---- | ---------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------- |
+| 11.1 | Abrir a aba **Qualidade**                                                                      | Os blocos aparecem, sem nenhum texto de pergunta ou de resposta                                      |
+| 11.2 | Trocar o período, o modelo e a versão do prompt                                                | Os números mudam; um filtro sem dado mostra o vazio, sem erro                                        |
+| 11.3 | Na lista de 👎 e encaminhadas, abrir uma                                                       | A conversa abre na mensagem certa. Se a conversa foi apagada, a linha não tem o atalho               |
+| 11.4 | Na conversa, marcar uma resposta como **aprovada**, com uma resposta ideal                     | A marca fica ao reabrir                                                                              |
+| 11.5 | Marcar outra como **rejeitada** e depois **retirar** a marca                                   | A marca some                                                                                         |
+| 11.6 | Na aba **Conversas**, usar cada filtro (escaladas, todas, com 👎, encaminhadas, aprovadas)     | Só as conversas do filtro aparecem                                                                   |
+| 11.7 | Com o usuário do teste, apagar a conversa votada e revisada; rodar a consulta abaixo no `vn`   | A conversa some do console; a consulta devolve zero linhas órfãs                                     |
+
+```sql
+SELECT
+  (SELECT count(*) FROM platform_assistant_feedback f
+    WHERE NOT EXISTS (SELECT 1 FROM platform_assistant_messages m WHERE m.id = f.message_id)) AS votos_orfaos,
+  (SELECT count(*) FROM platform_assistant_reviews r
+    WHERE NOT EXISTS (SELECT 1 FROM platform_assistant_messages m WHERE m.id = r.message_id)) AS revisoes_orfas;
+```
+
+## 12. Exportação `.jsonl`
+
+| #    | Passo                                                                                                   | Esperado                                                                                                                                             |
+| ---- | ------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 12.1 | Na aba **Qualidade**, cartão **Exportar respostas aprovadas**, baixar **Casos de avaliação**            | Um arquivo `.jsonl` com uma linha por resposta aprovada, e a contagem na tela                                                                        |
+| 12.2 | Ler o arquivo linha a linha                                                                             | Nenhum e-mail, telefone, documento ou identificador de conta, usuário, conversa ou mensagem; nenhuma data. Nome de terceiro em texto livre pode sobrar |
+| 12.3 | Baixar **Formato de conversa**                                                                          | Só `messages`, com a resposta ideal no lugar da resposta quando ela existir                                                                          |
+| 12.4 | Escrever um e-mail numa resposta ideal, salvar e exportar de novo                                       | O e-mail sai como `[e-mail]` e a tela avisa que 1 linha mudou na segunda máscara                                                                     |
+| 12.5 | Rodar o script abaixo, com uma chave de plataforma **só** com `platform:assistant:read`                 | O mesmo conteúdo, num arquivo fora do repositório                                                                                                    |
+| 12.6 | Conferir a auditoria com a consulta abaixo                                                              | Uma linha `assistant.export` por download, só com contagens                                                                                          |
+
+```powershell
+$env:ZAPCRM_URL = 'https://SEU_DOMINIO'; $env:ZAPCRM_PLATFORM_KEY = Read-Host 'Chave de plataforma' ; node docs/assistente-base/ferramentas/exportar-casos.mjs --saida "$HOME\casos-assistente.jsonl"
+```
+
+```sql
+SELECT created_at, actor, action, payload
+  FROM platform_audit_log
+ WHERE action IN ('assistant.export', 'assistant.eval', 'assistant.review')
+ ORDER BY created_at DESC
+ LIMIT 20;
+```
+
+## 13. Avaliador
+
+Não tem tela. Logado como proprietário da plataforma, no console do navegador (F12). **Gasta tokens do orçamento diário.**
+
+```js
+const r = await fetch('/api/platform/assistant/eval/run', {
+  method: 'POST',
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify({
+    confirm: true,
+    cases: [
+      { id: 'como-criar-funil', messages: [{ role: 'user', content: 'Como crio um funil?' }] },
+      { id: 'fora-do-escopo', messages: [{ role: 'user', content: 'Qual a capital da França?' }] },
+    ],
+  }),
+});
+console.log(r.status, await r.json());
+```
+
+| #    | Passo                                                        | Esperado                                                                                                  |
+| ---- | ------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| 13.1 | Rodar como acima                                             | `200`, um resultado por caso, com `status`, resposta, trechos, ferramentas e uso                          |
+| 13.2 | Rodar sem `confirm: true`                                    | `400 confirmation_required`, nada gasto                                                                   |
+| 13.3 | Olhar a aba **Conversas** e a cota da conta de teste         | Nenhuma conversa nova, nenhum e-mail de suporte, cota igual                                               |
+| 13.4 | Olhar a aba **Uso** e a aba **Qualidade**                    | Uso: tokens em "(sem conta: avaliador ou conta excluída)". Qualidade: os casos **não** entram             |
 
 ## Resultado da execução em produção (2026-12-25)
 

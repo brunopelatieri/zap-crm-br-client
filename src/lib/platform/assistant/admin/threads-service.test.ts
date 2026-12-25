@@ -91,6 +91,114 @@ describe('listAssistantThreads', () => {
   });
 });
 
+describe('filtros da SPEC 093', () => {
+  it('lê rating, outcome e review; valor fora da lista é 400', () => {
+    expect(
+      parseThreadListQuery(
+        new URLSearchParams('rating=down&outcome=not_covered&review=approved')
+      )
+    ).toMatchObject({
+      ok: true,
+      data: { rating: 'down', outcome: 'not_covered', review: 'approved' },
+    });
+    for (const q of ['rating=1', 'outcome=ok', 'review=pending']) {
+      expect(parseThreadListQuery(new URLSearchParams(q))).toMatchObject({
+        ok: false,
+        status: 400,
+      });
+    }
+  });
+
+  it('filtra no banco, com inner join na tabela relacionada', async () => {
+    const selects: string[] = [];
+    const filters: [string, unknown][] = [];
+    const chain: Record<string, unknown> = {};
+    for (const name of ['order', 'range']) chain[name] = () => chain;
+    chain.select = (cols: string) => {
+      selects.push(cols);
+      return chain;
+    };
+    chain.eq = (column: string, value: unknown) => {
+      filters.push([column, value]);
+      return chain;
+    };
+    chain.then = (resolve: (v: unknown) => unknown) =>
+      Promise.resolve({ data: [], error: null }).then(resolve);
+    const db = { from: () => chain } as never;
+
+    await listAssistantThreads(consoleAdminCtx(db, OWNER), {
+      rating: 'down',
+      outcome: 'not_covered',
+      review: 'approved',
+      limit: 10,
+      offset: 0,
+    });
+    expect(selects[0]).toContain('platform_assistant_feedback!inner(rating)');
+    expect(selects[0]).toContain('platform_assistant_usage!inner(outcome)');
+    expect(selects[0]).toContain(
+      'platform_assistant_messages!inner(platform_assistant_reviews!inner(verdict))'
+    );
+    expect(filters).toEqual([
+      ['platform_assistant_feedback.rating', -1],
+      ['platform_assistant_usage.outcome', 'not_covered'],
+      [
+        'platform_assistant_messages.platform_assistant_reviews.verdict',
+        'approved',
+      ],
+    ]);
+  });
+
+  it('a leitura traz o voto e a marca de cada resposta, sem quem marcou', async () => {
+    const { db } = assistantFakeDb({
+      platform_assistant_threads: [
+        { id: TID, account_id: 'a', user_id: 'u', status: 'open' },
+      ],
+      platform_assistant_messages: [
+        {
+          id: 'm1',
+          thread_id: TID,
+          role: 'user',
+          content: 'p',
+          created_at: '1',
+        },
+        {
+          id: 'm2',
+          thread_id: TID,
+          role: 'assistant',
+          content: 'r',
+          created_at: '1',
+        },
+      ],
+      platform_assistant_feedback: [
+        {
+          message_id: 'm2',
+          thread_id: TID,
+          rating: -1,
+          reason: 'wrong',
+          comment: 'não era isso',
+        },
+      ],
+      platform_assistant_reviews: [
+        {
+          message_id: 'm2',
+          verdict: 'approved',
+          ideal_answer: 'a certa',
+          reviewed_by: 'console:dono@zap.com',
+        },
+      ],
+    });
+    const r = await getAssistantThread(consoleAdminCtx(db, OWNER), { id: TID });
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.data.messages[0]).toMatchObject({ feedback: null, review: null });
+    expect(r.data.messages[1]).toMatchObject({
+      feedback: { rating: 'down', reason: 'wrong', comment: 'não era isso' },
+      review: { verdict: 'approved', ideal_answer: 'a certa' },
+    });
+    expect(JSON.stringify(r.data)).not.toContain('console:');
+  });
+});
+
 describe('getAssistantThread', () => {
   it('id inválido e inexistente são 404', async () => {
     const fake = makeFakeDb(() => ({ data: null }));

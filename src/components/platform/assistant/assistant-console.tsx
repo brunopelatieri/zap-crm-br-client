@@ -17,22 +17,25 @@ import type { PlanOption } from './audience-picker';
 import { ConfigTab } from './config-tab';
 import { KnowledgeTab } from './knowledge-tab';
 import { PromptTab } from './prompt-tab';
+import { QualityTab } from './quality-tab';
 import { EscalationsCard } from './escalations-card';
 import { ThreadsTab } from './threads-tab';
 import { ToolsTab } from './tools-tab';
 import { UsageTab } from './usage-tab';
 
-type Tab = 'config' | 'prompt' | 'knowledge' | 'tools' | 'threads' | 'usage';
+type Tab =
+  'config' | 'prompt' | 'knowledge' | 'tools' | 'threads' | 'quality' | 'usage';
 const TABS: Tab[] = [
   'config',
   'prompt',
   'knowledge',
   'tools',
   'threads',
+  'quality',
   'usage',
 ];
 
-/** Console `/admin/assistant` (SPEC 091 §5.3): seis abas sobre o mesmo estado mascarado. */
+/** Console `/admin/assistant` (SPEC 091 §5.3, 093): sete abas sobre o mesmo estado mascarado. */
 export function AssistantConsole() {
   const t = useTranslations('Platform.assistant');
   const errorText = useAssistantError();
@@ -128,6 +131,9 @@ export function AssistantConsole() {
         <TabsContent value="threads" className="space-y-4 pt-2">
           <EscalationsCard />
           <ThreadsTab />
+        </TabsContent>
+        <TabsContent value="quality" className="pt-2">
+          <QualityTab />
         </TabsContent>
         <TabsContent value="usage" className="pt-2">
           <UsageTab />

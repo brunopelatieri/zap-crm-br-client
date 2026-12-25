@@ -64,6 +64,23 @@ const ROUTES: RouteCase[] = [
     ctx: idParams,
   },
   { label: '/usage', load: () => import('./usage/route'), method: 'GET' },
+  { label: '/quality', load: () => import('./quality/route'), method: 'GET' },
+  {
+    label: '/quality/export',
+    load: () => import('./quality/export/route'),
+    method: 'GET',
+  },
+  {
+    label: '/threads/[id]/messages/[messageId]/review',
+    load: () => import('./threads/[id]/messages/[messageId]/review/route'),
+    method: 'PUT',
+    ctx: { params: Promise.resolve({ id: UUID, messageId: UUID }) },
+  },
+  {
+    label: '/eval/run',
+    load: () => import('./eval/run/route'),
+    method: 'POST',
+  },
   {
     label: '/escalations',
     load: () => import('./escalations/route'),
