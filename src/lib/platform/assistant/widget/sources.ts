@@ -10,6 +10,8 @@
 // Puro: sem React, sem rede.
 // ============================================================
 
+import { parseAssistantSources } from '../citations';
+
 export interface WidgetSource {
   /** Número citado no texto; `null` no formato antigo. */
   n: number | null;
@@ -18,28 +20,14 @@ export interface WidgetSource {
   documentId: string | null;
 }
 
-const isNumber = (v: unknown): v is number =>
-  typeof v === 'number' && Number.isInteger(v) && v > 0 && v < 100;
-
+/** A leitura é a do servidor (`citations.ts`); aqui só a forma da tela. */
 export function parseSources(raw: unknown): WidgetSource[] {
-  if (!Array.isArray(raw)) return [];
-  const out: WidgetSource[] = [];
-  for (const item of raw) {
-    if (!item || typeof item !== 'object') continue;
-    const s = item as Record<string, unknown>;
-    const title = typeof s.title === 'string' ? s.title.trim() : '';
-    if (!title) continue;
-    out.push({
-      n: isNumber(s.n) ? s.n : null,
-      title,
-      section:
-        typeof s.section === 'string' && s.section.trim()
-          ? s.section.trim()
-          : null,
-      documentId: typeof s.document_id === 'string' ? s.document_id : null,
-    });
-  }
-  return out;
+  return parseAssistantSources(raw).map((s) => ({
+    n: s.n ?? null,
+    title: s.title,
+    section: s.section ?? null,
+    documentId: s.document_id ?? null,
+  }));
 }
 
 /**
@@ -120,7 +108,7 @@ export function citationFromHref(href: unknown): number | null {
     return null;
   }
   const n = Number(href.slice(CITATION_HREF_PREFIX.length));
-  return isNumber(n) ? n : null;
+  return Number.isInteger(n) && n > 0 ? n : null;
 }
 
 /** Para copiar: tira os `[n]` que só fazem sentido com o rodapé. */

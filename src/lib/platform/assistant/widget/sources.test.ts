@@ -48,9 +48,9 @@ describe('parseSources', () => {
     expect(parseSources(undefined)).toEqual([]);
   });
 
-  it('número inválido vira formato antigo', () => {
-    for (const n of [0, -1, 1.5, '1', 1000]) {
-      expect(parseSources([{ n, title: 'x' }])[0].n).toBeNull();
+  it('fonte com número inválido é descartada, como no servidor', () => {
+    for (const n of [0, -1, 1.5, '1']) {
+      expect(parseSources([{ n, title: 'x' }])).toEqual([]);
     }
   });
 });

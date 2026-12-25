@@ -20,12 +20,13 @@ function stripInline(text: string): string {
     text
       // Imagem: descartada, como na tela.
       .replace(/!\[[^\]]*\]\([^)]*\)/g, '')
-      // Link: "texto (endereço)"; só o endereço quando são iguais.
+      // Link: "texto (endereço)"; só o endereço quando são iguais. O que a
+      // tela não mostra como link (não é `http(s)`) fica só com o texto.
       .replace(
         /\[((?:\\.|[^\]\\])*)\]\(\s*<?([^)\s>]+)>?(?:\s+"[^"]*")?\s*\)/g,
         (_m, label: string, url: string) => {
-          const plain = url.replace(/^mailto:/, '');
-          return label === url || label === plain ? plain : `${label} (${url})`;
+          if (!/^https?:\/\//i.test(url)) return label;
+          return label === url ? url : `${label} (${url})`;
         }
       )
       .replace(/<((?:https?:\/\/|mailto:)[^>\s]+)>/g, '$1')

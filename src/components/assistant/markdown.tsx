@@ -44,6 +44,12 @@ function withoutNode<P extends { node?: unknown }>(props: P) {
   return rest;
 }
 
+/**
+ * Só endereço `http(s)` absoluto vira link: a trava do servidor não vê
+ * `mailto:`, `tel:` nem caminho relativo (SPEC 093 §5.12).
+ */
+const ABSOLUTE_HTTP = /^https?:\/\//i;
+
 const PARAGRAPH = 'my-1.5 whitespace-pre-line first:mt-0 last:mb-0';
 
 export function AssistantMarkdown({
@@ -88,6 +94,7 @@ export function AssistantMarkdown({
             <>{children}</>
           );
         }
+        if (!href || !ABSOLUTE_HTTP.test(href)) return <>{children}</>;
         return (
           <a
             href={href}

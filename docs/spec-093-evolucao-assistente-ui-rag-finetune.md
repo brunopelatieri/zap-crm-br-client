@@ -463,14 +463,19 @@ O que o código faz diferente do texto acima, e por quê.
 
 **F2, metade de interface (2026-12-25).**
 
-11. **A lógica do widget ficou em `src/lib/platform/assistant/widget/`** (estado da conversa, fontes e citações, texto simples), com teste; a leitura do stream é `streamAssistantMessage`, em `use-assistant.ts`, sobre o analisador de `stream-protocol.ts`. `runtime.tsx` só traduz o estado para o `assistant-ui`.
-12. **O painel pede `Accept: text/event-stream` sempre** e decide pelo `Content-Type` da resposta: o JSON vira um `done`, pelo mesmo caminho.
-13. **Copiar é botão do projeto, não `ActionBarPrimitive.Copy`**: a primitiva copiaria o Markdown cru e os `[n]`. **A lista de conversas também é do projeto**, sobre as rotas de fios, sem o adaptador de lista do pacote (experimental).
-14. **"Parar" (E-6) congela o desenho.** Quando o turno termina, se o congelado é o começo do texto gravado, aparece **Ver resposta completa**; se o servidor o trocou, o gravado vale na hora (E-5). O envio fica bloqueado até o turno terminar, para não haver dois turnos no mesmo fio.
-15. **"Tentar de novo" só em `generic`, `provider_failed`, `unavailable` e `rate_limited`**; nos demais o texto volta ao campo. Stream que acaba sem `done` nem `error` é um código só do widget (`connection_lost`): o turno pode ter sido gravado, então o botão é **Recarregar conversa** (em conversa nova, abre a lista).
-16. **Markdown:** título vira parágrafo comum (sem se colar ao texto vizinho), bloco de código vira código em linha, e tabela fica como texto porque não há `remark-gfm`.
-17. **O painel novo fica montado depois da primeira abertura** (fechar não perde a resposta) e, se o pedaço sob demanda não carregar, abre o painel atual. No celular ocupa a largura toda; o painel atual não mudou.
-18. **O console (aba Conversas) ainda não usa o renderizador de Markdown** (§5.5): fica para depois, fora desta metade.
+21. **A lógica do widget ficou em `src/lib/platform/assistant/widget/`** (estado da conversa, fontes e citações, texto simples), com teste; a leitura do stream é `streamAssistantMessage`, em `use-assistant.ts`, sobre o analisador de `stream-protocol.ts`. `runtime.tsx` só traduz o estado para o `assistant-ui`.
+22. **O painel pede `Accept: text/event-stream` sempre** e decide pelo `Content-Type` da resposta: o JSON vira um `done`, pelo mesmo caminho.
+23. **Copiar é botão do projeto, não `ActionBarPrimitive.Copy`**: a primitiva copiaria o Markdown cru e os `[n]`. **A lista de conversas também é do projeto**, sobre as rotas de fios, sem o adaptador de lista do pacote (experimental).
+24. **"Parar" (E-6) congela o desenho.** Quando o turno termina, se o congelado é o começo do texto gravado, aparece **Ver resposta completa**; se o servidor o trocou, o gravado vale na hora (E-5). O envio fica bloqueado até o turno terminar, para não haver dois turnos no mesmo fio.
+25. **"Tentar de novo" só em `generic`, `provider_failed`, `unavailable` e `rate_limited`**; nos demais o texto volta ao campo. Stream que acaba sem `done` nem `error` é um código só do widget (`connection_lost`): o turno pode ter sido gravado, então o botão é **Recarregar conversa** (em conversa nova, abre a lista).
+26. **Markdown:** título vira parágrafo comum (sem se colar ao texto vizinho), bloco de código vira código em linha, e tabela fica como texto porque não há `remark-gfm`.
+27. **O painel novo fica montado depois da primeira abertura** (fechar não perde a resposta) e, se o pedaço sob demanda não carregar, abre o painel atual. No celular ocupa a largura toda; o painel atual não mudou.
+28. **O console (aba Conversas) ainda não usa o renderizador de Markdown** (§5.5): fica para depois, fora desta metade.
+29. **Só `http(s)` absoluto vira link**; o resto (`mailto:`, `tel:`, caminho relativo) aparece como texto, porque a trava do servidor não vê esses endereços (item 19). Copiar segue a tela.
+30. **Na confirmação de apagar, o foco nasce em Cancelar**, para um Enter a mais não apagar.
+31. **A tela foi conferida com a API simulada** (página temporária, fora do repositório): o worktree não tem as variáveis de ambiente, e o roteiro com o servidor real fica no roteiro manual.
+
+
 ---
 
 ## 6. Segurança e LGPD

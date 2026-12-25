@@ -137,6 +137,15 @@ describe('painel novo: Markdown restrito', () => {
     expect(html).not.toContain('javascript:');
   });
 
+  it('só `http(s)` absoluto vira link; o resto é texto', () => {
+    const html = render(
+      '[a](mailto:x@y.com) [b](tel:+5511) [c](/settings) [d](//evil.example)',
+      []
+    );
+    expect(html).not.toContain('<a ');
+    expect(html).toContain('a b c d');
+  });
+
   it('não mostra o atributo `node` do react-markdown', () => {
     expect(render('- **a**', [])).not.toContain('node=');
   });

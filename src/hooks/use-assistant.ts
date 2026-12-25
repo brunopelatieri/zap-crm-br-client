@@ -6,6 +6,7 @@
 // navegador só manda a pergunta e o id do fio.
 // ============================================================
 
+import type { AssistantSource } from '@/lib/platform/assistant/citations';
 import type { AssistantFeatures } from '@/lib/platform/assistant/features';
 import {
   ASSISTANT_STREAM_CONTENT_TYPE,
@@ -23,9 +24,7 @@ export interface AssistantAvailability {
   features?: Partial<AssistantFeatures>;
 }
 
-export interface AssistantSource {
-  title: string;
-}
+export type { AssistantSource };
 
 export interface AssistantMessageView {
   id: string;
