@@ -41,7 +41,8 @@ export interface IngestResult {
 }
 
 export interface RetrieveOptions {
-  /** Excerpts to return (default `KNOWLEDGE_TOP_K`). */
+  /** Excerpts to return (default: the backend's `topK`, or
+   *  `KNOWLEDGE_TOP_K`). */
   k?: number;
   /** Cosine-distance ceiling for the semantic half (default
    *  `KNOWLEDGE_MAX_DISTANCE`). */
@@ -114,6 +115,8 @@ export interface KnowledgeBackend<SearchOpts extends RetrieveOptions> {
   chunkScopeColumns(): Record<string, unknown>;
   /** Argumentos de escopo da RPC (conta: `{ p_account_id }`), na frente dos demais. */
   rpcScopeArgs(opts: SearchOpts): Record<string, unknown>;
+  /** Trechos de uma busca que não pede `k`. Ausente (conta) = `KNOWLEDGE_TOP_K`. */
+  topK?: number;
 }
 
 // Linhas por INSERT: um vetor de 1536 floats pesa ~15 KB em texto, e um
@@ -261,7 +264,7 @@ async function searchWith<O extends RetrieveOptions>(
   queryText: string,
   opts: O
 ): Promise<KnowledgeSearch> {
-  const k = opts.k ?? KNOWLEDGE_TOP_K;
+  const k = opts.k ?? backend.topK ?? KNOWLEDGE_TOP_K;
   const empty: KnowledgeSearch = {
     hits: [],
     searchFailed: false,

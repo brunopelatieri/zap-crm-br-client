@@ -397,7 +397,9 @@ describe('searchPlatformKnowledge', () => {
     });
     expect(search.mock.calls[0][2]).toMatchObject({ planCode: 'pro' });
     await searchPlatformKnowledge(ctx, { query: 'como conectar' });
-    expect(search.mock.calls[1][2]).toMatchObject({ planCode: null, k: 5 });
+    expect(search.mock.calls[1][2]).toMatchObject({ planCode: null });
+    // Sem `k`, quem decide é a store: o mesmo número que o assistente usa.
+    expect(search.mock.calls[1][2].k).toBeUndefined();
     await searchPlatformKnowledge(ctx, { query: 'como conectar', k: 20 });
     expect(search.mock.calls[2][2]).toMatchObject({ k: 20 });
   });

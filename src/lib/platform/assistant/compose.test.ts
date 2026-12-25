@@ -90,7 +90,8 @@ describe('composePlatformTurn', () => {
     expect(search).toHaveBeenCalledWith(
       'Como conecto o canal?',
       { embeddingsTarget: null },
-      expect.objectContaining({ planCode: 'pro' })
+      // Sem `k`: o número de trechos é o da store da plataforma.
+      { planCode: 'pro' }
     );
   });
 

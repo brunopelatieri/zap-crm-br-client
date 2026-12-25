@@ -10,7 +10,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { chunkText } from '@/lib/ai/chunk';
-import { KNOWLEDGE_TOP_K } from '@/lib/ai/defaults';
+import { PLATFORM_KNOWLEDGE_TOP_K } from '@/lib/ai/platform-store';
 import { buildLexicalQuery } from '@/lib/ai/query';
 import { composePlatformTurn } from '@/lib/platform/assistant/compose';
 
@@ -86,7 +86,7 @@ export function carregarTrechos() {
 }
 
 /** Busca só por palavras (BM25) com os termos que o produto extrairia da consulta. */
-export function buscar(consulta, k = KNOWLEDGE_TOP_K) {
+export function buscar(consulta, k = PLATFORM_KNOWLEDGE_TOP_K) {
   const { trechos, df, media } = carregarTrechos();
   const q = [
     ...new Set(
@@ -124,7 +124,7 @@ export function buscar(consulta, k = KNOWLEDGE_TOP_K) {
 export const storeLexica = {
   async search(query, _alvo, opts) {
     return {
-      hits: buscar(query, opts?.k ?? KNOWLEDGE_TOP_K),
+      hits: buscar(query, opts?.k ?? PLATFORM_KNOWLEDGE_TOP_K),
       searchFailed: false,
     };
   },
@@ -136,6 +136,7 @@ export async function montarTurno({
   contexto,
   promptDono,
   comFerramentas,
+  store = storeLexica,
 }) {
   return composePlatformTurn({
     messages: mensagens,
@@ -145,7 +146,7 @@ export async function montarTurno({
       locale: contexto?.idioma ?? 'pt-BR',
     },
     ownerPrompt: promptDono,
-    store: storeLexica,
+    store,
     embeddingsTarget: null,
     toolsEnabled: comFerramentas,
   });
