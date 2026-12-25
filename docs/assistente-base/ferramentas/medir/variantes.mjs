@@ -163,5 +163,9 @@ export const VARIANTES = {
   'r4-titulo-2x-secao-4x': { ...BASE, colunas: porCampo('C', 'B') },
   'r4-titulo-4x-secao-10x': { ...BASE, colunas: porCampo('B', 'A') },
   'r5-perguntas': { ...BASE, colunas: COM_PERGUNTAS, perguntas: true },
+  // R-6: os 15 candidatos que `reordenar.mjs` manda ao modelo.
+  'r6-candidatos': { ...BASE, k: 15, soDiagnostico: true },
+  // R-7: a consulta reescrita por `reordenar.mjs`, nas conversas com histórico.
+  'r7-reescrita': { ...BASE, reescrita: true },
   'em-20': { ...BASE, k: 20, soDiagnostico: true },
 };

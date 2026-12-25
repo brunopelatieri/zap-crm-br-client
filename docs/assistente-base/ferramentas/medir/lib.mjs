@@ -136,6 +136,7 @@ export async function montarTurno({
   contexto,
   promptDono,
   comFerramentas,
+  store = storeLexica,
 }) {
   return composePlatformTurn({
     messages: mensagens,
@@ -145,7 +146,7 @@ export async function montarTurno({
       locale: contexto?.idioma ?? 'pt-BR',
     },
     ownerPrompt: promptDono,
-    store: storeLexica,
+    store,
     embeddingsTarget: null,
     toolsEnabled: comFerramentas,
   });

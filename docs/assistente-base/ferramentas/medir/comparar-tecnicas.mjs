@@ -27,6 +27,7 @@ import {
 import { RAIZ_BASE } from './lib.mjs';
 import {
   ARQUIVO_PERGUNTAS,
+  ARQUIVO_REESCRITAS,
   ARQUIVO_VETORES,
   lerLinhas,
 } from './preparar-vetores.mjs';
@@ -298,6 +299,9 @@ async function main() {
   const perguntas = pasta
     ? lerLinhas(path.join(pasta, ARQUIVO_PERGUNTAS))
     : new Map();
+  const reescritas = pasta
+    ? lerLinhas(path.join(pasta, ARQUIVO_REESCRITAS))
+    : new Map();
   const nomes = (
     valor('--variantes') ?? Object.keys(VARIANTES).join(',')
   ).split(',');
@@ -316,6 +320,10 @@ async function main() {
       : 0;
     if (sem > 0) {
       console.log(`${nome}: pulada, faltam perguntas de ${sem} fatias`);
+      continue;
+    }
+    if (v.reescrita && reescritas.size === 0) {
+      console.log(`${nome}: pulada, rode reordenar.mjs antes`);
       continue;
     }
     prontas.set(nome, fatias);
@@ -342,7 +350,12 @@ async function main() {
             v.colunas,
             vetores,
             v.perguntas ? perguntas : null,
-            casos
+            v.reescrita
+              ? casos.map((c) => ({
+                  ...c,
+                  consulta: reescritas.get(chaveDe(c))?.consulta ?? c.consulta,
+                }))
+              : casos
           ) + sqlDaBusca(nome, v);
         for (const linha of (await psql(banco, sql)).split('\n')) {
           if (!linha.startsWith('{')) continue;

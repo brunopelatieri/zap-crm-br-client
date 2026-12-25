@@ -32,6 +32,8 @@ import { VARIANTES, fatiarBase, hash } from './variantes.mjs';
 
 export const ARQUIVO_VETORES = 'vetores.jsonl';
 export const ARQUIVO_PERGUNTAS = 'perguntas.jsonl';
+/** Gravado por `reordenar.mjs` (R-7). */
+export const ARQUIVO_REESCRITAS = 'reescritas.jsonl';
 
 /** Só o trecho entra: nenhum caso de avaliação, para não medir a própria cola. */
 const INSTRUCAO = [
@@ -54,6 +56,11 @@ export function lerLinhas(arquivo) {
     }
   }
   return mapa;
+}
+
+export function linhaDoVetor(id, vetor) {
+  const v = Buffer.from(Float32Array.from(vetor).buffer);
+  return `${JSON.stringify({ id, v: v.toString('base64') })}\n`;
 }
 
 async function gerarPerguntas(chave, modelo, texto) {
@@ -144,12 +151,7 @@ async function main() {
     );
     appendFileSync(
       arqVetores,
-      lote
-        .map(([id], n) => {
-          const v = Buffer.from(Float32Array.from(vetores[n]).buffer);
-          return `${JSON.stringify({ id, v: v.toString('base64') })}\n`;
-        })
-        .join('')
+      lote.map(([id], n) => linhaDoVetor(id, vetores[n])).join('')
     );
     console.log(`vetores: ${Math.min(i + 96, faltam.length)}/${faltam.length}`);
   }

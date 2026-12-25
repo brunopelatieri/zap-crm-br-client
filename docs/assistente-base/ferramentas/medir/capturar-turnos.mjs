@@ -22,8 +22,13 @@
 //   --paralelo N           padrão 4
 //   --diagnosticos todos   padrão nenhum (como está em produção)
 //
+//   --busca ARQUIVO        `comparacao.json` de comparar-tecnicas.mjs: os trechos do
+//                          prompt vêm da réplica da busca real, não da por palavras
+//
 // Variantes: `vazio` (produção hoje, sem prompt no console), `prompt` (com o
-// prompt medido), e as mesmas duas com o REFORÇO abaixo no roteiro fixo.
+// prompt medido), e as mesmas duas com o REFORÇO abaixo no roteiro fixo. Só com
+// `--busca`: `trechos-5` e `trechos-10` (SPEC 093 F4), com o prompt medido e o
+// resultado das variantes `base` e `r3-k10` da réplica.
 import { appendFileSync, existsSync, mkdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 
@@ -43,6 +48,7 @@ import { buildPlatformTools } from '@/lib/platform/assistant/tools';
 import { todosOsCasos } from './casos.mjs';
 import { CONTA_PADRAO } from './conta-padrao.mjs';
 import { RAIZ_BASE, buscar, montarTurno } from './lib.mjs';
+import { lerReplica } from './replica.mjs';
 
 /**
  * Candidato ao roteiro fixo (`compose.ts`). Medido em 2026-12-25 e NÃO
@@ -58,6 +64,8 @@ const VARIANTES = {
   prompt: { prompt: true, reforco: false },
   'vazio-reforco': { prompt: false, reforco: true },
   'prompt-reforco': { prompt: true, reforco: true },
+  'trechos-5': { prompt: true, reforco: false, replica: 'base' },
+  'trechos-10': { prompt: true, reforco: false, replica: 'r3-k10' },
 };
 
 const arg = (nome, padrao = null) => {
@@ -74,7 +82,13 @@ if (!saida || !chave) {
   process.exit(1);
 }
 const modelo = arg('modelo', 'deepseek/deepseek-v4.1-flash');
-const variantes = arg('variantes', Object.keys(VARIANTES).join(',')).split(',');
+const replica = arg('busca') ? lerReplica(arg('busca')) : null;
+const variantes = arg(
+  'variantes',
+  Object.keys(VARIANTES)
+    .filter((v) => !!VARIANTES[v].replica === !!replica)
+    .join(',')
+).split(',');
 const repeticoes = Number(arg('repeticoes', '2'));
 const paralelo = Number(arg('paralelo', '4'));
 const ids = arg('ids')?.split(',');
@@ -90,6 +104,10 @@ const promptDono = readFileSync(
 const desconhecida = variantes.find((v) => !VARIANTES[v]);
 if (desconhecida) {
   console.error(`Variante desconhecida: ${desconhecida}`);
+  process.exit(1);
+}
+if (!replica && variantes.some((v) => VARIANTES[v].replica)) {
+  console.error('As variantes trechos-* precisam de --busca.');
   process.exit(1);
 }
 
@@ -141,6 +159,9 @@ async function turno(caso, variante) {
     contexto: caso.contexto,
     promptDono: v.prompt ? promptDono : null,
     comFerramentas: true,
+    ...(v.replica
+      ? { store: replica.store(v.replica, `${caso.conjunto}:${caso.id}`) }
+      : {}),
   });
   const reforcar = (s) =>
     v.reforco
