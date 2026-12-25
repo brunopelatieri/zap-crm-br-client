@@ -1129,7 +1129,18 @@ No topo da página há o título **Assistente Virtual** e um selo de estado: **L
 | **Testar provedor**                                  | Valida a chave (guardada ou digitada) e, no OpenRouter, faz uma geração mínima com o modelo. **Gasta alguns tokens** da chave da plataforma                                                                                                                                                             |
 | **Reindexar todos os documentos**                    | Aparece depois de trocar provedor ou chave de embeddings: os trechos já indexados continuam só por palavras até reindexar                                                                                                                                                                               |
 | **Assistente ligado** (interruptor)                  | Só liga se provedor, modelo e chave já estiverem salvos ("Salve antes o provedor, o modelo e a chave"). Desligado = o botão some de todas as contas e as rotas do widget respondem 404                                                                                                                  |
-| **Recursos** (interruptores)                         | Grava no clique, vale para todas as contas, sem deploy. Só aparecem os recursos já implementados. Hoje, **Resposta em stream**: a rota responde em pedaços só para quem pede o stream e só com o OpenRouter; o widget atual não pede, então o cliente não vê diferença. Nasce desligado                 |
+| **Recursos** (sete interruptores) | Cada um grava no clique e vale para todas as contas, sem deploy. Todos nascem desligados. Hoje só **Resposta em stream** tem efeito (a rota responde em pedaços só para quem pede o stream e só com o OpenRouter; o widget atual não pede). Os outros seis estão na tabela abaixo |
+
+**Recursos sem efeito ainda.** O interruptor grava, a tela mostra a marca "Sem efeito ainda" e nada muda. **Se ficar ligado, passa a valer sozinho quando a fase for publicada**, para todas as contas.
+
+| Interruptor               | O que vai fazer                                   | Fase | Antes de ligar em produção            |
+| ------------------------- | ------------------------------------------------- | ---- | ------------------------------------- |
+| Painel novo do assistente | Troca o painel, com lista de conversas e copiar   | F2   | conta piloto                          |
+| Resposta formatada        | Negrito, itálico, listas, código e links          | F2   | junto com o painel novo               |
+| Citações numeradas        | Número que aponta para o guia e a seção           | F2   | junto com o painel novo               |
+| Voto nas respostas        | 👍 ou 👎 em cada resposta                         | F3   | aviso de privacidade publicado (PD-3) |
+| Contexto da tela          | Envia a tela atual em códigos e contagens         | F5   | revisão de segurança (F7)             |
+| Botões de ação            | Botões que abrem tela ou formulário preenchido    | F5   | revisão de segurança (F7)             |
 
 Duas armadilhas desta aba:
 

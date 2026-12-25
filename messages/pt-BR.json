@@ -5038,13 +5038,39 @@
         "turnedOn": "Assistente ligado.",
         "turnedOff": "Assistente desligado.",
         "featuresTitle": "Recursos",
-        "featuresHint": "Cada interruptor grava no clique e vale para todas as contas, sem deploy.",
+        "featuresHint": "Cada interruptor grava no clique e vale para todas as contas, sem deploy. Os marcados como “sem efeito ainda” gravam, mas não mudam nada hoje; se ficarem ligados, passam a valer sozinhos quando a fase for publicada.",
         "featureOn": "Recurso ligado.",
         "featureOff": "Recurso desligado.",
+        "featureOnPending": "Gravado. Só terá efeito quando a {phase} for publicada.",
+        "featurePending": "Sem efeito ainda · chega na {phase}",
         "features": {
           "streaming": {
             "label": "Resposta em stream",
             "hint": "A rota passa a responder em pedaços, só para quem pede o stream e só com o OpenRouter como provedor. O painel atual do assistente não pede, então nada muda para o cliente."
+          },
+          "ui_v2": {
+            "label": "Painel novo do assistente",
+            "hint": "Troca o painel atual do assistente pelo novo, com lista de conversas, copiar a resposta e indicação do que ele está fazendo."
+          },
+          "markdown": {
+            "label": "Resposta formatada",
+            "hint": "A resposta pode usar negrito, itálico, listas, código e links, em vez de texto puro. Ligue junto com o painel novo."
+          },
+          "citations": {
+            "label": "Citações numeradas",
+            "hint": "A resposta marca cada afirmação com um número que aponta para o guia e a seção usados. Ligue junto com o painel novo."
+          },
+          "feedback": {
+            "label": "Voto nas respostas",
+            "hint": "Quem usa vota 👍 ou 👎 em cada resposta, com motivo opcional. Ligue só depois que o aviso de privacidade falar disso."
+          },
+          "screen_context": {
+            "label": "Contexto da tela",
+            "hint": "O assistente recebe a tela atual em códigos e contagens fixos, nunca nome, telefone nem mensagem. Em produção, ligue só depois da revisão de segurança (F7)."
+          },
+          "actions": {
+            "label": "Botões de ação",
+            "hint": "O assistente oferece botões que abrem uma tela ou um formulário preenchido; nada é salvo sem a pessoa. Em produção, ligue só depois da revisão de segurança (F7)."
           }
         }
       },

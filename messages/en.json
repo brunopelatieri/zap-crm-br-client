@@ -5038,13 +5038,39 @@
         "turnedOn": "Assistant turned on.",
         "turnedOff": "Assistant turned off.",
         "featuresTitle": "Features",
-        "featuresHint": "Each switch is saved as soon as you click it and applies to all accounts, without a deploy.",
+        "featuresHint": "Each switch is saved as soon as you click it and applies to all accounts, without a deploy. The ones marked “no effect yet” are saved but change nothing today; if left on, they start working by themselves when that phase is published.",
         "featureOn": "Feature turned on.",
         "featureOff": "Feature turned off.",
+        "featureOnPending": "Saved. It only takes effect when {phase} is published.",
+        "featurePending": "No effect yet · arrives in {phase}",
         "features": {
           "streaming": {
             "label": "Streamed answers",
             "hint": "The route answers piece by piece, only to requests that ask for a stream and only with OpenRouter as the provider. The current assistant panel does not ask for it, so nothing changes for customers."
+          },
+          "ui_v2": {
+            "label": "New assistant panel",
+            "hint": "Replaces the current assistant panel with the new one, with a list of conversations, copy answer and an indication of what it is doing."
+          },
+          "markdown": {
+            "label": "Formatted answers",
+            "hint": "Answers may use bold, italics, lists, code and links instead of plain text. Turn it on together with the new panel."
+          },
+          "citations": {
+            "label": "Numbered citations",
+            "hint": "The answer marks each statement with a number that points to the guide and section used. Turn it on together with the new panel."
+          },
+          "feedback": {
+            "label": "Answer voting",
+            "hint": "Users vote 👍 or 👎 on each answer, with an optional reason. Turn it on only after the privacy notice covers it."
+          },
+          "screen_context": {
+            "label": "Screen context",
+            "hint": "The assistant receives the current screen as fixed codes and counts, never names, phones or messages. In production, turn it on only after the security review (F7)."
+          },
+          "actions": {
+            "label": "Action buttons",
+            "hint": "The assistant offers buttons that open a screen or a pre-filled form; nothing is saved without the user. In production, turn it on only after the security review (F7)."
           }
         }
       },

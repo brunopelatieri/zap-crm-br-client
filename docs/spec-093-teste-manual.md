@@ -16,9 +16,21 @@ Nada aqui muda o que o cliente vê: o widget atual não pede stream, e toda chav
 
 Não reaplicar a 115 nem a 117 depois da 128: elas recriariam a versão antiga da RPC de gravação.
 
-## 2. Ligar e desligar a chave `streaming`
+## 2. Ligar e desligar as chaves de recurso
 
-No console, em `/admin/assistant`, aba **Configuração**, bloco **Recursos**: clique no interruptor **Resposta em stream**. Grava no clique, sem **Salvar**. Recarregue a página e confira que a posição se manteve.
+No console, em `/admin/assistant`, aba **Configuração**, bloco **Recursos**: há um interruptor por chave. Cada um grava no clique, sem **Salvar**.
+
+| Interruptor                  | Chave            | Tem efeito hoje |
+| ---------------------------- | ---------------- | --------------- |
+| Resposta em stream           | `streaming`      | sim             |
+| Painel novo do assistente    | `ui_v2`          | não, F2         |
+| Resposta formatada           | `markdown`       | não, F2         |
+| Citações numeradas           | `citations`      | não, F2         |
+| Voto nas respostas           | `feedback`       | não, F3         |
+| Contexto da tela             | `screen_context` | não, F5         |
+| Botões de ação               | `actions`        | não, F5         |
+
+Para este roteiro, ligue só **Resposta em stream**, recarregue a página e confira que a posição se manteve. As outras seis mostram a marca "Sem efeito ainda". Se alguma ficar ligada, ela passa a valer sozinha quando a fase for publicada.
 
 Alternativa pela API de plataforma, com uma chave que tenha o escopo `platform:assistant:config`:
 

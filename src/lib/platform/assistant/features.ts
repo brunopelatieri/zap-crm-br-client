@@ -22,15 +22,29 @@ export const ASSISTANT_FEATURES = [
 export type AssistantFeature = (typeof ASSISTANT_FEATURES)[number];
 export type AssistantFeatures = Record<AssistantFeature, boolean>;
 
+/** Fase da SPEC 093 (§7) em que cada chave passa a valer. */
+export const ASSISTANT_FEATURE_PHASE: Record<
+  AssistantFeature,
+  'F1' | 'F2' | 'F3' | 'F5'
+> = {
+  streaming: 'F1',
+  ui_v2: 'F2',
+  markdown: 'F2',
+  citations: 'F2',
+  feedback: 'F3',
+  screen_context: 'F5',
+  actions: 'F5',
+};
+
 /**
- * Chaves que já têm efeito no código. O console só mostra estas: um
- * interruptor sem efeito enganaria. A fase que implementar uma chave a
- * acrescenta aqui, com `Platform.assistant.config.features.<chave>` nos dois
- * dicionários.
+ * Chaves que já têm efeito no código. O console mostra as sete e marca as de
+ * fora desta lista como sem efeito. A fase que implementar uma chave a
+ * acrescenta aqui e revê o texto dela em
+ * `Platform.assistant.config.features.<chave>`.
  */
-export const IMPLEMENTED_ASSISTANT_FEATURES = [
+export const IMPLEMENTED_ASSISTANT_FEATURES: readonly AssistantFeature[] = [
   'streaming',
-] as const satisfies readonly AssistantFeature[];
+];
 
 function isFeature(key: string): key is AssistantFeature {
   return (ASSISTANT_FEATURES as readonly string[]).includes(key);

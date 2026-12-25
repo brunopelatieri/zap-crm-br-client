@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { AlertTriangle, CheckCircle2, Loader2 } from 'lucide-react';
 
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
@@ -18,6 +19,8 @@ import {
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
 import {
+  ASSISTANT_FEATURE_PHASE,
+  ASSISTANT_FEATURES,
   IMPLEMENTED_ASSISTANT_FEATURES,
   type AssistantFeature,
   type AssistantFeatures,
@@ -102,7 +105,14 @@ export function ConfigTab({
       return;
     }
     onState(res.data.state);
-    toast.success(t(on ? 'featureOn' : 'featureOff'));
+    if (!on) toast.success(t('featureOff'));
+    else if (IMPLEMENTED_ASSISTANT_FEATURES.includes(key)) {
+      toast.success(t('featureOn'));
+    } else {
+      toast.success(
+        t('featureOnPending', { phase: ASSISTANT_FEATURE_PHASE[key] })
+      );
+    }
   }
 
   async function handleSave() {
@@ -384,27 +394,46 @@ export function ConfigTab({
           <p className="text-muted-foreground text-xs">{t('featuresHint')}</p>
         </CardHeader>
         <CardContent className="space-y-4">
-          {IMPLEMENTED_ASSISTANT_FEATURES.map((key) => (
-            <div key={key} className="flex items-center justify-between gap-4">
-              <div>
-                <p
-                  id={`assistant-feature-${key}`}
-                  className="text-foreground text-sm font-medium"
-                >
-                  {t(`features.${key}.label`)}
-                </p>
-                <p className="text-muted-foreground max-w-xl text-xs">
-                  {t(`features.${key}.hint`)}
-                </p>
+          {ASSISTANT_FEATURES.map((key) => {
+            const id = `assistant-feature-${key}`;
+            const noEffect = !IMPLEMENTED_ASSISTANT_FEATURES.includes(key);
+            return (
+              <div
+                key={key}
+                className="flex items-center justify-between gap-4"
+              >
+                <div>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p id={id} className="text-foreground text-sm font-medium">
+                      {t(`features.${key}.label`)}
+                    </p>
+                    {noEffect ? (
+                      <Badge id={`${id}-pending`} variant="outline">
+                        {t('featurePending', {
+                          phase: ASSISTANT_FEATURE_PHASE[key],
+                        })}
+                      </Badge>
+                    ) : null}
+                  </div>
+                  <p
+                    id={`${id}-hint`}
+                    className="text-muted-foreground max-w-xl text-xs"
+                  >
+                    {t(`features.${key}.hint`)}
+                  </p>
+                </div>
+                <Switch
+                  aria-labelledby={id}
+                  aria-describedby={
+                    noEffect ? `${id}-pending ${id}-hint` : `${id}-hint`
+                  }
+                  checked={pending[key] ?? state.features[key]}
+                  disabled={saving || togglingFeature}
+                  onCheckedChange={(checked) => toggleFeature(key, checked)}
+                />
               </div>
-              <Switch
-                aria-labelledby={`assistant-feature-${key}`}
-                checked={pending[key] ?? state.features[key]}
-                disabled={saving || togglingFeature}
-                onCheckedChange={(checked) => toggleFeature(key, checked)}
-              />
-            </div>
-          ))}
+            );
+          })}
         </CardContent>
       </Card>
     </div>
