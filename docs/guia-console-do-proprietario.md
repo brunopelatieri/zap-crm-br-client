@@ -1129,6 +1129,7 @@ No topo da página há o título **Assistente Virtual** e um selo de estado: **L
 | **Testar provedor**                                  | Valida a chave (guardada ou digitada) e, no OpenRouter, faz uma geração mínima com o modelo. **Gasta alguns tokens** da chave da plataforma                                                                                                                                                             |
 | **Reindexar todos os documentos**                    | Aparece depois de trocar provedor ou chave de embeddings: os trechos já indexados continuam só por palavras até reindexar                                                                                                                                                                               |
 | **Assistente ligado** (interruptor)                  | Só liga se provedor, modelo e chave já estiverem salvos ("Salve antes o provedor, o modelo e a chave"). Desligado = o botão some de todas as contas e as rotas do widget respondem 404                                                                                                                  |
+| **Recursos** (interruptores)                         | Grava no clique, vale para todas as contas, sem deploy. Só aparecem os recursos já implementados. Hoje, **Resposta em stream**: a rota responde em pedaços só para quem pede o stream e só com o OpenRouter; o widget atual não pede, então o cliente não vê diferença. Nasce desligado                 |
 
 Duas armadilhas desta aba:
 

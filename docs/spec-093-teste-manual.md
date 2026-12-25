@@ -18,7 +18,9 @@ Não reaplicar a 115 nem a 117 depois da 128: elas recriariam a versão antiga d
 
 ## 2. Ligar e desligar a chave `streaming`
 
-Ainda não há botão no console para as chaves de recurso. Use a API de plataforma, com uma chave que tenha o escopo `platform:assistant:config`:
+No console, em `/admin/assistant`, aba **Configuração**, bloco **Recursos**: clique no interruptor **Resposta em stream**. Grava no clique, sem **Salvar**. Recarregue a página e confira que a posição se manteve.
+
+Alternativa pela API de plataforma, com uma chave que tenha o escopo `platform:assistant:config`:
 
 ```bash
 curl -s -X PATCH "$ZAPCRM_URL/api/platform/v1/assistant" \
@@ -26,7 +28,7 @@ curl -s -X PATCH "$ZAPCRM_URL/api/platform/v1/assistant" \
   -d '{"features":{"streaming":true}}'
 ```
 
-Conferir: `GET /api/assistant/availability`, com a sessão de um administrador de conta, devolve `features.streaming: true`. Para desligar, o mesmo comando com `false`.
+Conferir: `GET /api/assistant/availability`, com a sessão de um administrador de conta, devolve `features.streaming: true`. Para desligar, o mesmo interruptor (ou o mesmo comando com `false`).
 
 ## 3. Stream de ponta a ponta atrás do Traefik (PD-9)
 

@@ -443,7 +443,7 @@ O que o código faz diferente do texto acima, e por quê.
 6. **A versão do prompt é identificada pelo texto.** A configuração não guarda o id da versão. O turno compara a última versão gravada com o texto em vigor e, se não baterem, grava nulo.
 7. **`replaced` conta também o texto retirado por `reset`** (o que o modelo escreveu antes de pedir uma ferramenta): a pessoa viu e sumiu, então entra na taxa de 5%.
 8. **`sources` segue `[{ title }]` e `actions` sai sempre `[]`** até a F2 e a F5.
-9. **Não há botão no console para as chaves de recurso.** Elas mudam por `PATCH /api/platform/assistant` ou `/api/platform/v1/assistant`. O botão cabe na F2, com a primeira chave que muda a tela.
+9. **O botão das chaves de recurso entrou depois da F1, antes do deploy.** A aba Configuração do console tem o bloco **Recursos**, um interruptor por chave que grava no clique (`PATCH /api/platform/assistant`; a API `/api/platform/v1/assistant` continua valendo). Aparecem só as chaves de `IMPLEMENTED_ASSISTANT_FEATURES` (`features.ts`), hoje apenas `streaming`: interruptor sem efeito enganaria. Cada fase acrescenta a sua, com o rótulo e a ajuda nos dois dicionários.
 
 ---
 

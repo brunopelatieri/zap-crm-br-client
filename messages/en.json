@@ -5036,7 +5036,17 @@
         "activeHint": "When on, the assistant button appears for owners and admins of accounts whose plan includes it.",
         "activeBlocked": "Save the provider, the model and the key first.",
         "turnedOn": "Assistant turned on.",
-        "turnedOff": "Assistant turned off."
+        "turnedOff": "Assistant turned off.",
+        "featuresTitle": "Features",
+        "featuresHint": "Each switch is saved as soon as you click it and applies to all accounts, without a deploy.",
+        "featureOn": "Feature turned on.",
+        "featureOff": "Feature turned off.",
+        "features": {
+          "streaming": {
+            "label": "Streamed answers",
+            "hint": "The route answers piece by piece, only to requests that ask for a stream and only with OpenRouter as the provider. The current assistant panel does not ask for it, so nothing changes for customers."
+          }
+        }
       },
       "prompt": {
         "title": "System prompt",
