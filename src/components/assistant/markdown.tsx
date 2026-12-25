@@ -6,7 +6,7 @@
 // `remark-gfm`) não viram elemento; título vira parágrafo comum.
 // ============================================================
 
-import { useMemo } from 'react';
+import { useMemo, type ComponentType, type ReactNode } from 'react';
 import {
   MarkdownTextPrimitive,
   type MarkdownTextPrimitiveProps,
@@ -52,13 +52,22 @@ const ABSOLUTE_HTTP = /^https?:\/\//i;
 
 const PARAGRAPH = 'my-1.5 whitespace-pre-line first:mt-0 last:mb-0';
 
+export interface AssistantLinkProps {
+  /** Sempre `http(s)` absoluto. */
+  href: string;
+  children: ReactNode;
+}
+
 export function AssistantMarkdown({
   messageId,
   numbers,
+  link: Link,
 }: {
   messageId: string;
   /** Números citáveis; vazio = não transforma nada. */
   numbers: ReadonlySet<number>;
+  /** Outro desenho de link (console). Sem ele, o do widget. */
+  link?: ComponentType<AssistantLinkProps>;
 }) {
   const components = useMemo<Components>(() => {
     const paragraph: Components['p'] = (props) => (
@@ -95,6 +104,7 @@ export function AssistantMarkdown({
           );
         }
         if (!href || !ABSOLUTE_HTTP.test(href)) return <>{children}</>;
+        if (Link) return <Link href={href}>{children}</Link>;
         return (
           <a
             href={href}
@@ -108,7 +118,7 @@ export function AssistantMarkdown({
         );
       },
     };
-  }, [messageId, numbers]);
+  }, [messageId, numbers, Link]);
 
   return (
     <MarkdownTextPrimitive

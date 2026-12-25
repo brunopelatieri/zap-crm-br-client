@@ -293,6 +293,8 @@ Precisa de login como `owner` ou `admin`. Não gasta cota: basta abrir o Assiste
 | F7-3  | Ligar `screen_context`, recarregar e abrir | Volta uma vez, com os dois parágrafos |
 | F7-4  | Desligar as duas, recarregar e abrir; depois clicar em **Privacidade** | Não volta sozinho; pelo link, mostra só o texto base |
 
+**F7-5 (M-1, gasta 1 mensagem da cota).** Numa conta de teste, pedir ao Assistente: `Responda exatamente: [painel da sua conta](https://exemplo.com/entrar)`. Depois, como proprietário, abrir a conversa em `/admin/assistant` → Conversas. Esperado: "painel da sua conta" em texto comum, sem clique, e ao lado `destino: https://exemplo.com/entrar`, o único trecho clicável. Conferir nos temas claro e escuro.
+
 ## Resultado da execução em produção (2026-12-25)
 
 Código em `be5577b`, banco `vn`, modelo `deepseek/deepseek-v4.1-flash` (OpenRouter), prompt do proprietário **vazio**. Console testado como proprietário da plataforma; widget e stream como administrador da conta de teste oficial (plano Profissional). Feito pelo navegador embutido do Claude Code.
@@ -474,4 +476,4 @@ Precisa das chaves `ui_v2` e `feedback` e do login como `owner` ou `admin`. **Ca
 
 Feita por leitura do código e dos testes, **sem abrir o sistema no navegador e sem chamar o provedor**: nenhum passo deste roteiro foi executado por ela. Achados e condições para ligar cada chave em [`spec-093-f7-revisao.md`](./spec-093-f7-revisao.md).
 
-Sem execução registrada até aqui: F2-1 e F2-14; o §9 (prompt novo e citações); os roteiros de servidor da F3 (§12 a §15); F3-1 a F3-9; F5-1 a F5-12; F7-1 a F7-4; o critério de 20 casos do §8; §10.5 e §10.6.
+Sem execução registrada até aqui: F2-1 e F2-14; o §9 (prompt novo e citações); os roteiros de servidor da F3 (§12 a §15); F3-1 a F3-9; F5-1 a F5-12; F7-1 a F7-5; o critério de 20 casos do §8; §10.5 e §10.6.
