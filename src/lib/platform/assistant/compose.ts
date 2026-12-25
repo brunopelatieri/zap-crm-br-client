@@ -6,11 +6,13 @@
 //      de "não sei" com `[[HANDOFF]]`) e a regra de formato, que muda com
 //      as chaves `markdown` e `citations` (SPEC 093 E-8, `output-format.ts`);
 //   2. contexto mínimo da conta: código do plano, papel, idioma da interface
-//      (nenhum nome, e-mail ou id);
+//      (nenhum nome, e-mail ou id). Com a chave `screen_context`, também a
+//      tela em que a pessoa está, só em palavras do catálogo (SPEC 093 E-11);
 //   3. trechos dos guias do produto (recuperação híbrida, público pelo plano)
 //      embrulhados em `<knowledge_excerpt>` e neutralizados, numerados
 //      quando há citações (SPEC 093 E-9, `citations.ts`);
-//   4. parágrafo de ferramentas, quando há;
+//   4. parágrafo de ferramentas, quando há, e o de botões, com a chave
+//      `actions` (SPEC 093 E-12, `screen/actions.ts`);
 //   5. as instruções do proprietário da plataforma (`system_prompt` do
 //      console), por último e confiáveis.
 //
@@ -40,6 +42,8 @@ import type {
 
 import type { CitationRegistry } from './citations';
 import { outputRules } from './output-format';
+import { actionsParagraph } from './screen/actions';
+import { screenBlock, type ScreenContext } from './screen/catalog';
 
 /**
  * Cabeçalho das instruções do proprietário (confiáveis, por último). A
@@ -66,7 +70,7 @@ export const PLATFORM_SCAFFOLD = [
 ].join('\n');
 
 const TOOLS_PARAGRAPH =
-  'Tools: use search_knowledge before answering a question about the product. Use the diagnostic tools only when the user reports a problem with their account (channels, templates, broadcasts, automations, scheduling, plan and usage), then explain what you found in plain words.';
+  'Tools: use search_knowledge before answering a question about the product. Use the diagnostic tools only when the user reports a problem with their account (channels, templates, broadcasts, automations, flows, scheduling, plan and usage), then explain what you found in plain words.';
 
 export interface PlatformTurnContext {
   planCode: string | null;
@@ -88,6 +92,10 @@ export interface ComposePlatformArgs {
   markdown?: boolean;
   /** Numera os trechos e pede `[n]`. Ausente = sem citações. */
   citations?: CitationRegistry | null;
+  /** A tela, já conferida, e o diagnóstico que lê o registro aberto nela. */
+  screen?: { context: ScreenContext; itemTool: string | null } | null;
+  /** Oferece botões; `records`: há diagnóstico que devolve apelido. */
+  actions?: { records: boolean } | null;
 }
 
 export interface PlatformSource {
@@ -163,12 +171,27 @@ export async function composePlatformTurn(
 
   const parts = (withTools: boolean): string[] => {
     const out = [PLATFORM_SCAFFOLD, format, contextBlock(args.context)];
+    if (args.screen) {
+      out.push(
+        screenBlock(args.screen.context, {
+          itemTool: withTools ? args.screen.itemTool : null,
+        })
+      );
+    }
     if (excerpts.length > 0) {
       out.push('Product guide excerpts:\n' + excerpts.join('\n'));
     } else {
       out.push('Product guide excerpts: none matched this question.');
     }
     if (withTools) out.push(TOOLS_PARAGRAPH);
+    if (args.actions) {
+      out.push(
+        actionsParagraph({
+          screen: args.screen?.context ?? null,
+          records: withTools && args.actions.records,
+        })
+      );
+    }
     const owner = args.ownerPrompt?.trim();
     if (owner) out.push(`${PLATFORM_OWNER_HEADER}\n${owner}`);
     return out;

@@ -7,7 +7,7 @@ import {
 import { DIAGNOSTICS, DIAGNOSTIC_DESCRIPTIONS } from './diagnostics';
 
 describe('catálogo de diagnósticos (A-8)', () => {
-  it('tem exatamente as seis ferramentas, na ordem do catálogo', () => {
+  it('tem exatamente as sete ferramentas, na ordem do catálogo', () => {
     expect([...PLATFORM_DIAGNOSTIC_TOOLS]).toEqual([
       'get_plan_and_usage',
       'get_channels_status',
@@ -15,6 +15,7 @@ describe('catálogo de diagnósticos (A-8)', () => {
       'get_scheduler_status',
       'get_recent_broadcast_failures',
       'get_recent_automation_failures',
+      'get_flow_status',
     ]);
   });
 

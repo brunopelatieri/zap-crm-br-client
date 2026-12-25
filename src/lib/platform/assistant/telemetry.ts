@@ -19,6 +19,7 @@ import { isUuid } from '@/lib/api/uuid';
 import type { GenerateResult, KnowledgeSource } from '@/lib/ai/types';
 
 import { PLATFORM_DIAGNOSTIC_TOOLS } from './diagnostic-tools';
+import type { ScreenModule } from './screen/catalog';
 
 export type TurnOutcomeCode =
   'answered' | 'not_covered' | 'provider_failed' | 'record_failed';
@@ -47,6 +48,8 @@ export interface TurnTelemetry {
   first_text_ms: number | null;
   streamed: boolean;
   replaced: boolean;
+  /** Só o módulo da tela (E-11); nunca fato, rota ou referência. */
+  screen_module: ScreenModule | null;
 }
 
 export interface TurnTelemetryInput {
@@ -61,6 +64,7 @@ export interface TurnTelemetryInput {
   firstTextMs?: number | null;
   streamed: boolean;
   replaced?: boolean;
+  screenModule?: ScreenModule | null;
 }
 
 const MAX_HITS = 20;
@@ -120,5 +124,6 @@ export function buildTurnTelemetry(input: TurnTelemetryInput): TurnTelemetry {
         : null,
     streamed: input.streamed,
     replaced: input.streamed && input.replaced === true,
+    screen_module: input.screenModule ?? null,
   };
 }

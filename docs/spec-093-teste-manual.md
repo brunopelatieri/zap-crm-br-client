@@ -278,6 +278,8 @@ console.log(r.status, await r.json());
 | 15.2 | Rodar sem `confirm: true`                                    | `400 confirmation_required`, nada gasto                                                                   |
 | 15.3 | Olhar a aba **Conversas** e a cota da conta de teste         | Nenhuma conversa nova, nenhum e-mail de suporte, cota igual                                               |
 | 15.4 | Olhar a aba **Uso** e a aba **Qualidade**                    | Uso: tokens em "(sem conta: avaliador ou conta excluída)". Qualidade: os casos **não** entram             |
+| 15.5 | Acrescentar `actions: true` ao corpo e, num caso, `screen: { module: 'broadcast', route: '/broadcasts/[id]', facts: { status: 'failed', failed: 37, total: 120 } }` | `200`; `run.actions` verdadeiro; a resposta considera a tela; `actions` do caso traz até dois botões e o texto não mostra `[[ACTION` |
+| 15.6 | O mesmo com `module: 'inexistente'`                          | `400 bad_request`, nada gasto                                                                             |
 
 
 ## Resultado da execução em produção (2026-12-25)

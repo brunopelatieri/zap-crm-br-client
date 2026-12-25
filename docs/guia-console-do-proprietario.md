@@ -1086,7 +1086,7 @@ O que o assistente **faz**: responde em português (ou na língua da interface d
 
 O que ele **não faz**, por desenho:
 
-- **Não altera nada na conta.** As seis ferramentas são de leitura. Ações na conta (A-9, fase F5) não existem.
+- **Não altera nada na conta.** As sete ferramentas são de leitura. Ações na conta (A-9, fase F5) não existem.
 - **Não lê contatos nem mensagens** de nenhuma conta, e não enxerga outra conta além da de quem pergunta. Os diagnósticos rodam com o cliente de **sessão** do usuário (RLS), nunca com `service_role`.
 - **Não existe exclusão de conta, usuário ou membro** por assistente, MCP ou API de plataforma (A-19, ratificada em 2026-11-26).
 - **Não liga sozinho.** Sem chave do provedor, sem o interruptor "Assistente ligado" **e** sem o recurso no plano da conta, o botão não aparece em lugar nenhum (A-18).
@@ -1190,10 +1190,11 @@ Seis **ferramentas de diagnóstico**, todas **desligadas por padrão**. Cada uma
 | `get_scheduler_status`           | Agendador                    | Disparos agendados vencidos há mais de 10 min, disparos em envio parados há mais de 30 min, próximos agendados, automações por tempo ativas e um veredito (`ok` ou `overdue_items`) | A saúde do **cron em si** (a sessão do usuário não lê as tabelas do agendador) |
 | `get_recent_broadcast_failures`  | Falhas recentes de disparo   | Até 10 disparos dos últimos 30 dias com falha: contadores e até 5 mensagens de erro agregadas (mascaradas e cortadas)                                                               | Contato, telefone, id de contato, corpo da mensagem                            |
 | `get_recent_automation_failures` | Falhas recentes de automação | Até 10 execuções `failed` ou `partial` dos últimos 30 dias: nome da automação, gatilho (código), data, erro mascarado e cortado                                                     | Contato, passos executados, payload                                            |
+| `get_flow_status` | Fluxos | Fluxos por situação, até 10 ativos (nome, gatilho, última execução) e até 10 execuções `failed` dos últimos 30 dias, com o motivo em código | Contato, conversa, respostas coletadas e eventos da execução |
 
-Garantias que valem para as seis: rodam com a **sessão do usuário** (RLS); o modelo **não escolhe** conta, usuário ou canal (qualquer `account_id` que apareça num documento ou mensagem é ignorado); todo resultado é **mascarado** antes de voltar ao modelo; falha ao ler quais ferramentas estão ligadas = nenhuma ligada (o assistente responde só pela base).
+Garantias que valem para as sete: rodam com a **sessão do usuário** (RLS); o modelo **não escolhe** conta, usuário ou canal (qualquer `account_id` que apareça num documento ou mensagem é ignorado); todo resultado é **mascarado** antes de voltar ao modelo; falha ao ler quais ferramentas estão ligadas = nenhuma ligada (o assistente responde só pela base).
 
-Cada linha tem também **Configuração (JSON)** (objeto JSON, até 2.000 caracteres). Hoje nenhuma das seis ferramentas lê essa configuração (veja Pontos a confirmar): deixe em `{}`.
+Cada linha tem também **Configuração (JSON)** (objeto JSON, até 2.000 caracteres). Hoje nenhuma das sete ferramentas lê essa configuração (veja Pontos a confirmar): deixe em `{}`.
 
 Recomendação: ligue **uma a uma** na conta interna (§31), peça ao assistente um diagnóstico real e confira, na aba Conversas, o que ele recebeu.
 

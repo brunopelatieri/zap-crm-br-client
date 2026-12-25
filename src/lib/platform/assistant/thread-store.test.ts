@@ -130,6 +130,16 @@ describe('mensagens', () => {
     expect(await countMessages(db, ownerA1, T_A_U1)).toBe(3);
   });
 
+  it('botões reconferidos no catálogo; na pergunta, nenhum', async () => {
+    const ok = { id: 'act_1', name: 'navigate', args: { to: 'plan' } };
+    const rows = seed();
+    for (const m of rows.platform_assistant_messages) {
+      m.actions = [ok, { id: 'act_2', name: 'delete_all', args: {} }];
+    }
+    const msgs = await listMessages(assistantFakeDb(rows).db, ownerA1, T_A_U1);
+    expect(msgs.map((m) => m.actions)).toEqual([[], [ok]]);
+  });
+
   // D-1: a RPC grava pergunta e resposta na mesma transação, com o mesmo
   // `created_at`; o `id` é sorteado e aqui favorece a resposta.
   function tiedTurns(): Record<string, Row[]> {
@@ -267,6 +277,27 @@ describe('recordTurn', () => {
       p_cost_usd: 0.01,
       p_max_messages: 40,
     });
+  });
+
+  it('manda `p_actions` só quando há botão', async () => {
+    const actions = [
+      { id: 'act_1', name: 'navigate' as const, args: { to: 'plan' as const } },
+    ];
+    const fake = assistantFakeDb(
+      {},
+      {
+        rpc: {
+          [RECORD_TURN_RPC]: () => ({
+            data: [{ outcome: 'ok', thread_id: T_A_U1, message_id: T_A_U2 }],
+            error: null,
+          }),
+        },
+      }
+    );
+    await recordTurn(fake.db, { ...ARGS, actions });
+    await recordTurn(fake.db, { ...ARGS, actions: [] });
+    expect(fake.rpcCalls[0].args).toMatchObject({ p_actions: actions });
+    expect(fake.rpcCalls[1].args).not.toHaveProperty('p_actions');
   });
 
   it('thread_not_found / thread_full / erro', async () => {

@@ -474,6 +474,12 @@ O que o código faz diferente do texto acima, e por quê.
 29. **Avaliador: um caso por vez, e nenhum novo começa depois de 120 s.** O que sobrar volta em `pending` (com `stopped_reason`) para reenviar. O corpo aceita ainda `prompt_version_id` e `plan_code` (padrão `professional`); o papel simulado é `owner`, e roda mesmo com o Assistente desligado.
 30. **Teto de 2.000 respostas por arquivo** (`truncated`). A segunda máscara não conhece o nome do usuário: nome próprio digitado na resposta ideal pode sair.
 31. **F3 depois da F2 na `main`.** O avaliador usa o formato do painel novo (`resolveOutputFormat` com as chaves em vigor): numera os trechos, limpa as marcas, devolve `sources` citadas por caso e `run.format`. A exportação tira as marcas `[n]` da resposta e da resposta ideal; o Markdown fica.
+32. **F5 servidor (2026-12-25), antes da interface.** Catálogo em `screen/catalog.ts`, ações em `screen/actions.ts`, apelidos em `screen/records.ts`. Sem migração: a 128 já tem `actions` e `screen_module`. Os módulos são `shell`, `channels`, `broadcast`, `automation`, `flow` e `templates` (inventário, D-3); inteiro acima do teto vale o teto (D-8).
+33. **O cliente declara que desenha botões: `accepts_actions: true` no corpo.** Sem isso, a chave `actions` ligada não muda nada: o painel anterior à F5 e uma aba velha não recebem um "clique no botão" sem botão. `screen` também só chega do painel novo, então publicar só o servidor não muda resposta nenhuma.
+34. **`refs` não passam pelo `ToolContext`.** Ele é compartilhado com os agentes das contas; as referências e os apelidos entram ao montar as ferramentas do turno. Com um registro aberto, o diagnóstico devolve `on_screen` (null = não achado na conta), sempre filtrado por `account_id` além da RLS.
+35. **Diagnóstico novo `get_flow_status` (D-4)**, desligado como os outros até o proprietário ligar em Ferramentas. Situação, ativos e execuções com falha, com o motivo em código; nunca contato, respostas coletadas nem eventos.
+36. **`messages.actions` guarda nome e argumento, nunca o endereço** (`open_record`: tipo e uuid, D-13). O endereço é montado ao desenhar (`assistantActionHref`), e a leitura do histórico reconfere cada ação no catálogo de hoje.
+37. **O avaliador aceita `screen` por caso e `actions` na rodada.** Lá, tela fora do catálogo é `400`, para não medir outra coisa sem avisar. Sem `actions` no corpo, os botões só entram depois que o painel publicado os desenhar, ainda que a chave esteja ligada. Sem conta não há diagnóstico: `open_record` não é avaliável por ele.
 
 ---
 

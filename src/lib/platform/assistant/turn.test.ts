@@ -1067,3 +1067,165 @@ describe('formato e citações (SPEC 093 E-8, E-9)', () => {
     });
   });
 });
+
+describe('contexto de tela e botões (SPEC 093 F5)', () => {
+  const BC = 'eeeeeeee-0000-4000-8000-0000000000b1';
+  const ON = {
+    streaming: true,
+    ui_v2: true,
+    screen_context: true,
+    actions: true,
+  };
+  const SCREEN = {
+    module: 'broadcast',
+    route: '/broadcasts',
+    facts: { status: 'failed', failed: 37, name: 'Maria Souza' },
+    refs: { broadcast_id: BC },
+  };
+  const REPLY = 'Abra o plano.\n[[ACTION:navigate:plan]]';
+
+  async function play(
+    opts: {
+      features?: Record<string, boolean>;
+      screen?: unknown;
+      acceptsActions?: boolean;
+      text?: string;
+      diagnostics?: string[];
+      /** Diagnóstico que o modelo chama antes de responder. */
+      call?: string;
+      accountDb?: SupabaseClient;
+      stream?: boolean;
+    } = {}
+  ) {
+    const text = opts.text ?? REPLY;
+    let toolResult: unknown;
+    const generate = vi.fn(async (args: GenerateArgs) => {
+      const tool = args.tools?.find((t) => t.key === opts.call);
+      if (tool) {
+        toolResult = await tool.handler(args.toolContext!, {});
+      }
+      args.onProgress?.onStep?.(1);
+      for (const f of text.match(/[\s\S]{1,5}/g) ?? []) args.onDelta?.(f);
+      return answer(text);
+    });
+    const h = harness({
+      loadConfig: async () => ({
+        ...CONFIG,
+        features: parseAssistantFeatures(opts.features ?? ON),
+      }),
+      loadDiagnostics: (async () =>
+        opts.diagnostics ?? []) as unknown as TurnDeps['loadDiagnostics'],
+      generate: generate as unknown as TurnDeps['generate'],
+    });
+    const events: AssistantStreamEvent[] = [];
+    const base = ctx();
+    const out = await runPlatformTurn(
+      {
+        ...INPUT,
+        ctx: opts.accountDb ? { ...base, supabase: opts.accountDb } : base,
+        screen: 'screen' in opts ? opts.screen : SCREEN,
+        acceptsActions: opts.acceptsActions ?? true,
+        ...(opts.stream === false
+          ? {}
+          : { onEvent: (e: AssistantStreamEvent) => void events.push(e) }),
+      },
+      h.deps
+    );
+    if (out.status !== 'ok') throw new Error(out.status);
+    return {
+      out,
+      rec: h.record.mock.calls[0][0] as RecordTurnArgs,
+      prompt: generate.mock.calls[0][0].systemPrompt,
+      shown: events.map((e) => (e.type === 'text' ? e.delta : '')).join(''),
+      toolResult,
+    };
+  }
+
+  it('a tela entra em palavras do catálogo; a referência não vai ao modelo nem ao registro', async () => {
+    const r = await play({ diagnostics: ['get_recent_broadcast_failures'] });
+    expect(r.prompt).toContain('module broadcast; page /broadcasts');
+    expect(r.prompt).toContain('status failed; failed 37');
+    expect(r.prompt).toContain('get_recent_broadcast_failures returns it');
+    expect(r.prompt).not.toContain('Maria');
+    expect(JSON.stringify([r.prompt, r.rec, r.out])).not.toContain(BC);
+    expect(r.rec.telemetry?.screen_module).toBe('broadcast');
+  });
+
+  it('chave desligada ou tela inválida: como se não tivesse vindo', async () => {
+    for (const o of [
+      { features: { ...ON, screen_context: false } },
+      { screen: 'lixo' },
+      { screen: { ...SCREEN, route: '/admin' } },
+      { screen: undefined },
+    ]) {
+      const r = await play(o);
+      expect(r.prompt).not.toContain('Screen the user is on');
+      expect(r.rec.telemetry?.screen_module).toBeNull();
+    }
+  });
+
+  it('o botão sai do texto, vai na resposta e no gravado', async () => {
+    const r = await play();
+    const actions = [{ id: 'act_1', name: 'navigate', args: { to: 'plan' } }];
+    expect(r.out.message).toMatchObject({ content: 'Abra o plano.', actions });
+    expect(r.rec).toMatchObject({ assistantText: 'Abra o plano.', actions });
+    expect(r.shown).not.toContain('ACTION');
+  });
+
+  it('chave desligada ou cliente que não desenha: nada é oferecido, e o marcador sai', async () => {
+    for (const o of [
+      { features: { ...ON, actions: false } },
+      { acceptsActions: false },
+    ]) {
+      const r = await play(o);
+      expect(r.prompt).not.toContain('[[ACTION');
+      expect(r.out.message).toMatchObject({
+        content: 'Abra o plano.',
+        actions: [],
+      });
+    }
+  });
+
+  it('sem stream também oferece e limpa', async () => {
+    const r = await play({ stream: false });
+    expect(r.out.message).toMatchObject({ content: 'Abra o plano.' });
+    expect(r.out.message.actions).toHaveLength(1);
+  });
+
+  it('resposta só com marcador é vazia: texto fixo, sem botão', async () => {
+    const r = await play({ text: '[[ACTION:navigate:plan]]' });
+    expect(r.out.message.content).toBe(INPUT.notCoveredText);
+    expect(r.out.message.actions).toEqual([]);
+  });
+
+  it('open_record: o apelido do diagnóstico vira o registro; o modelo nunca vê o id', async () => {
+    const fake = assistantFakeDb({
+      broadcasts: [
+        {
+          id: BC,
+          account_id: A,
+          name: 'Natal',
+          status: 'failed',
+          failed_count: 3,
+          created_at: '2026-12-31T10:00:00Z',
+        },
+      ],
+      broadcast_recipients: [],
+    });
+    const r = await play({
+      diagnostics: ['get_recent_broadcast_failures'],
+      call: 'get_recent_broadcast_failures',
+      accountDb: fake.db,
+      text: 'Veja o disparo.\n[[ACTION:open_record:b1]]\n[[ACTION:open_record:b2]]',
+    });
+    expect(r.toolResult).toMatchObject({
+      ok: true,
+      data: { on_screen: { record: 'b1', name: 'Natal' } },
+    });
+    expect(JSON.stringify(r.toolResult)).not.toContain(BC);
+    expect(r.prompt).toContain('- open_record');
+    expect(r.out.message.actions).toEqual([
+      { id: 'act_1', name: 'open_record', args: { kind: 'broadcast', id: BC } },
+    ]);
+  });
+});

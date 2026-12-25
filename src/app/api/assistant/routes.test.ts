@@ -326,7 +326,44 @@ describe('POST /api/assistant/messages', () => {
       locale: 'pt-BR',
       notCoveredText: 't:notCovered',
       ctx: { accountId: A, userId: U1 },
+      screen: undefined,
+      acceptsActions: false,
     });
+  });
+
+  it('SPEC 093 F5: `screen` segue cru para o turno e nunca vira erro', async () => {
+    h.runPlatformTurn.mockResolvedValue({
+      status: 'ok',
+      threadId: T_A_U1,
+      message: {
+        id: 'm',
+        role: 'assistant',
+        content: 'oi',
+        sources: [],
+        actions: [],
+      },
+      escalated: false,
+      quota: { used: 1, limit: 10 },
+    });
+    for (const [screen, accepts, expected] of [
+      [{ module: 'shell', route: '/plan' }, true, true],
+      ['lixo', 'true', false],
+      [42, 1, false],
+    ]) {
+      h.runPlatformTurn.mockClear();
+      const res = await messages(
+        post('/api/assistant/messages', {
+          message: 'oi',
+          screen,
+          accepts_actions: accepts,
+        })
+      );
+      expect(res.status).toBe(200);
+      expect(h.runPlatformTurn.mock.calls[0][0]).toMatchObject({
+        screen,
+        acceptsActions: expected,
+      });
+    }
   });
 
   it.each([
@@ -379,7 +416,13 @@ describe('POST /api/assistant/messages com Accept: text/event-stream (SPEC 093)'
   const OK = {
     status: 'ok',
     threadId: T_A_U1,
-    message: { id: 'm', role: 'assistant', content: 'Gravado', sources: [] },
+    message: {
+      id: 'm',
+      role: 'assistant',
+      content: 'Gravado',
+      sources: [],
+      actions: [{ id: 'act_1', name: 'navigate', args: { to: 'plan' } }],
+    },
     escalated: false,
     quota: { used: 1, limit: 10 },
     replaced: true,
@@ -449,7 +492,7 @@ describe('POST /api/assistant/messages com Accept: text/event-stream (SPEC 093)'
       {
         type: 'done',
         thread_id: T_A_U1,
-        message: { ...OK.message, actions: [] },
+        message: OK.message,
         escalated: false,
         quota: OK.quota,
         replaced: true,

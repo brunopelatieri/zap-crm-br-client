@@ -17,6 +17,7 @@
 // ============================================================
 
 import { parseAssistantSources, type AssistantSource } from './citations';
+import { parseAssistantActions, type AssistantAction } from './screen/actions';
 
 export type AssistantStreamPhase = 'retrieving' | 'tool' | 'answering';
 export type AssistantStreamErrorCode =
@@ -28,7 +29,8 @@ export interface AssistantStreamMessage {
   content: string;
   /** Com `n`: citada no texto como `[n]`. Só com `title`: sem citação. */
   sources: AssistantSource[];
-  actions: { id: string; name: string; args: Record<string, unknown> }[];
+  /** Botões propostos, no máximo dois (`screen/actions.ts`). */
+  actions: AssistantAction[];
 }
 
 export interface AssistantStreamDone {
@@ -131,13 +133,7 @@ export function parseAssistantStreamEvent(
           role: 'assistant',
           content: m.content,
           sources: parseAssistantSources(m.sources),
-          actions: (Array.isArray(m.actions) ? m.actions : []).filter(
-            (a): a is AssistantStreamMessage['actions'][number] =>
-              isObject(a) &&
-              typeof a.id === 'string' &&
-              typeof a.name === 'string' &&
-              isObject(a.args)
-          ),
+          actions: parseAssistantActions(m.actions),
         },
         escalated: e.escalated === true,
         quota: { used: intOrNull(quota.used), limit: intOrNull(quota.limit) },

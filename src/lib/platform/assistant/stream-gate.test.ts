@@ -13,11 +13,8 @@ import {
 import { ASSISTANT_STREAM_MIN_FIRST_CHARS } from './limits';
 import { guardAssistantLinks } from './link-guard';
 import { maskAssistantText } from './mask';
-import {
-  assistantFinalizer,
-  createStreamGate,
-  stripActionMarkers,
-} from './stream-gate';
+import { stripActionMarkers } from './screen/actions';
+import { assistantFinalizer, createStreamGate } from './stream-gate';
 
 const SITE = 'https://zapcrm.example/ajuda';
 const TRUSTED = { systemPrompt: `Site: ${SITE}`, userMessages: ['oi'] };
@@ -323,6 +320,18 @@ describe('equivalência com o texto inteiro', () => {
             .split(/\n(?=#{2,3} )/),
         ] as const
     );
+
+  it('marcadores de ação de qualquer grafia', () => {
+    expectEquivalent(
+      [
+        'Abra o plano. [[ACTION:navigate:plan]] Depois confira.',
+        '[[ action : navigate : plan ]]',
+        'Sem fechar [[ACTION:navigate:plan',
+        'Segue [[ACTION:x]]] e [1][2] e [[nota]].',
+        '[[ACTION:navigate:plan]]',
+      ].join('\n')
+    );
+  });
 
   it('o corpus existe', () => {
     expect(answers.length).toBeGreaterThan(5);

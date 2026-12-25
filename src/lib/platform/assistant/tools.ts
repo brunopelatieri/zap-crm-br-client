@@ -11,7 +11,8 @@
 // nada. `parse` descarta qualquer chave que vier (um `account_id` injetado
 // por documento ou mensagem é ignorado), e o handler lê `ctx.db` (cliente
 // da SESSÃO) e `ctx.accountId` (da sessão), montados pelo turno. Todo
-// resultado de diagnóstico é mascarado antes de ir ao modelo.
+// resultado de diagnóstico é mascarado antes de ir ao modelo. O registro aberto
+// na tela (SPEC 093 E-11) chega por fora do modelo, já conferido como uuid.
 // ============================================================
 
 import type { SupabaseClient } from '@supabase/supabase-js';
@@ -30,8 +31,30 @@ import {
 } from './diagnostic-tools';
 import { DIAGNOSTICS, DIAGNOSTIC_DESCRIPTIONS } from './diagnostics';
 import { maskToolResult } from './mask';
+import type { ScreenModule, ScreenRefs } from './screen/catalog';
+import type { RecordRegistry } from './screen/records';
 
 export const PLATFORM_TOOLS_TABLE = 'platform_assistant_tools';
+
+/** O diagnóstico que descreve o registro aberto em cada módulo de tela. */
+export const SCREEN_DIAGNOSTIC: Readonly<
+  Record<ScreenModule, PlatformDiagnosticTool | null>
+> = Object.freeze({
+  shell: null,
+  channels: 'get_channels_status',
+  broadcast: 'get_recent_broadcast_failures',
+  automation: 'get_recent_automation_failures',
+  flow: 'get_flow_status',
+  templates: 'get_templates_status',
+});
+
+/** Os que devolvem apelido para `open_record`. */
+export const RECORD_DIAGNOSTICS: readonly PlatformDiagnosticTool[] = [
+  'get_recent_broadcast_failures',
+  'get_recent_automation_failures',
+  'get_flow_status',
+];
+
 const SEARCH_QUERY_MAX = 300;
 const SEARCH_TOP_K = 3;
 
@@ -143,7 +166,14 @@ export function platformSearchTool(args: {
 /** Um diagnóstico do catálogo como `AgentTool` (sem argumento algum). */
 export function diagnosticTool(
   name: PlatformDiagnosticTool,
-  opts: { userName?: string | null; now?: () => Date } = {}
+  opts: {
+    userName?: string | null;
+    now?: () => Date;
+    /** SPEC 093 E-11: o registro aberto na tela. */
+    refs?: ScreenRefs;
+    /** SPEC 093 E-12: apelidos para `open_record`. */
+    records?: RecordRegistry | null;
+  } = {}
 ): AgentTool<Record<string, never>> {
   const run = DIAGNOSTICS[name];
   return {
@@ -167,6 +197,8 @@ export function diagnosticTool(
           db: ctx.db,
           accountId: ctx.accountId,
           now: (opts.now ?? (() => new Date()))(),
+          ...(opts.refs ? { refs: opts.refs } : {}),
+          ...(opts.records ? { aliasFor: opts.records.aliasFor } : {}),
         });
         return {
           ok: true,
@@ -193,6 +225,8 @@ export function buildPlatformTools(args: {
   citations?: CitationRegistry | null;
   userName?: string | null;
   now?: () => Date;
+  refs?: ScreenRefs;
+  records?: RecordRegistry | null;
 }): AgentTool[] {
   return [
     platformSearchTool(args) as AgentTool,
@@ -201,6 +235,8 @@ export function buildPlatformTools(args: {
         diagnosticTool(name, {
           userName: args.userName,
           now: args.now,
+          refs: args.refs,
+          records: args.records,
         }) as AgentTool
     ),
   ];

@@ -5211,6 +5211,10 @@
           "get_recent_automation_failures": {
             "label": "Recent automation failures",
             "description": "Counts and error codes of the latest automation failures."
+          },
+          "get_flow_status": {
+            "label": "Flows",
+            "description": "The flows by status, the active ones and recent runs that failed."
           }
         }
       },

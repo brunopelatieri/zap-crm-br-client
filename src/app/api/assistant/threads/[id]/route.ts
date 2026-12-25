@@ -1,6 +1,6 @@
 // ============================================================
 // GET    /api/assistant/threads/{id}  (owner/admin, sessão, dono do fio)
-//   200 { thread, messages: [{ id, role, content, sources, createdAt,
+//   200 { thread, messages: [{ id, role, content, sources, actions, createdAt,
 //   feedback: { rating, reason, comment } | null }] } (texto já mascarado;
 //   a nota é a do próprio dono, SPEC 093). Fio de outro usuário ou conta = 404.
 //

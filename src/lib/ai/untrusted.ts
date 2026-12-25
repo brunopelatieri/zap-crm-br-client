@@ -99,12 +99,21 @@ export function neutralizeHandoffSentinel(text: string): string {
 }
 
 /**
+ * The platform assistant's button marker (SPEC 093 E-12), `[[ACTION:x:y]]`, in
+ * any case and spacing. It loses one bracket and its colons, so the parser in
+ * `platform/assistant/screen/actions.ts` can never read it. Only the opening
+ * matters: the parser does not require the closing brackets.
+ */
+const ACTION_OPEN_RE = /\[\s*\[\s*action\s*:[\s:]*/gi;
+
+/**
  * The rules of the wrappers and the header, on text that is already
  * normalized: sentinel first, then the tags, then the header.
  */
 function neutralizeNormalized(n: string): string {
   return (
     neutralizeHandoffSentinel(n)
+      .replace(ACTION_OPEN_RE, '[ACTION ')
       // The `<` itself and its HTML entities (a model may read any of them
       // as the wrapper's own tag); `-`, `_` or a space in the name too.
       .replace(
@@ -121,6 +130,7 @@ function neutralizeNormalized(n: string): string {
  * excerpts, approved examples, tool results). Pure and idempotent:
  *   - any spelling of the hand-off control phrase (`[[ handoff ]]`, any
  *     number of brackets) becomes the inert `[HANDOFF]`;
+ *   - the opening of an action marker (`[[ACTION:`) becomes `[ACTION `;
  *   - an opening or closing tag of any wrapper the prompt uses
  *     (`knowledge_excerpt`, `example`, `tool_result`) loses its `<`;
  *   - a forged copy of a trusted header (the business instructions, or the

@@ -16,11 +16,49 @@ interface TemplateRow {
   updated_at: string | null;
 }
 
+/** O template aberto na tela; null = não achado. */
+async function onScreen(ctx: DiagnosticContext, id: string) {
+  const { data, error } = await ctx.db
+    .from('message_templates')
+    .select(
+      'name, status, category, language, rejection_reason, submission_error, quality_score, updated_at'
+    )
+    .eq('account_id', ctx.accountId)
+    .eq('id', id)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+  const r = data as TemplateRow & {
+    submission_error: string | null;
+    quality_score: string | null;
+  };
+  return {
+    ...describe(r),
+    submission_error: r.submission_error
+      ? maskAssistantLimited(r.submission_error, FREE_TEXT_MAX)
+      : null,
+    quality: r.quality_score,
+  };
+}
+
+function describe(r: TemplateRow) {
+  return {
+    name: shortName(r.name),
+    status: r.status,
+    category: r.category,
+    language: r.language,
+    rejection_reason: r.rejection_reason
+      ? maskAssistantLimited(r.rejection_reason, FREE_TEXT_MAX)
+      : null,
+  };
+}
+
 /**
  * get_templates_status: contagem por estado e por categoria e até 10
  * modelos não aprovados (nome do modelo na Meta, estado, categoria, idioma,
  * motivo de rejeição mascarado e cortado). Nunca o corpo, cabeçalho,
- * rodapé, botões ou variáveis.
+ * rodapé, botões ou variáveis. Com um template aberto na tela, `on_screen` o
+ * descreve à parte.
  */
 export async function getTemplatesStatus(
   ctx: DiagnosticContext
@@ -46,17 +84,13 @@ export async function getTemplatesStatus(
   const notApproved = rows
     .filter((r) => (r.status ?? '').toUpperCase() !== 'APPROVED')
     .slice(0, DIAGNOSTIC_LIST_LIMIT)
-    .map((r) => ({
-      name: shortName(r.name),
-      status: r.status,
-      category: r.category,
-      language: r.language,
-      rejection_reason: r.rejection_reason
-        ? maskAssistantLimited(r.rejection_reason, FREE_TEXT_MAX)
-        : null,
-    }));
+    .map(describe);
+
+  const ref = ctx.refs?.template_id;
+  const open = ref ? await onScreen(ctx, ref) : undefined;
 
   return {
+    ...(open === undefined ? {} : { on_screen: open }),
     total: rows.length,
     by_status: byStatus,
     by_category: byCategory,
