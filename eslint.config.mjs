@@ -14,6 +14,10 @@ const eslintConfig = defineConfig([
     'next-env.d.ts',
     // Worker do encoder opus-recorder, minificado e vendorizado (servido estaticamente).
     'public/opus/**',
+    // Pasta do Claude Code. `.claude/worktrees/` guarda cópias inteiras do
+    // repositório (com `.next/` e código de outros ramos) enquanto uma sessão
+    // trabalha: sem isto o lint varre essas cópias e acusa erro que não é da main.
+    '.claude/**',
   ]),
 ]);
 
